@@ -1,5 +1,6 @@
 import { lock, unlock } from './ui/actions.js';
 import { byId } from './ui/dom.js';
+import { enableDivider } from './ui/divider.js';
 import { enableDragging } from './ui/drag.js';
 import { drawEditor } from './ui/editor.js';
 import { commitTyping, redo, undo } from './ui/history.js';
@@ -41,6 +42,7 @@ onRefresh(draw);
 
 enableToolbar();
 enableViews();
+enableDivider();
 enableDragging();
 enableKeyboard();
 enableMenu();

@@ -36,6 +36,8 @@ export default {
 
   'editor.region': 'Plan text',
   'editor.label': 'Plan',
+  'editor.divider': 'Width of the plan text',
+  'editor.divider.hint': 'Drag to resize, or double-click to reset',
   'editor.symbols': 'Insert a symbol',
 
   'language.label': 'Language',

@@ -27,6 +27,7 @@ function drawLayout() {
   byId('timeline-tools').hidden = previewing || onPhone;
 
   byId('writing').hidden = onPhone ? !isWritingOnPhone : !isTextOpen;
+  byId('divider').hidden = onPhone || !isTextOpen;
   byId('board').hidden = onPhone;
   byId('schedule').hidden = !onPhone || isWritingOnPhone;
   byId('symbols').hidden = !onPhone || !isWritingOnPhone;

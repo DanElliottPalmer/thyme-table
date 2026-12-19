@@ -38,6 +38,8 @@ export default {
 
   'editor.region': 'Texte du plan',
   'editor.label': 'Plan',
+  'editor.divider': 'Largeur du texte du plan',
+  'editor.divider.hint': 'Glissez pour redimensionner, double-cliquez pour rétablir',
   'editor.symbols': 'Insérer un symbole',
 
   'language.label': 'Langue',

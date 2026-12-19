@@ -9,10 +9,9 @@
 .editor__stage { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; }
 
 .writing {
-  width: 340px;
+  width: var(--writing-width, 340px);
   min-width: 260px;
   max-width: 60vw;
-  resize: horizontal;
   overflow: auto;
   display: flex;
   flex-direction: column;
@@ -20,6 +19,20 @@
   padding: 16px 20px;
   background: var(--side);
   border-right: 1px solid var(--line);
+}
+/* Wider than the line it sits on, so that it is easy to take hold of. */
+.editor__divider {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  width: 9px;
+  margin: 0 -4px 0 -5px;
+  cursor: col-resize;
+  touch-action: none;
+
+  &::after { content: ""; position: absolute; inset: 0 3px; }
+  &:hover::after, &:active::after { background: var(--accent); }
+  &:focus-visible { outline-offset: -2px; }
 }
 .writing__label { font-size: 12px; font-weight: 600; color: var(--muted); }
 .writing__text {

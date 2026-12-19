@@ -48,7 +48,7 @@
     .plans .menu__item { font-size: 15px; }
 
     .editor { flex-direction: column; }
-    .writing { flex: 1; width: auto; max-width: none; min-height: 0; padding: 12px 16px; resize: none; border: 0; }
+    .writing { flex: 1; width: auto; max-width: none; min-height: 0; padding: 12px 16px; border: 0; }
     /* iPhones zoom in on anything smaller than 16px when it is tapped. */
     .writing__text, .language { font-size: 16px; }
     .writing__error-button { min-height: 44px; font-size: 14px; }
