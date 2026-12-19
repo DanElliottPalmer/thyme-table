@@ -8,7 +8,6 @@
   border-bottom: 1px solid var(--line);
 
   .app--previewing & { position: sticky; top: 0; z-index: 10; }
-  @media (max-width: 760px) { flex-wrap: wrap; }
   @media print { display: none; }
 }
 .toolbar__title {
@@ -25,8 +24,6 @@
   display: flex;
   align-items: center;
   gap: 2px;
-
-  @media (max-width: 760px) { flex-wrap: wrap; }
 }
 .toolbar__button {
   padding: 4px 9px;

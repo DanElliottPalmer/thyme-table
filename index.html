@@ -13,10 +13,12 @@
     </button>
     <h1 id="title" class="toolbar__title" dir="auto"></h1>
     <span id="save-state" class="toolbar__status" role="status"></span>
-    <button id="keep" class="toolbar__button toolbar__button--primary" type="button" data-i18n-title="toolbar.keep.help" data-i18n="toolbar.keep" hidden></button>
+    <button id="keep" class="toolbar__button toolbar__button--primary toolbar__button--keep" type="button" data-i18n-title="toolbar.keep.help" data-i18n="toolbar.keep" hidden></button>
     <div id="edit-tools" class="toolbar__group">
       <button id="undo" class="toolbar__button" type="button" data-i18n="toolbar.undo"></button>
       <button id="redo" class="toolbar__button" type="button" data-i18n="toolbar.redo"></button>
+    </div>
+    <div id="timeline-tools" class="toolbar__group">
       <span class="toolbar__divider"></span>
       <button id="lock" class="toolbar__button" type="button" data-i18n="toolbar.lock"></button>
       <button id="unlock" class="toolbar__button" type="button" data-i18n="toolbar.unlock"></button>
@@ -53,7 +55,7 @@
         <p data-i18n="help.title.line"></p>
         <p data-i18n="help.indent"></p>
       </details>
-      <details class="help">
+      <details class="help help--keyboard">
         <summary class="help__title" data-i18n="keys.title"></summary>
         <dl>
           <dt class="help__example" data-i18n="keys.pick.example"></dt><dd class="help__meaning" data-i18n="keys.pick"></dd>
@@ -64,7 +66,7 @@
         </dl>
       </details>
     </section>
-    <div class="editor__board">
+    <div id="board" class="editor__board">
       <section id="stage" class="editor__stage" data-i18n-aria-label="timeline.region"><div id="chart"></div></section>
       <footer class="editor__footer">
         <ul class="hints">
@@ -76,9 +78,22 @@
           <li class="hints__item" data-i18n="hint.delete"></li>
           <li class="hints__item" data-i18n="hint.menu"></li>
         </ul>
-        <select id="language" class="language" data-i18n-aria-label="language.label"></select>
+        <select class="language" data-i18n-aria-label="language.label"></select>
       </footer>
     </div>
+    <section id="schedule" class="schedule" data-i18n-aria-label="sheet.order" hidden>
+      <button id="schedule-errors" class="schedule__errors" type="button" data-i18n="schedule.errors" hidden></button>
+      <ol id="schedule-list" class="schedule__list"></ol>
+      <div class="schedule__tools">
+        <button id="schedule-clear" class="toolbar__button" type="button" data-i18n="toolbar.clearTicks"></button>
+        <button id="schedule-print" class="toolbar__button" type="button" data-i18n="toolbar.print"></button>
+        <select class="language" data-i18n-aria-label="language.label"></select>
+      </div>
+    </section>
+    <nav id="views" class="views" data-i18n-aria-label="view.label" hidden>
+      <button id="view-text" class="views__button" type="button" data-i18n="view.text"></button>
+      <button id="view-schedule" class="views__button" type="button" data-i18n="view.schedule"></button>
+    </nav>
   </main>
 
   <div id="menu" class="menu" role="menu" data-i18n-aria-label="menu.label" hidden></div>

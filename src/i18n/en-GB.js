@@ -99,6 +99,12 @@ export default {
   'timeline.reminder': '{dish}: {time} {reminder}',
   'timeline.tick': 'Done: {name}',
 
+  'view.label': 'View',
+  'view.text': 'Write',
+  'view.schedule': 'Schedule',
+
+  'schedule.errors': 'Part of the plan has a mistake, so some steps may be missing. Show the text',
+
   'sheet.title': '{title}, serving at {time}',
   'sheet.order': 'Running order',
   'sheet.item': '{dish}: {step}',

@@ -101,6 +101,12 @@ export default {
   'timeline.reminder': '{dish} : {time} {reminder}',
   'timeline.tick': 'Fait : {name}',
 
+  'view.label': 'Affichage',
+  'view.text': 'Écrire',
+  'view.schedule': 'Déroulé',
+
+  'schedule.errors': "Une partie du plan contient une erreur : des étapes peuvent manquer. Voir le texte",
+
   'sheet.title': '{title}, service à {time}',
   'sheet.order': 'Déroulé',
   'sheet.item': '{dish} : {step}',

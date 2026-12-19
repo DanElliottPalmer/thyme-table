@@ -1,6 +1,6 @@
 import { applyWording, locale, locales, setLocale } from '../i18n/index.js';
 import { readLanguage, writeLanguage } from '../storage/saved.js';
-import { byId, createElement } from './dom.js';
+import { createElement } from './dom.js';
 import { drawStatus } from './saving.js';
 import { show, state } from './state.js';
 import { drawTextToggle } from './views.js';
@@ -19,9 +19,15 @@ function createOption(tag) {
   return option;
 }
 
+// Each layout has its own list of languages.
+function languageLists() {
+  return document.querySelectorAll('.language');
+}
+
 function onChange(event) {
   setLocale(event.target.value);
   writeLanguage(locale);
+  for (const list of languageLists()) list.value = locale;
   applyWording(document);
   drawStatus();
   drawTextToggle();
@@ -31,7 +37,9 @@ function onChange(event) {
 export function enableLanguages() {
   setLocale(readLanguage());
   applyWording(document);
-  byId('language').replaceChildren(...Object.keys(locales).map(createOption));
-  byId('language').value = locale;
-  byId('language').addEventListener('change', onChange);
+  for (const list of languageLists()) {
+    list.replaceChildren(...Object.keys(locales).map(createOption));
+    list.value = locale;
+    list.addEventListener('change', onChange);
+  }
 }

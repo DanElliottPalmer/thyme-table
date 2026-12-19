@@ -46,7 +46,7 @@ function drawChart() {
   if (zoom < 1) drawChartAt(zoom);
 }
 
-function describe({ type, name, dish, step }) {
+export function describeEvent({ type, name, dish, step }) {
   if (type === 'serve' || type === 'moment') return name;
   return translate(type === 'end' ? 'sheet.item.end' : 'sheet.item', { dish, step: lowerCase(step) });
 }
@@ -55,7 +55,7 @@ function createOrderItem(event) {
   const item = createElement('li', `order__item order__item--${event.type}`);
   const label = createElement('label', 'order__label');
   const time = createElement('time', 'order__time', displayTime(event.time));
-  label.append(createTick(event.key), time, createElement('span', 'order__text', describe(event)));
+  label.append(createTick(event.key), time, createElement('span', 'order__text', describeEvent(event)));
   if (event.type === 'start') {
     const until = translate('sheet.until', { duration: displayDuration(event.duration), end: displayTime(event.end) });
     label.append(createElement('small', 'order__until', until));

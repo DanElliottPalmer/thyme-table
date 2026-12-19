@@ -32,7 +32,7 @@ export function findMove(plan, ids, draggedId, distance, increment) {
 }
 
 function stepEvents(step, dish) {
-  const about = { dish: step.dish, step: step.name };
+  const about = { id: step.id, dish: step.dish, step: step.name };
   const events = [{ ...about, key: step.key, time: step.start, type: 'start', duration: step.duration, end: step.end }];
   step.reminders.forEach((reminder, index) => {
     events.push({ ...about, key: `${step.key}/${index}`, time: step.start + reminder.offset, type: 'reminder', step: reminder.name });

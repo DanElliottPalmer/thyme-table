@@ -3,6 +3,7 @@ import { timeWindow, withLockedSteps } from '../plan/queries.js';
 import { canLock, canUnlock } from './actions.js';
 import { byId, createElement, focusDish, focusStep, setFill } from './dom.js';
 import { canRedo, canUndo } from './history.js';
+import { isPhone } from './screen.js';
 import { state } from './state.js';
 import { drawTimeline } from './timeline/index.js';
 
@@ -74,7 +75,7 @@ function drawChart(plan) {
 
 export function drawEditor() {
   drawText(state.plan);
-  drawChart(state.plan);
+  if (!isPhone()) drawChart(state.plan);
   byId('undo').disabled = !canUndo();
   byId('redo').disabled = !canRedo();
   byId('lock').disabled = !canLock();

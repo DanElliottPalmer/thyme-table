@@ -2,18 +2,45 @@ import { translate } from '../i18n/index.js';
 import { allSteps } from '../plan/queries.js';
 import { readTextOpen, writeTextOpen } from '../storage/saved.js';
 import { byId } from './dom.js';
+import { scrollToNow } from './schedule.js';
+import { isPhone, onScreenChange } from './screen.js';
 import { refresh, state } from './state.js';
 
-const EDITING_ONLY = ['edit-view', 'toggle-text', 'edit-tools'];
+let isTextOpen = readTextOpen();
+// Laptops show the text and the timeline side by side. Phones show one thing
+// at a time, and open on the one for cooking from.
+let isWritingOnPhone = false;
 
 export function isPreviewing() {
   return document.body.classList.contains('app--previewing');
 }
 
+function drawLayout() {
+  const onPhone = isPhone();
+  const previewing = isPreviewing();
+  document.body.classList.toggle('app--phone', onPhone);
+
+  byId('edit-view').hidden = previewing;
+  byId('edit-tools').hidden = previewing;
+  byId('sheet-tools').hidden = !previewing;
+  byId('toggle-text').hidden = previewing || onPhone;
+  byId('timeline-tools').hidden = previewing || onPhone;
+
+  byId('writing').hidden = onPhone ? !isWritingOnPhone : !isTextOpen;
+  byId('board').hidden = onPhone;
+  byId('schedule').hidden = !onPhone || isWritingOnPhone;
+  byId('views').hidden = !onPhone;
+  byId('view-text').setAttribute('aria-pressed', String(isWritingOnPhone));
+  byId('view-schedule').setAttribute('aria-pressed', String(!isWritingOnPhone));
+}
+
+export function isShowingSchedule() {
+  return !byId('schedule').hidden;
+}
+
 function setPreviewing(previewing, event) {
   document.body.classList.toggle('app--previewing', previewing);
-  for (const id of EDITING_ONLY) byId(id).hidden = previewing;
-  byId('sheet-tools').hidden = !previewing;
+  drawLayout();
   refresh();
   // A click made with the keyboard has no click count. The button just used is
   // now hidden, so keyboard users need a new focus.
@@ -23,23 +50,30 @@ function setPreviewing(previewing, event) {
 }
 
 export function drawTextToggle() {
-  const isOpen = !byId('writing').hidden;
   const button = byId('toggle-text');
-  const label = translate(isOpen ? 'toolbar.text.hide' : 'toolbar.text.show');
+  const label = translate(isTextOpen ? 'toolbar.text.hide' : 'toolbar.text.show');
   const keys = /Mac/.test(navigator.platform) ? '⌘\\' : 'Ctrl+\\';
-  button.setAttribute('aria-expanded', String(isOpen));
+  button.setAttribute('aria-expanded', String(isTextOpen));
   button.setAttribute('aria-label', label);
   button.title = translate('toolbar.shortcut', { label, keys });
 }
 
 function showText(isOpen) {
-  byId('writing').hidden = !isOpen;
+  isTextOpen = isOpen;
+  drawLayout();
   drawTextToggle();
   writeTextOpen(isOpen);
 }
 
 export function toggleText() {
-  showText(byId('writing').hidden);
+  if (!isPhone()) showText(!isTextOpen);
+}
+
+function showOnPhone(isWriting) {
+  isWritingOnPhone = isWriting;
+  drawLayout();
+  refresh();
+  if (!isWriting) scrollToNow();
 }
 
 function highlight(from, to) {
@@ -54,7 +88,8 @@ function highlight(from, to) {
 
 export function highlightStep(id) {
   const { range } = allSteps(state.plan).find((step) => step.id === id).node;
-  showText(true);
+  if (isPhone()) showOnPhone(true);
+  else showText(true);
   highlight(range.from, range.to);
 }
 
@@ -71,8 +106,25 @@ function onErrorClick(event) {
   highlightLine(state.plan.errors[index]);
 }
 
+function onFirstErrorClick() {
+  showOnPhone(true);
+  highlightLine(state.plan.errors[0]);
+}
+
+function onLayoutChange() {
+  // Phones have no preview, as a whole page would be too small to read.
+  if (isPhone()) document.body.classList.remove('app--previewing');
+  drawLayout();
+  refresh();
+}
+
 export function enableViews() {
-  showText(readTextOpen());
+  drawLayout();
+  drawTextToggle();
+  onScreenChange(onLayoutChange);
+  byId('view-text').addEventListener('click', () => showOnPhone(true));
+  byId('view-schedule').addEventListener('click', () => showOnPhone(false));
+  byId('schedule-errors').addEventListener('click', onFirstErrorClick);
   byId('toggle-text').addEventListener('click', toggleText);
   byId('errors').addEventListener('click', onErrorClick);
   byId('preview').addEventListener('click', (event) => setPreviewing(true, event));

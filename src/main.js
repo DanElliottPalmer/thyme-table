@@ -10,8 +10,9 @@ import { enableMenu } from './ui/menu.js';
 import { findPlan, keep, reportDamagedLink, save } from './ui/saving.js';
 import { drawSheet, enableSheetClock } from './ui/sheet.js';
 import { onRefresh, refresh, select, show, state } from './ui/state.js';
+import { drawSchedule, enableSchedule, scrollToNow } from './ui/schedule.js';
 import { clearTicks, enableTicks } from './ui/ticks.js';
-import { enableViews, isPreviewing } from './ui/views.js';
+import { enableViews, isPreviewing, isShowingSchedule } from './ui/views.js';
 
 async function openPlan() {
   const { text, isDamaged } = await findPlan();
@@ -24,6 +25,7 @@ async function openPlan() {
 
 function draw() {
   drawEditor();
+  if (isShowingSchedule()) drawSchedule();
   if (isPreviewing()) drawSheet(state.plan);
 }
 
@@ -34,8 +36,8 @@ function redrawToFit() {
 function enableToolbar() {
   const commands = { undo, redo, lock, unlock, keep };
   for (const [id, command] of Object.entries(commands)) byId(id).addEventListener('click', command);
-  byId('clear-ticks').addEventListener('click', clearTicks);
-  byId('print').addEventListener('click', () => window.print());
+  for (const id of ['clear-ticks', 'schedule-clear']) byId(id).addEventListener('click', clearTicks);
+  for (const id of ['print', 'schedule-print']) byId(id).addEventListener('click', () => window.print());
 }
 
 enableLanguages();
@@ -48,10 +50,12 @@ enableKeyboard();
 enableMenu();
 enableTicks();
 enableSheetClock();
+enableSchedule();
 
 byId('plan-text').addEventListener('input', (event) => commitTyping(event.target.value));
 window.addEventListener('beforeprint', () => drawSheet(state.plan));
 window.addEventListener('hashchange', openPlan);
 new ResizeObserver(redrawToFit).observe(byId('stage'));
 
-openPlan();
+await openPlan();
+if (isShowingSchedule()) scrollToNow();

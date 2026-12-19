@@ -3,7 +3,6 @@
   min-height: 0;
   display: flex;
 
-  @media (max-width: 760px) { flex-direction: column; }
   @media print { display: none; }
 }
 .editor__board { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -21,8 +20,6 @@
   padding: 16px 20px;
   background: var(--side);
   border-right: 1px solid var(--line);
-
-  @media (max-width: 760px) { width: 100%; max-width: none; resize: none; border-right: 0; border-bottom: 1px solid var(--line); }
 }
 .writing__label { font-size: 12px; font-weight: 600; color: var(--muted); }
 .writing__text {
