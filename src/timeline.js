@@ -74,7 +74,7 @@
       line.style.left = `${x(t)}px`;
       grid.append(line);
       if (t % 60 === 0 && t < span.to) {
-        const label = el('span', '', Plan.formatClock(t));
+        const label = el('span', '', I18n.clock(t));
         label.style.left = `${x(t)}px`;
         hours.append(label);
       }
@@ -89,8 +89,8 @@
       hours.append(label);
     };
     // Labels for nearby times go on separate levels above the hours.
-    const flags = [...plan.moments.map((m) => ({ ...m, className: 'moment-line' })), { name: 'Serve', time: plan.serveAt, className: 'serve-line' }]
-      .map((m) => ({ ...m, text: `${m.name} ${Plan.formatClock(m.time)}` }))
+    const flags = [...plan.moments.map((m) => ({ ...m, className: 'moment-line' })), { name: I18n.t('timeline.serve'), time: plan.serveAt, className: 'serve-line' }]
+      .map((m) => ({ ...m, text: I18n.t('timeline.mark', { name: m.name, time: I18n.clock(m.time) }) }))
       .sort((a, b) => a.time - b.time);
     const levels = [];
     for (const flag of flags) {
@@ -106,8 +106,8 @@
     }
     root.style.setProperty('--axis-height', `${28 + levels.length * 20}px`);
     if (guide !== null) marker('guide-line', guide);
-    if (dragTime !== null) marker('drag-line', dragTime, Plan.formatClock(dragTime));
-    if (now !== null && now >= span.from && now <= span.to) marker('now-line', now, 'Now');
+    if (dragTime !== null) marker('drag-line', dragTime, I18n.clock(dragTime));
+    if (now !== null && now >= span.from && now <= span.to) marker('now-line', now, I18n.t('timeline.now'));
     root.append(axis, grid);
 
     const tickBox = (key, name) => {
@@ -115,7 +115,7 @@
       box.type = 'checkbox';
       box.checked = done.has(key);
       box.dataset.tick = key;
-      box.setAttribute('aria-label', `Done: ${name}`);
+      box.setAttribute('aria-label', I18n.t('timeline.tick', { name }));
       return box;
     };
 
@@ -129,16 +129,18 @@
         const barWidth = Math.max(4, a.duration * scale - 2);
         const top = lanes.get(a.id) * LANE;
         const { key } = a;
-        const label = sheet ? `${Plan.formatClock(a.start)} ${a.name}` : `${a.name} ${Plan.formatDuration(a.duration)}`;
+        const label = sheet ? `${I18n.clock(a.start)} ${a.name}` : `${a.name} ${I18n.duration(a.duration)}`;
         const parts = sheet
-          ? { lead: Plan.formatClock(a.start), name: a.name }
-          : { name: a.name, detail: Plan.formatDuration(a.duration), locked: Boolean(a.tag) };
+          ? { lead: I18n.clock(a.start), name: a.name }
+          : { name: a.name, detail: I18n.duration(a.duration), locked: Boolean(a.tag) };
         const tickWidth = sheet ? 20 : 0;
         const iconWidth = parts.locked ? 14 : 0;
         const bar = el('div', `bar ${a.kind}`);
         bar.dataset.id = a.id;
         bar.style.cssText = `left:${x(a.start)}px;top:${top}px;width:${barWidth}px;height:${BAR}px`;
-        const summary = `${dish.name}: ${a.name}, ${Plan.formatClock(a.start)} to ${Plan.formatClock(a.end)}, ${Plan.formatDuration(a.duration)}${a.tag ? `, locked as ${a.tag}` : ''}`;
+        const summary = I18n.t(a.tag ? 'timeline.step.locked' : 'timeline.step', {
+          dish: dish.name, step: a.name, start: I18n.clock(a.start), end: I18n.clock(a.end), duration: I18n.duration(a.duration), lock: a.tag,
+        });
         if (!sheet) {
           bar.title = summary;
           bar.tabIndex = 0;
@@ -162,8 +164,8 @@
           const notch = el('span', 'notch');
           notch.style.left = `${r.offset * scale}px`;
           bar.append(notch);
-          const text = sheet ? `${Plan.formatClock(at)} ${r.name}` : `${r.name} ${Plan.formatClock(at)}`;
-          const noteParts = sheet ? { lead: Plan.formatClock(at), name: r.name } : { name: r.name, detail: Plan.formatClock(at) };
+          const text = sheet ? `${I18n.clock(at)} ${r.name}` : `${r.name} ${I18n.clock(at)}`;
+          const noteParts = sheet ? { lead: I18n.clock(at), name: r.name } : { name: r.name, detail: I18n.clock(at) };
           notes.push({ x: x(at), top: top + BAR, text, parts: noteParts, key: `${key}/${i}`, width: measure(text) + 8 + tickWidth, kind: 'reminder' });
         });
         track.append(bar);
@@ -177,11 +179,11 @@
         leader.style.cssText = `left:${n.x}px;top:${n.top}px;height:${y + NOTE - 4 - n.top}px`;
         const note = el('span', `note ${n.kind}`);
         note.style.cssText = `left:${n.left}px;top:${y}px`;
-        if (sheet) note.append(tickBox(n.key, `${dish.name}: ${n.text}`));
+        if (sheet) note.append(tickBox(n.key, I18n.t('timeline.reminder', { dish: dish.name, time: n.parts.lead, reminder: n.parts.name })));
         fillLabel(note, n.parts);
         track.append(leader, note);
       }
-      if (!dish.actions.length) track.append(el('span', 'empty', 'No steps yet'));
+      if (!dish.actions.length) track.append(el('span', 'empty', I18n.t('timeline.empty')));
       track.style.height = `${barsHeight + noteLanes * NOTE + 4}px`;
       const name = el('div', 'name', dish.name);
       if (!sheet) {
@@ -189,7 +191,7 @@
         name.tabIndex = 0;
         name.setAttribute('role', 'button');
         name.setAttribute('aria-pressed', String(picked.has(plan.dishes.indexOf(dish))));
-        name.title = `Select all of ${dish.name}`;
+        name.title = I18n.t('timeline.selectDish', { dish: dish.name });
       }
       row.append(name, track);
       root.append(row);

@@ -37,6 +37,12 @@
     document.body.classList.remove('measuring');
   }
 
+  function describe(event) {
+    if (event.type === 'serve') return I18n.t('timeline.serve');
+    if (event.type === 'moment') return event.name;
+    return I18n.t(event.type === 'end' ? 'sheet.item.end' : 'sheet.item', { dish: event.dish, step: I18n.lower(event.step) });
+  }
+
   function drawOrder() {
     $('sheet-order').replaceChildren(...Plan.runningOrder(current).map((e) => {
       const item = el('li', e.type);
@@ -45,8 +51,8 @@
       box.type = 'checkbox';
       box.checked = done.has(e.key);
       box.dataset.tick = e.key;
-      label.append(box, el('time', '', Plan.formatClock(e.time)), el('span', '', e.text ? `${e.dish}: ${e.text.toLowerCase()}` : e.dish));
-      if (e.detail) label.append(el('small', '', e.detail));
+      label.append(box, el('time', '', I18n.clock(e.time)), el('span', '', describe(e)));
+      if (e.type === 'start') label.append(el('small', '', I18n.t('sheet.until', { duration: I18n.duration(e.duration), end: I18n.clock(e.end) })));
       item.append(label);
       return item;
     }));
@@ -54,7 +60,7 @@
 
   function render(plan) {
     current = plan;
-    $('sheet-title').textContent = `${plan.title || 'Dinner plan'}, serving at ${Plan.formatClock(plan.serveAt)}`;
+    $('sheet-title').textContent = I18n.t('sheet.title', { title: plan.title || I18n.t('app.untitled'), time: I18n.clock(plan.serveAt) });
     drawChart();
     drawOrder();
   }

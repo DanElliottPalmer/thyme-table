@@ -11,48 +11,48 @@
     <button id="toggle-text" class="icon" type="button" aria-controls="writing" aria-expanded="true">
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 2.5v11" stroke="currentColor" stroke-width="1.3"/></svg>
     </button>
-    <h1 id="title">Dinner plan</h1>
+    <h1 id="title"></h1>
     <span id="save-state" role="status"></span>
-    <button id="keep" class="primary" type="button" title="Replaces the plan saved in this browser. Until then, changes are kept in the link only." hidden>Save as my plan</button>
-    <button id="undo" type="button">Undo</button>
-    <button id="redo" type="button">Redo</button>
+    <button id="keep" class="primary" type="button" data-i18n-title="toolbar.keep.help" data-i18n="toolbar.keep" hidden></button>
+    <button id="undo" type="button" data-i18n="toolbar.undo"></button>
+    <button id="redo" type="button" data-i18n="toolbar.redo"></button>
     <i class="divider"></i>
-    <button id="lock" type="button">Lock together</button>
-    <button id="unlock" type="button">Unlock</button>
+    <button id="lock" type="button" data-i18n="toolbar.lock"></button>
+    <button id="unlock" type="button" data-i18n="toolbar.unlock"></button>
     <i class="divider"></i>
-    <button id="preview" class="primary" type="button">Preview and print</button>
-    <button id="edit" type="button" hidden>Back to editing</button>
-    <button id="clear-ticks" type="button" hidden>Clear ticks</button>
-    <button id="print" class="primary" type="button" hidden>Print</button>
+    <button id="preview" class="primary" type="button" data-i18n="toolbar.preview"></button>
+    <button id="edit" type="button" data-i18n="toolbar.edit" hidden></button>
+    <button id="clear-ticks" type="button" data-i18n="toolbar.clearTicks" hidden></button>
+    <button id="print" class="primary" type="button" data-i18n="toolbar.print" hidden></button>
   </header>
 
   <main id="edit-view">
-    <section id="writing" class="writing" aria-label="Plan text">
-      <label for="plan-text">Plan</label>
+    <section id="writing" class="writing" data-i18n-aria-label="editor.region">
+      <label for="plan-text" data-i18n="editor.label"></label>
       <textarea id="plan-text" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <ul id="errors" aria-live="polite"></ul>
       <details>
-        <summary>How to write it</summary>
+        <summary data-i18n="help.title"></summary>
         <dl>
-          <dt>Turkey: prep 30m, cook 2h</dt><dd>Steps run one after another and finish at serving time.</dd>
-          <dt>Turkey: 09:00 prep 30m, cook 2h</dt><dd>Add a time to fix when a step starts.</dd>
-          <dt>roast 1h (toss at 30m)</dt><dd>A reminder part-way through a step.</dd>
-          <dt>roast 1h #spuds</dt><dd>Steps with the same #name are locked and move together.</dd>
-          <dt>serve 14:00</dt><dd>When you want to eat.</dd>
-          <dt>guests arrive 12:30</dt><dd>Any words and a time draw a line across the whole plan.</dd>
+          <dt data-i18n="help.sequence.example"></dt><dd data-i18n="help.sequence"></dd>
+          <dt data-i18n="help.start.example"></dt><dd data-i18n="help.start"></dd>
+          <dt data-i18n="help.reminder.example"></dt><dd data-i18n="help.reminder"></dd>
+          <dt data-i18n="help.lock.example"></dt><dd data-i18n="help.lock"></dd>
+          <dt data-i18n="help.serve.example"></dt><dd data-i18n="help.serve"></dd>
+          <dt data-i18n="help.moment.example"></dt><dd data-i18n="help.moment"></dd>
         </dl>
-        <p>For long lines, you can put each step on its own indented line under the dish.</p>
+        <p data-i18n="help.indent"></p>
       </details>
     </section>
     <div class="board">
-      <section id="stage" aria-label="Timeline"><div id="chart"></div></section>
+      <section id="stage" data-i18n-aria-label="timeline.region"><div id="chart"></div></section>
       <ul class="hints">
-        <li><b>Drag</b> to move</li>
-        <li><b>Drag right edge</b> to resize</li>
-        <li><b>Hold Shift</b> for 5-minute steps</li>
-        <li><b>Shift-click</b> to pick several</li>
-        <li><b>Click a dish</b> to pick it all</li>
-        <li><b>Delete</b> to remove what's picked</li>
+        <li data-i18n="hint.move"></li>
+        <li data-i18n="hint.resize"></li>
+        <li data-i18n="hint.coarse"></li>
+        <li data-i18n="hint.several"></li>
+        <li data-i18n="hint.dish"></li>
+        <li data-i18n="hint.delete"></li>
       </ul>
     </div>
   </main>
@@ -63,11 +63,13 @@
       <div id="sheet-chart"></div>
     </article>
     <article class="page">
-      <h2>Running order</h2>
+      <h2 data-i18n="sheet.order"></h2>
       <ol id="sheet-order"></ol>
     </article>
   </main>
 
+  <script src="src/locales/en-GB.js"></script>
+  <script src="src/i18n.js"></script>
   <script src="src/plan.js"></script>
   <script src="src/share.js"></script>
   <script src="src/sample.js"></script>

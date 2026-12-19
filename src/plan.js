@@ -88,15 +88,15 @@
     const clock = rest.match(new RegExp(`^${CLOCK}`, 'i'));
     if (clock) {
       action.time = parseClock(clock[0]);
-      if (action.time === null) return fail(`“${clock[0]}” isn't a time I understand. Try 09:30 or 2:15pm.`);
+      if (action.time === null) return fail('badTime', { text: clock[0] });
       action.timeRange = at(clock);
       rest = rest.replace(clock[0], blank(clock[0]));
     }
 
     const found = [...rest.matchAll(new RegExp(`(?<![\\w.:])${DURATION}`, 'gi'))].pop();
-    if (!found) return fail(`“${part.text}” needs a duration, like 30m or 1h 15m.`);
+    if (!found) return fail('noDuration', { text: part.text });
     action.duration = parseDuration(found[0]);
-    if (!action.duration) return fail(`“${part.text}” needs a duration longer than 0.`);
+    if (!action.duration) return fail('zeroDuration', { text: part.text });
     action.durationRange = at(found);
     rest = rest.slice(0, found.index) + blank(found[0]) + rest.slice(found.index + found[0].length);
 
@@ -106,9 +106,9 @@
 
     for (const note of brackets.join(',').split(',').map((s) => s.trim()).filter(Boolean)) {
       const m = note.match(new RegExp(`^(.+?)\\s+(?:at|after)\\s+(${DURATION})$`, 'i'));
-      if (!m) { fail(`“${note}” needs a moment, like “toss at 30m”.`); continue; }
+      if (!m) { fail('badReminder', { text: note }); continue; }
       const offset = parseDuration(m[2]);
-      if (offset > action.duration) { fail(`“${note}” falls after ${action.name.toLowerCase()} has finished.`); continue; }
+      if (offset > action.duration) { fail('lateReminder', { text: note, step: action.name }); continue; }
       action.reminders.push({ name: capitalise(m[1]), offset });
     }
     action.reminders.sort((a, b) => a.offset - b.offset);
@@ -148,7 +148,8 @@
       const lineFrom = offset;
       offset += line.length + 1;
       const trimmed = line.trim();
-      const fail = (message) => { plan.errors.push({ line: i + 1, message }); return null; };
+      // Errors carry a code and details; the wording lives with the interface.
+      const fail = (code, values = {}) => { plan.errors.push({ line: i + 1, code, values }); return null; };
       if (!trimmed) return;
       if (trimmed.startsWith('#')) {
         if (!plan.title) plan.title = trimmed.replace(/^#+\s*/, '');
@@ -161,18 +162,18 @@
         const moment = parseMoment(trimmed);
         if (moment) {
           const time = parseClock(moment.clock);
-          if (time === null) fail(`“${moment.clock}” isn't a time I understand. Try 09:30 or 2:15pm.`);
+          if (time === null) fail('badTime', { text: moment.clock });
           else if (/^serve$/i.test(moment.name) && !served) { plan.serveAt = time; served = true; }
           else plan.moments.push({ name: capitalise(moment.name), time, key: `line/${moment.name}/${plan.moments.length}` });
           return;
         }
         if (/^serve\b[^:]*$/i.test(trimmed)) {
-          fail('Serve needs a time, like “serve 14:00”.');
+          fail('serveTime');
           return;
         }
         const colon = line.indexOf(':');
         if (colon < 1 || /^\s*\d{1,2}:\d{2}/.test(line)) {
-          fail(`Start the line with a dish name and a colon, like “Turkey: ${trimmed}”.`);
+          fail('noDish', { text: trimmed });
           return;
         }
         dish = { name: line.slice(0, colon).trim(), line: i + 1, lines: [], parts: [], actions: [] };
@@ -200,7 +201,7 @@
         a.start = starts[ai];
         a.end = a.start + a.duration;
         if (a.start < 0 || a.end > DAY) {
-          plan.errors.push({ line: a.line, message: `${d.name}: ${a.name.toLowerCase()} runs past midnight. Plans cover a single day.` });
+          plan.errors.push({ line: a.line, code: 'pastMidnight', values: { dish: d.name, step: a.name } });
         }
       });
     });
@@ -341,16 +342,16 @@
     for (const dish of plan.dishes) {
       for (const a of dish.actions) {
         const { key } = a;
-        events.push({ key, time: a.start, type: 'start', kind: a.kind, dish: dish.name, text: a.name, detail: `${formatDuration(a.duration)}, until ${formatClock(a.end)}` });
-        a.reminders.forEach((r, i) => events.push({ key: `${key}/${i}`, time: a.start + r.offset, type: 'reminder', kind: a.kind, dish: dish.name, text: r.name, detail: '' }));
+        events.push({ key, time: a.start, type: 'start', kind: a.kind, dish: dish.name, step: a.name, duration: a.duration, end: a.end });
+        a.reminders.forEach((r, i) => events.push({ key: `${key}/${i}`, time: a.start + r.offset, type: 'reminder', kind: a.kind, dish: dish.name, step: r.name }));
         // The next step already says "stop this one" when it follows directly.
         if (a.kind === 'cook' && !dish.actions.some((b) => b.start === a.end)) {
-          events.push({ key: `${key}/end`, time: a.end, type: 'end', kind: a.kind, dish: dish.name, text: `${a.name} done`, detail: '' });
+          events.push({ key: `${key}/end`, time: a.end, type: 'end', kind: a.kind, dish: dish.name, step: a.name });
         }
       }
     }
-    for (const m of plan.moments) events.push({ key: m.key, time: m.time, type: 'moment', dish: m.name, text: '', detail: '' });
-    events.push({ key: 'serve', time: plan.serveAt, type: 'serve', dish: 'Serve', text: '', detail: '' });
+    for (const m of plan.moments) events.push({ key: m.key, time: m.time, type: 'moment', name: m.name });
+    events.push({ key: 'serve', time: plan.serveAt, type: 'serve' });
     return events.sort((x, y) => x.time - y.time);
   }
 

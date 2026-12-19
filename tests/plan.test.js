@@ -123,6 +123,6 @@ test('moves by the minute or to five-minute marks, and stays in the day', () => 
 
 test('running order is sorted and only announces ends nothing follows', () => {
   const p = P.parsePlan('serve 14:00\nA: 12:00 roast 1h (toss at 30m), rest 10m\nB: 12:10 boil 10m');
-  assert.deepEqual(P.runningOrder(p).map((e) => `${P.formatClock(e.time)} ${e.text}`),
-    ['12:00 Roast', '12:10 Boil', '12:20 Boil done', '12:30 Toss', '13:00 Rest', '14:00 ']);
+  assert.deepEqual(P.runningOrder(p).map((e) => [P.formatClock(e.time), e.type, e.step].filter(Boolean).join(' ')),
+    ['12:00 start Roast', '12:10 start Boil', '12:20 end Boil', '12:30 reminder Toss', '13:00 start Rest', '14:00 serve']);
 });

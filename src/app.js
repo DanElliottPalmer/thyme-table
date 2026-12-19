@@ -44,7 +44,7 @@
         history.replaceState(null, '', hash);
         if (!borrowed) sessionStorage.setItem(OWN_LINK, hash);
       } catch {
-        $('save-state').textContent = 'This browser can\'t make links';
+        $('save-state').textContent = I18n.t('status.noLinks');
       }
     }, LINK_PAUSE);
   }
@@ -53,15 +53,20 @@
     updateLink();
     $('keep').hidden = !borrowed;
     if (borrowed) {
-      $('save-state').textContent = 'Opened from a link';
+      $('save-state').textContent = I18n.t('status.borrowed');
       return;
     }
     try {
       localStorage.setItem(STORE, editor.value);
       $('save-state').textContent = '';
     } catch {
-      $('save-state').textContent = 'Not saved: this browser is blocking storage';
+      $('save-state').textContent = I18n.t('status.notSaved');
     }
+  }
+
+  function explain({ line, code, values }) {
+    const step = values.step && I18n.lower(values.step);
+    return I18n.t('error.line', { line, message: I18n.t(`error.${code}`, { ...values, step }) });
   }
 
   function render() {
@@ -71,9 +76,10 @@
     selected = new Set([...selected].filter((id) => ids.has(id)));
     picked = new Set([...picked].filter((i) => plan.dishes[i]?.actions.every((a) => selected.has(a.id))));
 
-    document.title = plan.title || 'Dinner plan';
-    $('title').textContent = plan.title || 'Dinner plan';
-    $('errors').replaceChildren(...plan.errors.map((e) => Timeline.el('li', '', `Line ${e.line}: ${e.message}`)));
+    const title = plan.title || I18n.t('app.untitled');
+    document.title = title;
+    $('title').textContent = title;
+    $('errors').replaceChildren(...plan.errors.map((e) => Timeline.el('li', '', explain(e))));
 
     // Hold the scale still mid-drag so blocks stay under the pointer.
     const span = drag ? drag.span : Plan.timeWindow(plan, 30);
@@ -145,7 +151,7 @@
     if (document.body.classList.contains('previewing')) Sheet.render(plan);
     if (damaged) {
       $('keep').hidden = true;
-      $('save-state').textContent = 'That link is damaged. Showing your own plan';
+      $('save-state').textContent = I18n.t('status.damagedLink');
     } else save();
   }
 
@@ -170,8 +176,10 @@
     $('writing').hidden = !open;
     const button = $('toggle-text');
     button.setAttribute('aria-expanded', String(open));
-    button.title = `${open ? 'Hide' : 'Show'} the plan text (${/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'}\\)`;
-    button.setAttribute('aria-label', `${open ? 'Hide' : 'Show'} the plan text`);
+    const label = I18n.t(open ? 'toolbar.text.hide' : 'toolbar.text.show');
+    const keys = /Mac/.test(navigator.platform) ? '⌘\\' : 'Ctrl+\\';
+    button.title = I18n.t('toolbar.shortcut', { label, keys });
+    button.setAttribute('aria-label', label);
     try { localStorage.setItem(TEXT_STORE, open ? 'yes' : 'no'); } catch { /* opens again next time */ }
   }
 
@@ -370,6 +378,7 @@
   $('lock').addEventListener('click', lock);
   $('unlock').addEventListener('click', unlock);
 
+  I18n.apply(document);
   let textOpen = true;
   try { textOpen = localStorage.getItem(TEXT_STORE) !== 'no'; } catch { /* keep it open */ }
   showText(textOpen);
