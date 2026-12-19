@@ -23,6 +23,11 @@ export default {
   'toolbar.clearTicks': 'Tout décocher',
   'toolbar.print': 'Imprimer',
 
+  'plans.label': 'Vos plans',
+  'plans.new': 'Nouveau plan',
+  'plans.delete': 'Supprimer ce plan',
+  'plans.confirmDelete': 'Supprimer « {title} » ? Cette action est irréversible.',
+
   'status.notSaved': 'Non enregistré : ce navigateur bloque le stockage',
 
   'editor.region': 'Texte du plan',

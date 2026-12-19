@@ -1,0 +1,18 @@
+/* The list of saved plans under the title. It is also a .menu. */
+.plans {
+  inset: auto;
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  color: inherit;
+}
+.plans__list { max-height: min(50vh, 320px); margin: 0; padding: 0; overflow: auto; list-style: none; &:empty + .menu__divider { display: none; } }
+.plans__item {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+
+  &[aria-current="true"] { font-weight: 600; background: var(--picked); }
+}
+.plans__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plans__date { flex: none; color: var(--muted); font-size: 12px; font-weight: 400; }

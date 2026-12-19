@@ -25,6 +25,7 @@
   &:disabled { color: var(--faded); cursor: default; }
   &[aria-checked="true"]::after { content: "✓"; float: inline-end; }
 }
+.menu__item--danger:enabled { color: var(--error); }
 .menu__divider { margin: 5px 3px; border: 0; border-top: 1px solid var(--line); }
 .menu__swatches { display: flex; gap: 4px; padding: 4px; }
 .menu__swatch {

@@ -87,10 +87,20 @@ function highlight(from, to) {
   editor.setSelectionRange(from, to);
 }
 
-export function highlightStep(id) {
-  const { range } = allSteps(state.plan).find((step) => step.id === id).node;
+function openText() {
   if (isPhone()) showOnPhone(true);
   else showText(true);
+}
+
+export function startWriting() {
+  document.body.classList.remove('app--previewing');
+  openText();
+  byId('plan-text').focus();
+}
+
+export function highlightStep(id) {
+  const { range } = allSteps(state.plan).find((step) => step.id === id).node;
+  openText();
   highlight(range.from, range.to);
 }
 

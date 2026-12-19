@@ -32,6 +32,10 @@ export function onRefresh(callback) {
   redraw = callback;
 }
 
+export function titleOf(text) {
+  return readPlan(text).title || translate('app.untitled');
+}
+
 export function refresh() {
   redraw();
 }

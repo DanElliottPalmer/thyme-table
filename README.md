@@ -10,6 +10,12 @@ npm test
 There is nothing to install or build. It needs Node for the tests and Python 3
 for the local server, because browsers won't load modules straight from disk.
 
+## Keeping several plans
+
+Click the title to open another plan, start a new one or delete the one you're
+in. Changes save by themselves, in this browser only. Each plan keeps its own
+ticks, and takes its name from its first line.
+
 ## Writing a plan
 
 ```

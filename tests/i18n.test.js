@@ -23,7 +23,7 @@ function captures(text, pattern) {
 
 test('every message used exists, and every message is used', () => {
   const inPage = captures(read('index.html'), /data-i18n(?:-[\w-]+)?="([^"]+)"/g);
-  const inCode = captures(readAll('src/ui/') + read('src/i18n/index.js'), /'((?:app|plan|example|menu|announce|toolbar|status|timeline|sheet|schedule|view|panel|duration|error)\.[\w.]+)'/g);
+  const inCode = captures(readAll('src/ui/') + read('src/i18n/index.js'), /'((?:app|plan|plans|example|menu|announce|toolbar|status|timeline|sheet|schedule|view|panel|duration|error)\.[\w.]+)'/g);
   // Error codes are plain words, so tests/syntax.test.js checks each has a message.
   const inParser = captures(readAll('src/syntax/') + read('src/plan/schedule.js'), /'(\w+)'/g)
     .map((code) => `error.${code}`).filter((key) => key in english);

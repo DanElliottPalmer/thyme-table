@@ -44,7 +44,8 @@
     .toolbar__title { flex: 1; font-size: 16px; }
     .toolbar__status { order: 1; }
     .toolbar__status:empty { margin: 0; }
-    .toolbar__button { min-height: 44px; }
+    .toolbar__button, .plans .menu__item { min-height: 44px; }
+    .plans .menu__item { font-size: 15px; }
 
     .editor { flex-direction: column; }
     .writing { flex: 1; width: auto; max-width: none; min-height: 0; padding: 12px 16px; resize: none; border: 0; }

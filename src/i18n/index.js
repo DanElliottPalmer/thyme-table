@@ -21,12 +21,14 @@ export function chooseLocale(wanted, available) {
 
 export let locale = FALLBACK;
 let clockFormat = null;
+let dateFormat = null;
 
 export function setLocale(preferred = null) {
   const wanted = [preferred, ...(globalThis.navigator?.languages ?? [])].filter(Boolean);
   locale = chooseLocale(wanted, Object.keys(locales));
   // Times are minutes since midnight, so UTC keeps the local time zone out of it.
   clockFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+  dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 setLocale();
@@ -38,6 +40,10 @@ export function translate(key, values = {}) {
 
 export function displayTime(time) {
   return clockFormat.format(new Date(time * MILLISECONDS_IN_MINUTE));
+}
+
+export function displayDate(timestamp) {
+  return dateFormat.format(timestamp);
 }
 
 export function displayDuration(total) {

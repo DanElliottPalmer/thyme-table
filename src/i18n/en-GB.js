@@ -21,6 +21,11 @@ export default {
   'toolbar.clearTicks': 'Clear ticks',
   'toolbar.print': 'Print',
 
+  'plans.label': 'Your plans',
+  'plans.new': 'New plan',
+  'plans.delete': 'Delete this plan',
+  'plans.confirmDelete': 'Delete “{title}”? You can\'t undo this.',
+
   'status.notSaved': 'Not saved: this browser is blocking storage',
 
   'editor.region': 'Plan text',
