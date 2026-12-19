@@ -59,6 +59,8 @@ export default {
   'help.palette': 'Change a colour, using a CSS colour name or a hex code like #ff6347.',
   'help.serve.example': '> serve 14:00',
   'help.serve': 'When you want to eat. Any word works after the >.',
+  'help.day.example': '--- Saturday 2026-12-26',
+  'help.day': 'Starts a new day, for plans over several. You eat on the last one, so steps on the others need a start time. The name and date are optional.',
   'help.moment.example': 'guests arrive 12:30',
   'help.moment': 'Any words and a time draw a line across the whole plan.',
   'help.note.example': '// defrost the turkey',

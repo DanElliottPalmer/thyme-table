@@ -40,6 +40,7 @@ Potatoes: 12:15 parboil 15m !kfm, roast 1h (toss @30m) !kfm
 | First line | The title, if it has no time or colon |
 | `> serve 14:00` | When you eat. Steps without a time count back from here |
 | `guests arrive 12:30` | A line across the plan |
+| `--- Saturday` | Starts a new day. Everything below it belongs to that day |
 | `Dish: step, step` | A dish. Steps can also go on indented lines below it |
 | `09:00 roast 3h` | A step, with an optional start time |
 | `(baste @1h)` | A reminder, counted from the start of the step |
@@ -52,6 +53,28 @@ Potatoes: 12:15 parboil 15m !kfm, roast 1h (toss @30m) !kfm
 
 Durations use `h` and `m`, and times use the 24-hour clock, whatever language
 the rest of the plan is in.
+
+### Plans over several days
+
+```
+Sourdough
+> eat 11:00
+
+--- Friday
+Dough: 17:00 mix 30m, prove 4h (fold @1h), shape 15m, chill 10h
+
+--- Saturday 2026-12-26
+Bread: heat oven 45m, bake 45m, cool 1h
+```
+
+You eat on the last day, so that is the only one whose steps can count back from
+serving. On the others, each dish needs a start time. A step can run on past
+midnight, and then shows on both days. Each day has its own timeline and running
+order, and prints on its own pages.
+
+The name and the date are both optional. A date on any one day, written as year,
+month and day, is enough for the preview to show the current time on the right
+day. A plan over several days with no date doesn't show it.
 
 ## Where things are
 

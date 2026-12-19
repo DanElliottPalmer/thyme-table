@@ -23,12 +23,19 @@ function scrollToCaret(editor) {
   editor.scrollTop = Math.min(lowest, Math.max(highest, editor.scrollTop));
 }
 
+function isMidLine({ value, selectionStart }) {
+  const lineStart = value.lastIndexOf('\n', selectionStart - 1) + 1;
+  return value.slice(lineStart, selectionStart).trim() !== '';
+}
+
 function insertSymbol(event) {
   const button = event.target.closest('button');
   if (!button) return;
   const editor = byId('plan-text');
   editor.focus();
-  editor.setRangeText(button.textContent, editor.selectionStart, editor.selectionEnd, 'end');
+  const needsNewLine = 'ownLine' in button.dataset && isMidLine(editor);
+  const symbol = needsNewLine ? `\n${button.textContent}` : button.textContent;
+  editor.setRangeText(symbol, editor.selectionStart, editor.selectionEnd, 'end');
   commitTyping(editor.value);
   scrollToCaret(editor);
 }

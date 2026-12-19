@@ -67,7 +67,7 @@ test('switching language changes wording, times and durations', () => {
 });
 
 test('examples in the help are valid plans in every language', () => {
-  const titled = ['sequence', 'start', 'moment', 'serve', 'note', 'palette', 'default'];
+  const titled = ['sequence', 'start', 'moment', 'serve', 'day', 'note', 'palette', 'default'];
   for (const [name, messages] of Object.entries(I18n.locales)) {
     for (const key of Object.keys(messages).filter((other) => /^help\..*\.example$/.test(other))) {
       const isWholeLine = titled.includes(key.split('.')[1]);

@@ -61,6 +61,8 @@ export default {
   'help.palette': 'Change une couleur, avec un nom de couleur CSS (en anglais) ou un code hexadécimal comme #ff6347.',
   'help.serve.example': '> servir 14:00',
   'help.serve': "L'heure du repas. N'importe quel mot convient après le >.",
+  'help.day.example': '--- samedi 2026-12-26',
+  'help.day': "Commence un nouveau jour, pour un plan sur plusieurs jours. Le repas a lieu le dernier jour : les étapes des autres jours doivent donc indiquer une heure de début. Le nom et la date sont facultatifs.",
   'help.moment.example': 'arrivée des invités 12:30',
   'help.moment': 'Des mots et une heure tracent une ligne sur tout le plan.',
   'help.note.example': '// décongeler la dinde',
