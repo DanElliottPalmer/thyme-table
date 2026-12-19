@@ -4,18 +4,18 @@ import { drawAxis } from './axis.js';
 import { drawRow } from './row.js';
 
 const DEFAULTS = {
-  isSheet: false,
-  heading: '',
-  selectedSteps: new Set(),
-  selectedDishes: new Set(),
-  lockedSteps: new Set(),
-  ticks: new Set(),
-  guide: null,
   dragTime: null,
+  guide: null,
+  heading: '',
+  isSheet: false,
+  lockedSteps: new Set(),
+  selectedDishes: new Set(),
+  selectedSteps: new Set(),
+  ticks: new Set(),
 };
 
 export function drawTimeline(plan, day, options) {
-  const { width, nameWidth, span, minutesAcross } = options;
+  const { minutesAcross, nameWidth, span, width } = options;
   const chartWidth = width - nameWidth;
   const pixelsPerMinute = chartWidth / minutesAcross;
 
@@ -23,7 +23,7 @@ export function drawTimeline(plan, day, options) {
     return (time - span.from) * pixelsPerMinute;
   }
 
-  const view = { ...DEFAULTS, ...options, day, palette: plan.palette, chartWidth, pixelsPerMinute, toPixels };
+  const view = { ...DEFAULTS, ...options, chartWidth, day, palette: plan.palette, pixelsPerMinute, toPixels };
   const { axis, grid, height } = drawAxis(plan, view);
   const timeline = createElement('div', view.isSheet ? 'timeline timeline--sheet' : 'timeline');
   timeline.style.width = `${width}px`;

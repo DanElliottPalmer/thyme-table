@@ -6,7 +6,7 @@ import { formatClock } from '../src/syntax/units.js';
 import { readPlan } from './read-plan.js';
 
 function times(text) {
-  return allSteps(readPlan(text)).map(({ dish, name, start, end }) => `${dish} ${name} ${formatClock(start)}-${formatClock(end)}`);
+  return allSteps(readPlan(text)).map(({ dish, end, name, start }) => `${dish} ${name} ${formatClock(start)}-${formatClock(end)}`);
 }
 
 function describeErrors(plan) {
@@ -25,7 +25,7 @@ test('durations use h and m', () => {
 
 test('durations sit next to other words, times and numbers', () => {
   const steps = allSteps(readPlan('A: 15m蒸す, 下ゆで15m, 10 minced pies 5m, 1h 2up, 1h 2-3 trays, 12:00 rest 1h'));
-  assert.deepEqual(steps.map(({ name, duration }) => [name, duration]),
+  assert.deepEqual(steps.map(({ duration, name }) => [name, duration]),
     [['蒸す', 15], ['下ゆで', 15], ['10 minced pies', 5], ['2up', 60], ['2-3 trays', 60], ['Rest', 60]]);
 });
 
@@ -182,7 +182,7 @@ test('reminders from the end stay put when a step is resized', () => {
 });
 
 function summarise(text) {
-  const { errors, title, serveAt, serveName, moments, dishes } = readPlan(text);
+  const { dishes, errors, moments, serveAt, serveName, title } = readPlan(text);
   const steps = dishes.flatMap((dish) => dish.steps);
   return [errors, title, serveAt, serveName, moments.map(({ name, time }) => [name, time]),
     steps.map((step) => [step.dish, step.name, step.start, step.duration, step.colour, step.lock, step.reminders])];
@@ -245,5 +245,5 @@ test('digits from every script the browser can write', () => {
 
 test('durations that look a little like times are left alone', () => {
   const steps = allSteps(readPlan('A: 1h30 roast, 1.5h rest, 2h dough 10m, 1h30'));
-  assert.deepEqual(steps.map(({ name, duration }) => [name, duration]), [['Roast', 90], ['Rest', 90], ['2h dough', 10], ['Cook', 90]]);
+  assert.deepEqual(steps.map(({ duration, name }) => [name, duration]), [['Roast', 90], ['Rest', 90], ['2h dough', 10], ['Cook', 90]]);
 });

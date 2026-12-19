@@ -13,11 +13,11 @@ const MIN_HOUR_WIDTH = 104;
 
 export const MARGIN_MINUTES = 30;
 
-function explain({ line, code, values }) {
+function explain({ code, line, values }) {
   const message = translate(`error.${code}`, {
     ...values,
-    step: lowerCase(values.step || translate('plan.step')),
     duration: displayDuration(values.duration ?? 0),
+    step: lowerCase(values.step || translate('plan.step')),
   });
   return translate('error.line', { line, message });
 }
@@ -44,7 +44,7 @@ function createSwatch(fill, number) {
   return swatch;
 }
 
-function drawText({ title, errors, palette }) {
+function drawText({ errors, palette, title }) {
   // Setting the same text again would still move the cursor.
   if (byId('plan-text').value !== state.text) byId('plan-text').value = state.text;
   document.title = title || translate('app.untitled');
@@ -54,24 +54,24 @@ function drawText({ title, errors, palette }) {
 }
 
 function drawChart(plan) {
-  const { drag, selectedSteps, selectedDishes } = state;
+  const { drag, selectedDishes, selectedSteps } = state;
   // Redrawing replaces the focused button, so find it again afterwards.
-  const { id, dish, day: focusedDay } = document.activeElement?.dataset ?? {};
+  const { day: focusedDay, dish, id } = document.activeElement?.dataset ?? {};
   const headings = dayNames(plan);
   // Hold the scale still mid-drag so steps stay under the pointer.
   const spans = drag?.spans ?? plan.days.map((_, day) => timeWindow(plan, day, MARGIN_MINUTES));
   const minutesAcross = longestWindow(spans);
   const timelines = spans.map((span, day) => drawTimeline(plan, day, {
-    width: Math.max(byId('stage').clientWidth, NAME_WIDTH + (minutesAcross / 60) * MIN_HOUR_WIDTH),
-    nameWidth: NAME_WIDTH,
-    heading: headings[day],
-    span,
-    minutesAcross,
-    selectedSteps,
-    selectedDishes,
-    lockedSteps: withMovingSteps(plan, selectedSteps),
-    guide: drag?.guide ?? null,
     dragTime: drag?.time ?? null,
+    guide: drag?.guide ?? null,
+    heading: headings[day],
+    lockedSteps: withMovingSteps(plan, selectedSteps),
+    minutesAcross,
+    nameWidth: NAME_WIDTH,
+    selectedDishes,
+    selectedSteps,
+    span,
+    width: Math.max(byId('stage').clientWidth, NAME_WIDTH + (minutesAcross / 60) * MIN_HOUR_WIDTH),
   }));
   byId('chart').replaceChildren(...timelines);
   if (id) focusStep(id, focusedDay);

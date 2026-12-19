@@ -33,7 +33,7 @@ function redrawToFit() {
 }
 
 function enableToolbar() {
-  const commands = { undo, redo, lock, unlock, keep: save };
+  const commands = { keep: save, lock, redo, undo, unlock };
   for (const [id, command] of Object.entries(commands)) byId(id).addEventListener('click', command);
   for (const id of ['clear-ticks', 'schedule-clear']) byId(id).addEventListener('click', clearTicks);
   for (const id of ['print', 'schedule-print']) byId(id).addEventListener('click', () => window.print());

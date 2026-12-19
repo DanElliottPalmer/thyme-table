@@ -10,7 +10,7 @@ export function measureText(text) {
   return canvas.measureText(text).width;
 }
 
-export function fillLabel(label, { lead, name, detail, isLocked }) {
+export function fillLabel(label, { detail, isLocked, lead, name }) {
   if (isLocked) label.append(createElement('span', 'lock-icon'));
   if (lead) label.append(createElement('span', 'detail', `${lead}\u00a0`));
   label.append(name);
@@ -30,7 +30,7 @@ export function stackSteps(steps) {
     laneEnds[lane] = step.end;
     laneOf.set(step.id, lane);
   }
-  return { laneOf, laneCount: Math.max(1, laneEnds.length) };
+  return { laneCount: Math.max(1, laneEnds.length), laneOf };
 }
 
 // Working right to left means a label is only ever pushed below ones that start
@@ -41,7 +41,7 @@ export function stackNotes(notes, chartWidth) {
     const left = Math.max(0, Math.min(note.anchor, chartWidth - note.width));
     const lane = findLane(laneStarts, (start) => left + note.width + NOTE_GAP <= start);
     laneStarts[lane] = left;
-    return { ...note, left, lane };
+    return { ...note, lane, left };
   });
-  return { placed, laneCount: laneStarts.length };
+  return { laneCount: laneStarts.length, placed };
 }

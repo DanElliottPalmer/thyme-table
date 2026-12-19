@@ -64,10 +64,10 @@ export function findMove(plan, ids, draggedId, distance, increment) {
 }
 
 function stepEvents(step, dish) {
-  const about = { id: step.id, dish: step.dish, step: step.name };
-  const events = [{ ...about, key: step.key, time: step.start, type: 'start', duration: step.duration, end: step.end }];
+  const about = { dish: step.dish, id: step.id, step: step.name };
+  const events = [{ ...about, duration: step.duration, end: step.end, key: step.key, time: step.start, type: 'start' }];
   step.reminders.forEach((reminder, index) => {
-    events.push({ ...about, key: `${step.key}/${index}`, time: step.start + reminder.offset, type: 'reminder', step: reminder.name });
+    events.push({ ...about, key: `${step.key}/${index}`, step: reminder.name, time: step.start + reminder.offset, type: 'reminder' });
   });
   const isFollowed = dish.steps.some((other) => other.start === step.end);
   if (!isFollowed) events.push({ ...about, key: `${step.key}/end`, time: step.end, type: 'end' });
@@ -75,15 +75,15 @@ function stepEvents(step, dish) {
 }
 
 // Something that finishes at midnight still belongs to the day before.
-function isEventOnDay({ type, time }, day) {
+function isEventOnDay({ time, type }, day) {
   return dayOf(type === 'end' ? time - 1 : time) === day;
 }
 
 export function runningOrder(plan, day) {
   const events = [
     ...plan.dishes.flatMap((dish) => dish.steps.flatMap((step) => stepEvents(step, dish))),
-    ...plan.moments.map(({ key, time, name }) => ({ key, time, type: 'moment', name })),
-    { key: 'serve', time: plan.serveAt, type: 'serve', name: plan.serveName },
+    ...plan.moments.map(({ key, name, time }) => ({ key, name, time, type: 'moment' })),
+    { key: 'serve', name: plan.serveName, time: plan.serveAt, type: 'serve' },
   ];
   return events.filter((event) => isEventOnDay(event, day)).sort((left, right) => left.time - right.time);
 }
@@ -105,7 +105,7 @@ function stepsOnDay(steps, day) {
 // Steps left over from the night before join the same dish if it is back
 // again, or get a row of their own.
 export function rowsOnDay(plan, day) {
-  const dishes = plan.dishes.map((dish, index) => ({ name: dish.name, index, day: dish.day, steps: stepsOnDay(dish.steps, day) }));
+  const dishes = plan.dishes.map((dish, index) => ({ day: dish.day, index, name: dish.name, steps: stepsOnDay(dish.steps, day) }));
   const rows = dishes.filter((dish) => dish.day === day);
   const carriedOn = dishes.filter((dish) => dish.day !== day && dish.steps.length > 0);
   for (const dish of carriedOn.reverse()) {

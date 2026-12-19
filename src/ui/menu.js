@@ -88,14 +88,14 @@ function belowFocus() {
   return { left: box.left + EDGE, top: box.bottom };
 }
 
-function pickTarget({ id, dish }) {
+function pickTarget({ dish, id }) {
   if (id && !state.selectedSteps.has(id)) pickStep(id);
   if (dish && !state.selectedDishes.has(Number(dish))) pickDish(Number(dish));
 }
 
 export function openMenu(target, position) {
-  const { id, dish, day } = target.dataset;
-  pickTarget({ id, dish });
+  const { day, dish, id } = target.dataset;
+  pickTarget({ dish, id });
   returnFocus = () => (id ? focusStep(id, day) : focusDish(dish));
   // Picking redraws the chart, so focus the new copy of the target.
   returnFocus();

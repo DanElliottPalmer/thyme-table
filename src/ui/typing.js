@@ -23,7 +23,7 @@ function scrollToCaret(editor) {
   editor.scrollTop = Math.min(lowest, Math.max(highest, editor.scrollTop));
 }
 
-function isMidLine({ value, selectionStart }) {
+function isMidLine({ selectionStart, value }) {
   const lineStart = value.lastIndexOf('\n', selectionStart - 1) + 1;
   return value.slice(lineStart, selectionStart).trim() !== '';
 }
@@ -46,7 +46,7 @@ function fitAboveKeyboard() {
   // Zooming in also shrinks what is visible, and shouldn't change the layout.
   const isZoomed = scale > 1.01;
   const visibleHeight = height * scale;
-  const { style, classList } = document.body;
+  const { classList, style } = document.body;
   style.setProperty('--visible-top', isZoomed ? '0px' : `${offsetTop}px`);
   style.setProperty('--visible-height', `${visibleHeight}px`);
   const hasKeyboard = document.documentElement.clientHeight - visibleHeight > SMALLEST_KEYBOARD;

@@ -26,9 +26,9 @@ test('the tree holds every part of a step with its place in the text', () => {
 
 test('a line of dashes starts a day, however a phone writes it', () => {
   for (const dashes of ['---', '-----', '—', '—-', '——', '–--', '−−−', '－－－']) {
-    const { nodes, errors } = parse(`Bread\n${dashes} Feed day: one\nStarter: 09:00 feed 10m\n${dashes}`, language.examples);
+    const { errors, nodes } = parse(`Bread\n${dashes} Feed day: one\nStarter: 09:00 feed 10m\n${dashes}`, language.examples);
     assert.deepEqual(errors, [], dashes);
-    assert.deepEqual(nodes.map(({ type, name }) => [type, name]), [['title', undefined], ['day', 'Feed day: one'], ['dish', 'Starter'], ['day', '']], dashes);
+    assert.deepEqual(nodes.map(({ name, type }) => [type, name]), [['title', undefined], ['day', 'Feed day: one'], ['dish', 'Starter'], ['day', '']], dashes);
   }
   const { nodes } = parse('A: boil 5m\n--- Friday\n  fry 5m', language.examples);
   assert.equal(nodes[0].lines.length, 1);
@@ -111,7 +111,7 @@ test('every suggested fix works', () => {
 
 test('a second serving time points back to the first', () => {
   const { errors } = readPlan('Feast\n> lunch 13:00\n> dinner 18:00');
-  assert.deepEqual(errors.map(({ line, code, values }) => [line, code, values.first]), [[3, 'twoServes', 2]]);
+  assert.deepEqual(errors.map(({ code, line, values }) => [line, code, values.first]), [[3, 'twoServes', 2]]);
 });
 
 test('resizing a step keeps the marks after a bare number of minutes', () => {

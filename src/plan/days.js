@@ -11,9 +11,9 @@ function withDates(days) {
 // one is a day too if it has any steps or moments, but usually it is only the
 // title and settings.
 export function splitDays(nodes) {
-  const days = [{ name: '', node: null, contents: [] }];
+  const days = [{ contents: [], name: '', node: null }];
   for (const node of nodes) {
-    if (node.type === 'day') days.push({ name: node.name, node, contents: [] });
+    if (node.type === 'day') days.push({ contents: [], name: node.name, node });
     if (node.type === 'dish' || node.type === 'moment') days.at(-1).contents.push(node);
   }
   const startsWithDayLine = days.length > 1 && days[0].contents.length === 0;

@@ -14,11 +14,11 @@ function applyEdits(text, edits) {
 }
 
 function insertion(position, text) {
-  return { from: position, to: position, text };
+  return { from: position, text, to: position };
 }
 
 function deletion(from, to) {
-  return { from, to, text: '' };
+  return { from, text: '', to };
 }
 
 function timeEdit(step, start) {
@@ -52,7 +52,7 @@ function timeEdits(steps, starts, anchor) {
 export function moveSteps(text, plan, ids, delta) {
   if (delta === 0) return text;
   const moved = plan.dishes.filter((dish) => dish.steps.some((step) => ids.has(step.id)));
-  return applyEdits(text, moved.flatMap(({ steps, anchor }) => {
+  return applyEdits(text, moved.flatMap(({ anchor, steps }) => {
     const starts = steps.map((step) => (ids.has(step.id) ? step.start + delta : step.start));
     return timeEdits(steps, starts, anchor);
   }));
@@ -93,7 +93,7 @@ function deleteParts(parts, isDeleted) {
 }
 
 function deleteSteps(text, lines, isDeleted) {
-  return lines.flatMap(({ range, parts }, index) => {
+  return lines.flatMap(({ parts, range }, index) => {
     const isEmptied = parts.length > 0 && parts.every(isDeleted);
     if (index > 0 && isEmptied) return [deletion(range.from, Math.min(text.length, range.to + 1))];
     return deleteParts(parts, isDeleted);
@@ -107,7 +107,7 @@ export function removeItems(text, plan, dishIndexes, stepIds) {
     return deletedNodes.has(part);
   }
 
-  return applyEdits(text, plan.dishes.flatMap(({ node, steps, anchor }, index) => {
+  return applyEdits(text, plan.dishes.flatMap(({ anchor, node, steps }, index) => {
     const parts = node.lines.flatMap((line) => line.parts);
     const isEmptied = parts.length > 0 && parts.every(isDeleted);
     if (dishIndexes.has(index) || isEmptied) return deleteDish(text, node.lines);

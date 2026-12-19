@@ -24,7 +24,7 @@ function createTick(key, name, ticks) {
   return box;
 }
 
-function createLabel(className, { parts, key, summary }, { isSheet, ticks }) {
+function createLabel(className, { key, parts, summary }, { isSheet, ticks }) {
   const label = createElement(isSheet ? 'label' : 'span', className);
   if (isSheet) label.append(createTick(key, summary, ticks));
   fillLabel(label, parts);
@@ -32,19 +32,19 @@ function createLabel(className, { parts, key, summary }, { isSheet, ticks }) {
 }
 
 // The printout leads with the time, as that's what you look for while cooking.
-function stepParts(step, { isSheet, day }) {
+function stepParts(step, { day, isSheet }) {
   // By the next day, what matters is when it finishes.
-  if (dayOf(step.start) < day) return { name: step.name, detail: translate('timeline.until', { time: displayTime(step.end) }) };
+  if (dayOf(step.start) < day) return { detail: translate('timeline.until', { time: displayTime(step.end) }), name: step.name };
   if (isSheet) return { lead: displayTime(step.start), name: step.name };
-  return { name: step.name, detail: displayDuration(step.duration), isLocked: Boolean(step.lock) };
+  return { detail: displayDuration(step.duration), isLocked: Boolean(step.lock), name: step.name };
 }
 
 function reminderParts(reminder, time, isSheet) {
   if (isSheet) return { lead: displayTime(time), name: reminder.name };
-  return { name: reminder.name, detail: displayTime(time) };
+  return { detail: displayTime(time), name: reminder.name };
 }
 
-function labelWidth({ lead, name, detail, isLocked }, isSheet) {
+function labelWidth({ detail, isLocked, lead, name }, isSheet) {
   const text = [lead, name, detail].filter(Boolean).join(' ');
   const tickWidth = isSheet ? TICK_WIDTH : 0;
   const lockWidth = isLocked ? LOCK_WIDTH : 0;
@@ -54,15 +54,15 @@ function labelWidth({ lead, name, detail, isLocked }, isSheet) {
 function summarise(step) {
   return translate(step.lock ? 'timeline.step.locked' : 'timeline.step', {
     dish: step.dish,
-    step: step.name,
-    start: displayTime(step.start),
-    end: displayTime(step.end),
     duration: displayDuration(step.duration),
+    end: displayTime(step.end),
     lock: step.lock,
+    start: displayTime(step.start),
+    step: step.name,
   });
 }
 
-function makeInteractive(bar, step, summary, { selectedSteps, lockedSteps }) {
+function makeInteractive(bar, step, summary, { lockedSteps, selectedSteps }) {
   const isSelected = selectedSteps.has(step.id);
   const grip = createElement('span', 'bar__grip');
   grip.dataset.grip = '';
@@ -74,8 +74,8 @@ function makeInteractive(bar, step, summary, { selectedSteps, lockedSteps }) {
   bar.append(grip);
 }
 
-function createBar(step, top, { start, end, width }, summary, view) {
-  const { toPixels, palette, isSheet } = view;
+function createBar(step, top, { end, start, width }, summary, view) {
+  const { isSheet, palette, toPixels } = view;
   const fill = isSheet ? tint(palette[step.colour]) : palette[step.colour];
   const bar = createElement(isSheet ? 'div' : 'button', 'bar');
   bar.classList.toggle('bar--faint', isFaint(fill));
@@ -99,30 +99,30 @@ function createNotch(offset, { pixelsPerMinute }) {
   return notch;
 }
 
-function reminderNote(step, reminder, barBottom, { toPixels, isSheet }) {
-  const { time, index } = reminder;
+function reminderNote(step, reminder, barBottom, { isSheet, toPixels }) {
+  const { index, time } = reminder;
   const parts = reminderParts(reminder, time, isSheet);
   return {
-    className: 'note note--reminder',
-    parts,
-    key: `${step.key}/${index}`,
-    summary: translate('timeline.reminder', { dish: step.dish, time: displayTime(time), reminder: reminder.name }),
     anchor: toPixels(time),
     barBottom,
-    width: labelWidth(parts, isSheet) + NOTE_PADDING,
+    className: 'note note--reminder',
+    key: `${step.key}/${index}`,
+    parts,
     repeatsBar: false,
+    summary: translate('timeline.reminder', { dish: step.dish, reminder: reminder.name, time: displayTime(time) }),
+    width: labelWidth(parts, isSheet) + NOTE_PADDING,
   };
 }
 
 // An overnight step carries on past the edge of the timeline.
-function visiblePart(step, { span, pixelsPerMinute }) {
+function visiblePart(step, { pixelsPerMinute, span }) {
   const start = Math.max(step.start, span.from);
   const end = Math.min(step.end, span.to);
-  return { start, end, width: Math.max(MIN_BAR_WIDTH, (end - start) * pixelsPerMinute - BAR_GAP) };
+  return { end, start, width: Math.max(MIN_BAR_WIDTH, (end - start) * pixelsPerMinute - BAR_GAP) };
 }
 
 function drawStep(step, top, view) {
-  const { toPixels, isSheet, span } = view;
+  const { isSheet, span, toPixels } = view;
   const part = visiblePart(step, view);
   const { start, width } = part;
   const barBottom = top + BAR_HEIGHT;
@@ -131,7 +131,7 @@ function drawStep(step, top, view) {
 
   const parts = stepParts(step, view);
   const textWidth = labelWidth(parts, isSheet);
-  const label = { parts, key: step.key, summary };
+  const label = { key: step.key, parts, summary };
   const fitsInside = textWidth + BAR_PADDING <= width;
   if (fitsInside) bar.append(createLabel('bar__label', label, view));
 
@@ -142,7 +142,7 @@ function drawStep(step, top, view) {
   const reminderNotes = reminders.map((reminder) => reminderNote(step, reminder, barBottom, view));
   if (fitsInside) return { bar, notes: reminderNotes };
   const hangingLabel = {
-    ...label, className: 'note', anchor: toPixels(start), barBottom, width: textWidth + NOTE_PADDING, repeatsBar: true,
+    ...label, anchor: toPixels(start), barBottom, className: 'note', repeatsBar: true, width: textWidth + NOTE_PADDING,
   };
   return { bar, notes: [hangingLabel, ...reminderNotes] };
 }
@@ -175,7 +175,7 @@ function drawName(dish, { isSheet, selectedDishes }) {
 
 function drawTrack(dish, view) {
   const track = createElement('div', 'timeline__track');
-  const { laneOf, laneCount } = stackSteps(dish.steps);
+  const { laneCount, laneOf } = stackSteps(dish.steps);
   const barsHeight = laneCount * LANE_HEIGHT;
   const drawn = dish.steps.map((step) => drawStep(step, laneOf.get(step.id) * LANE_HEIGHT, view));
   const notes = stackNotes(drawn.flatMap((step) => step.notes), view.chartWidth);

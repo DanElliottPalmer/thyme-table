@@ -32,7 +32,7 @@ async function drawMenu() {
 }
 
 function placeMenu() {
-  const { left, bottom } = byId('plans-button').getBoundingClientRect();
+  const { bottom, left } = byId('plans-button').getBoundingClientRect();
   byId('plans').style.left = `${left}px`;
   byId('plans').style.top = `${bottom + GAP}px`;
 }

@@ -8,7 +8,7 @@ import { drawTextToggle } from './views.js';
 // Each language is named in itself, so people can find theirs whatever the
 // page is in.
 function nameOf(tag) {
-  const name = new Intl.DisplayNames(tag, { type: 'language', languageDisplay: 'standard', style: 'short' }).of(tag);
+  const name = new Intl.DisplayNames(tag, { languageDisplay: 'standard', style: 'short', type: 'language' }).of(tag);
   return name.charAt(0).toLocaleUpperCase(tag) + name.slice(1);
 }
 

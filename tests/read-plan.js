@@ -4,10 +4,10 @@ import { parsePlan } from '../src/plan/schedule.js';
 const english = locales['en-GB'];
 
 export const language = {
-  names: { step: english['plan.step'], serve: english['plan.serve'] },
   examples: {
-    dish: english['example.dish'], step: english['example.step'], reminder: english['example.reminder'], serve: english['example.serve'],
+    dish: english['example.dish'], reminder: english['example.reminder'], serve: english['example.serve'], step: english['example.step'],
   },
+  names: { serve: english['plan.serve'], step: english['plan.step'] },
 };
 
 export function readPlan(source) {

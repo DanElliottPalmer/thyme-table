@@ -17,30 +17,30 @@ const EXTRA_MINUTES = String.raw`\s*(?:\d+\s*m(?!${SPACED_LETTER})|\d+(?!:)${WHO
 const DURATION = String.raw`${NUMBER}\s*(?:h(?:${EXTRA_MINUTES})?|m)(?!${SPACED_LETTER})`;
 
 const LINE_START_RULES = [
-  { type: 'comment', pattern: /\/\/.*/y },
-  { type: 'serve', pattern: />/y },
+  { pattern: /\/\/.*/y, type: 'comment' },
+  { pattern: />/y, type: 'serve' },
   // iPhones turn typed hyphens into long dashes.
-  { type: 'day', pattern: /—[-–—]*|[-–—]{3,}/y },
+  { pattern: /—[-–—]*|[-–—]{3,}/y, type: 'day' },
 ];
 
 // Order matters: "09:00" must be tried as a time before "09" becomes a word.
 const RULES = [
-  { type: 'clock', pattern: new RegExp(CLOCK, 'uy') },
-  { type: 'duration', pattern: new RegExp(DURATION, 'iuy') },
-  { type: 'beforeEnd', pattern: /@\s*-/y },
-  { type: 'afterStart', pattern: /@/y },
-  { type: 'lock', pattern: /![\p{L}\p{N}_-]+/uy },
-  { type: 'colour', pattern: /#[^\s#!,()=]*/y },
-  { type: 'colon', pattern: /:/y },
-  { type: 'comma', pattern: /,/y },
-  { type: 'open', pattern: /\(/y },
-  { type: 'close', pattern: /\)/y },
-  { type: 'equals', pattern: /=/y },
-  { type: 'word', pattern: new RegExp(WORD, 'uy') },
-  { type: 'word', pattern: /./uy },
+  { pattern: new RegExp(CLOCK, 'uy'), type: 'clock' },
+  { pattern: new RegExp(DURATION, 'iuy'), type: 'duration' },
+  { pattern: /@\s*-/y, type: 'beforeEnd' },
+  { pattern: /@/y, type: 'afterStart' },
+  { pattern: /![\p{L}\p{N}_-]+/uy, type: 'lock' },
+  { pattern: /#[^\s#!,()=]*/y, type: 'colour' },
+  { pattern: /:/y, type: 'colon' },
+  { pattern: /,/y, type: 'comma' },
+  { pattern: /\(/y, type: 'open' },
+  { pattern: /\)/y, type: 'close' },
+  { pattern: /=/y, type: 'equals' },
+  { pattern: new RegExp(WORD, 'uy'), type: 'word' },
+  { pattern: /./uy, type: 'word' },
 ];
 
-const PLAIN_SYMBOLS = { '、': ',', '،': ',', '٫': '.', '−': '-', '\u3000': ' ' };
+const PLAIN_SYMBOLS = { '،': ',', '٫': '.', '−': '-', '\u3000': ' ', '、': ',' };
 
 // Unicode keeps each script's digits together in order from zero, so counting
 // back to the first gives the value without listing any scripts.
@@ -66,10 +66,10 @@ function plainText(text) {
 }
 
 function matchAt(text, position, rules) {
-  for (const { type, pattern } of rules) {
+  for (const { pattern, type } of rules) {
     pattern.lastIndex = position;
     const match = pattern.exec(text);
-    if (match) return { type, text: match[0] };
+    if (match) return { text: match[0], type };
   }
   return null;
 }
@@ -98,6 +98,6 @@ export function tokenise(source) {
     const from = offset;
     const to = from + line.length;
     offset = to + 1;
-    return { number: index + 1, from, to, indented: /^\s/.test(line), tokens: tokeniseLine(plainText(line), from) };
+    return { from, indented: /^\s/.test(line), number: index + 1, to, tokens: tokeniseLine(plainText(line), from) };
   });
 }

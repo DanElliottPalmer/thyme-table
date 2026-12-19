@@ -53,7 +53,7 @@ function isMistypedTime(token) {
 
 // Includes dates written another way round, which can't be read safely as
 // nobody agrees on the order.
-function isDateLike({ type, text }) {
+function isDateLike({ text, type }) {
   return type === 'word' && /^\d{1,4}([-/.])\d{1,2}\1\d{1,4}$/.test(text);
 }
 
@@ -82,13 +82,13 @@ function splitBrackets(tokens) {
         bracket.tokens.push(token);
       }
     } else if (token.type === 'open') {
-      bracket = { open: token, tokens: [], closed: false };
+      bracket = { closed: false, open: token, tokens: [] };
       brackets.push(bracket);
     } else {
       outside.push(token);
     }
   }
-  return { outside, brackets };
+  return { brackets, outside };
 }
 
 export function parse(source, examples) {
@@ -97,7 +97,7 @@ export function parse(source, examples) {
   let dish = null;
 
   function report(line, tokens, code, values = {}) {
-    errors.push({ line: line.number, range: rangeOf(tokens), code, values: { text: textOf(source, tokens), ...values } });
+    errors.push({ code, line: line.number, range: rangeOf(tokens), values: { text: textOf(source, tokens), ...values } });
   }
 
   function parseReminder(line, tokens, duration, stepName) {
@@ -123,14 +123,14 @@ export function parse(source, examples) {
     }
     const minutes = parseDuration(offset.text);
     if (minutes > duration) {
-      report(line, tokens, 'reminderOutsideStep', { step: stepName, duration });
+      report(line, tokens, 'reminderOutsideStep', { duration, step: stepName });
       return null;
     }
-    return { type: 'reminder', name, minutes, fromEnd: marker.type === 'beforeEnd', range: rangeOf(tokens) };
+    return { fromEnd: marker.type === 'beforeEnd', minutes, name, range: rangeOf(tokens), type: 'reminder' };
   }
 
   function parseReminders(line, brackets, duration, stepName) {
-    return brackets.flatMap(({ open, tokens, closed }) => {
+    return brackets.flatMap(({ closed, open, tokens }) => {
       if (!closed) {
         const bracket = [open, ...tokens];
         report(line, bracket, 'unclosedBracket', { fix: `${textOf(source, bracket)})` });
@@ -146,16 +146,16 @@ export function parse(source, examples) {
   function parseStepColour(line, token) {
     if (!token) return null;
     const written = token.text.slice(1);
-    if (/^\d$/.test(written)) return { value: Number(written), range: rangeOf([token]) };
+    if (/^\d$/.test(written)) return { range: rangeOf([token]), value: Number(written) };
     const name = written.toLowerCase();
     if (COLOUR_NAMES.has(name)) report(line, [token], 'colourNeedsNumber', { name });
     else report(line, [token], 'badColour');
-    return { value: null, range: rangeOf([token]) };
+    return { range: rangeOf([token]), value: null };
   }
 
   function parseStep(line, tokens) {
-    const { outside, brackets } = splitBrackets(tokens);
-    const unreadable = { type: 'unreadable', range: rangeOf(tokens) };
+    const { brackets, outside } = splitBrackets(tokens);
+    const unreadable = { range: rangeOf(tokens), type: 'unreadable' };
 
     const lock = outside.find((token) => token.type === 'lock');
     const colourToken = outside.find((token) => token.type === 'colour');
@@ -192,21 +192,21 @@ export function parse(source, examples) {
 
     const name = nameOf(source, without(timed, clock, length));
     return {
-      type: 'step',
-      name,
-      line: line.number,
-      range: rangeOf(tokens),
-      time: clock && { value: time, range: rangeOf([clock]) },
-      duration: { value: minutes, range: rangeOf([length]) },
       colour,
-      lock: lock ? { value: lock.text.slice(1).toLowerCase(), range: rangeOf([lock]) } : null,
+      duration: { range: rangeOf([length]), value: minutes },
+      line: line.number,
+      lock: lock ? { range: rangeOf([lock]), value: lock.text.slice(1).toLowerCase() } : null,
+      name,
+      range: rangeOf(tokens),
       reminders: parseReminders(line, brackets, minutes, name),
+      time: clock && { range: rangeOf([clock]), value: time },
+      type: 'step',
     };
   }
 
   function addSteps(line, tokens) {
     const parts = splitSteps(tokens).map((group) => parseStep(line, group));
-    dish.lines.push({ range: { from: line.from, to: line.to }, parts });
+    dish.lines.push({ parts, range: { from: line.from, to: line.to } });
   }
 
   function parseServe(line) {
@@ -231,14 +231,14 @@ export function parse(source, examples) {
     }
     const earlier = nodes.find((node) => node.type === 'serve');
     if (earlier) report(line, line.tokens, 'twoServes', { first: earlier.line });
-    else nodes.push({ type: 'serve', name, time, line: line.number, range: rangeOf(line.tokens) });
+    else nodes.push({ line: line.number, name, range: rangeOf(line.tokens), time, type: 'serve' });
   }
 
   function parsePaletteSetting(line, number, valueTokens) {
     const written = textOf(source, valueTokens);
     const colour = parseColour(valueTokens.map((token) => token.text).join(''));
     if (colour) {
-      nodes.push({ type: 'palette', number, colour, line: line.number, range: rangeOf(line.tokens) });
+      nodes.push({ colour, line: line.number, number, range: rangeOf(line.tokens), type: 'palette' });
       return;
     }
     const closest = closestWord(written.toLowerCase(), [...COLOUR_NAMES.keys()]);
@@ -251,7 +251,7 @@ export function parse(source, examples) {
     const preset = mark.text.match(/^#default(\d)$/i);
     const number = mark.text.match(/^#(\d)$/);
     if (preset && !equals) {
-      nodes.push({ type: 'default', number: Number(preset[1]), line: line.number, range: rangeOf(line.tokens) });
+      nodes.push({ line: line.number, number: Number(preset[1]), range: rangeOf(line.tokens), type: 'default' });
     } else if (number && equals?.type === 'equals') {
       parsePaletteSetting(line, Number(number[1]), value);
     } else if (/^#default/i.test(mark.text)) {
@@ -270,10 +270,10 @@ export function parse(source, examples) {
     const date = written ? parseDate(written.text) : null;
     if (written && date === null) report(line, [written], 'badDate');
     nodes.push({
-      type: 'day',
-      name: nameOf(source, without(words, written)),
+      date: date === null ? null : { range: rangeOf([written]), value: date },
       line: line.number,
-      date: date === null ? null : { value: date, range: rangeOf([written]) },
+      name: nameOf(source, without(words, written)),
+      type: 'day',
     });
     // Indented lines can't carry on a dish from the day before.
     dish = null;
@@ -300,7 +300,7 @@ export function parse(source, examples) {
 
     const time = parseClock(clock.text);
     if (time === null) report(line, [clock], 'badTime');
-    else nodes.push({ type: 'moment', name: textOf(source, words), time, line: line.number, range: rangeOf(tokens) });
+    else nodes.push({ line: line.number, name: textOf(source, words), range: rangeOf(tokens), time, type: 'moment' });
     return true;
   }
 
@@ -329,7 +329,7 @@ export function parse(source, examples) {
       reportMissingDish(line);
       return;
     }
-    dish = { type: 'dish', name: textOf(source, tokens.slice(0, colon)), line: line.number, lines: [] };
+    dish = { line: line.number, lines: [], name: textOf(source, tokens.slice(0, colon)), type: 'dish' };
     nodes.push(dish);
     addSteps(line, tokens.slice(colon + 1));
   }
@@ -347,11 +347,11 @@ export function parse(source, examples) {
     else if (isSetting) parseSetting(line);
     else if (inDish) addSteps(line, tokens);
     else if (parseMoment(line)) return;
-    else if (isTitle) nodes.push({ type: 'title', text: textOf(source, tokens), line: line.number, range: rangeOf(tokens) });
+    else if (isTitle) nodes.push({ line: line.number, range: rangeOf(tokens), text: textOf(source, tokens), type: 'title' });
     else parseDish(line);
   }
 
   const lines = tokenise(source).filter(({ tokens }) => tokens.length && tokens[0].type !== 'comment');
   lines.forEach((line, index) => parseLine(line, index === 0));
-  return { type: 'plan', nodes, errors };
+  return { errors, nodes, type: 'plan' };
 }

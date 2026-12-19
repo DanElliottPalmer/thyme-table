@@ -4,26 +4,26 @@ import { parsePlan } from '../plan/schedule.js';
 
 function readPlan(text) {
   return parsePlan(text, {
-    names: { step: translate('plan.step'), serve: translate('plan.serve') },
     examples: {
       dish: translate('example.dish'),
-      step: translate('example.step'),
       reminder: translate('example.reminder'),
       serve: translate('example.serve'),
+      step: translate('example.step'),
     },
+    names: { serve: translate('plan.serve'), step: translate('plan.step') },
   });
 }
 
 export const state = {
-  text: '',
+  drag: null,
   plan: readPlan(''),
   // Null until the plan is first saved.
   planId: null,
-  ticks: new Set(),
-  selectedSteps: new Set(),
   // Kept apart from steps so that a dish with no steps can be picked too.
   selectedDishes: new Set(),
-  drag: null,
+  selectedSteps: new Set(),
+  text: '',
+  ticks: new Set(),
 };
 
 let redraw = () => {};
@@ -85,7 +85,7 @@ export function pickStep(id, keepOthers = false) {
 }
 
 export function pickDish(index, keepOthers = false) {
-  const { selectedSteps, selectedDishes } = state;
+  const { selectedDishes, selectedSteps } = state;
   const ids = idsOf(state.plan.dishes[index].steps);
   if (!keepOthers) {
     select(ids, [index]);

@@ -28,7 +28,7 @@ export async function save() {
   rememberOpenPlan();
   const { planId: id, text, ticks } = state;
   try {
-    await writePlan({ id, text, ticks: [...ticks], changedAt: Date.now() });
+    await writePlan({ changedAt: Date.now(), id, text, ticks: [...ticks] });
     setStatus(null);
   } catch {
     setStatus('status.notSaved');

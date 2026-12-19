@@ -31,7 +31,7 @@ function editDistance(left, right) {
 export function closestWord(written, words) {
   if (written.length < 3) return null;
   const ranked = words
-    .map((word) => ({ word, distance: editDistance(written, word) }))
+    .map((word) => ({ distance: editDistance(written, word), word }))
     .sort((left, right) => left.distance - right.distance);
   return ranked[0].distance <= 2 ? ranked[0].word : null;
 }

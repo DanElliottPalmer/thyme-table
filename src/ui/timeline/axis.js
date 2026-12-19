@@ -10,12 +10,12 @@ const FLAG_OVERLAP = 2;
 
 function flagsOf(plan) {
   return [
-    ...plan.moments.map(({ name, time }) => ({ name, time, kind: 'moment' })),
-    { name: plan.serveName, time: plan.serveAt, kind: 'serve' },
+    ...plan.moments.map(({ name, time }) => ({ kind: 'moment', name, time })),
+    { kind: 'serve', name: plan.serveName, time: plan.serveAt },
   ].sort((left, right) => left.time - right.time);
 }
 
-export function drawAxis(plan, { heading, span, toPixels, pixelsPerMinute, chartWidth, guide, dragTime }) {
+export function drawAxis(plan, { chartWidth, dragTime, guide, heading, pixelsPerMinute, span, toPixels }) {
   const axis = createElement('div', 'timeline__axis');
   const hours = createElement('div', 'timeline__hours');
   const grid = createElement('div', 'timeline__grid');
@@ -42,7 +42,7 @@ export function drawAxis(plan, { heading, span, toPixels, pixelsPerMinute, chart
 
   function drawFlags(flags) {
     const levelEnds = [];
-    for (const { name, time, kind } of flags) {
+    for (const { kind, name, time } of flags) {
       const text = translate('timeline.mark', { name, time: displayTime(time) });
       const halfWidth = measureText(text) / 2 + FLAG_PADDING;
       const centre = Math.max(halfWidth, Math.min(chartWidth - halfWidth, toPixels(time)));

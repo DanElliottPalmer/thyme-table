@@ -52,13 +52,13 @@ export function moveSelected(direction, increment) {
 
 export function resizeSelected(direction, increment) {
   if (state.selectedSteps.size !== 1) return;
-  const [{ id, start, end }] = selectedSteps();
+  const [{ end, id, start }] = selectedSteps();
   const newEnd = Math.max(start + increment, roundTo(end + direction * increment, increment));
   commit(setDuration(state.text, state.plan, id, newEnd - start));
 }
 
 function focusedDishIndex() {
-  const { id, dish } = document.activeElement?.dataset ?? {};
+  const { dish, id } = document.activeElement?.dataset ?? {};
   if (dish) return Number(dish);
   return id ? Number(id.split('.')[0]) : 0;
 }

@@ -13,12 +13,12 @@ function currentWidth() {
 
 // The stylesheet sets these, as the widest depends on the window.
 function widthLimits() {
-  const { minWidth, maxWidth } = getComputedStyle(byId('writing'));
-  return { min: parseFloat(minWidth), max: parseFloat(maxWidth) };
+  const { maxWidth, minWidth } = getComputedStyle(byId('writing'));
+  return { max: parseFloat(maxWidth), min: parseFloat(minWidth) };
 }
 
 function describeWidth() {
-  const { min, max } = widthLimits();
+  const { max, min } = widthLimits();
   const divider = byId('divider');
   divider.setAttribute('aria-valuemin', Math.round(min));
   divider.setAttribute('aria-valuemax', Math.round(max));
@@ -26,7 +26,7 @@ function describeWidth() {
 }
 
 function setWidth(wanted) {
-  const { min, max } = widthLimits();
+  const { max, min } = widthLimits();
   const width = Math.round(Math.max(min, Math.min(max, wanted)));
   byId('edit-view').style.setProperty('--writing-width', `${width}px`);
   describeWidth();

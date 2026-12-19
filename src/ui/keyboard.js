@@ -27,7 +27,7 @@ function shortcutFor(key, event) {
 }
 
 function timelineCommandFor(key, event) {
-  const { id, dish } = event.target.dataset ?? {};
+  const { dish, id } = event.target.dataset ?? {};
   switch (key) {
     case 'f10': {
       // Macs have no menu key, so Shift+F10 has to work everywhere.

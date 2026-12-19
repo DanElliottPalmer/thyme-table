@@ -47,12 +47,12 @@ function drawChartAt(zoom, chart, day) {
   const spans = dayWindows();
   chart.style.zoom = zoom;
   chart.replaceChildren(drawTimeline(currentPlan, day, {
-    width: PAGE_WIDTH / zoom,
+    isSheet: true,
+    minutesAcross: longestWindow(spans),
     nameWidth: NAME_WIDTH,
     span: spans[day],
-    minutesAcross: longestWindow(spans),
-    isSheet: true,
     ticks: state.ticks,
+    width: PAGE_WIDTH / zoom,
   }));
 }
 
@@ -64,7 +64,7 @@ function addChart(heading, day) {
   if (zoom < 1) drawChartAt(zoom, chart, day);
 }
 
-export function describeEvent({ type, name, dish, step }) {
+export function describeEvent({ dish, name, step, type }) {
   if (type === 'serve' || type === 'moment') return name;
   return translate(type === 'end' ? 'sheet.item.end' : 'sheet.item', { dish, step: lowerCase(step) });
 }
@@ -91,13 +91,13 @@ function addOrder(heading, day) {
 }
 
 function withDay(title, day) {
-  return day ? translate('sheet.day', { title, day }) : title;
+  return day ? translate('sheet.day', { day, title }) : title;
 }
 
 function chartHeading(name, day) {
   const title = withDay(currentPlan.title || translate('app.untitled'), name);
   const isLastDay = day === currentPlan.days.length - 1;
-  return isLastDay ? translate('sheet.title', { title, time: displayTime(currentPlan.serveAt) }) : title;
+  return isLastDay ? translate('sheet.title', { time: displayTime(currentPlan.serveAt), title }) : title;
 }
 
 function drawNow() {

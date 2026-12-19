@@ -22,20 +22,20 @@ function pressDish(name, event) {
 
 function pressStep(bar, event) {
   state.drag = {
+    guide: null,
+    hasMoved: false,
     id: bar.dataset.id,
     ids: new Set(),
-    pointerId: event.pointerId,
-    startX: event.clientX,
-    startScroll: byId('stage').scrollLeft,
-    withShift: event.shiftKey,
     isResize: 'grip' in event.target.dataset,
     pixelsPerMinute: Number(bar.closest('[data-scale]').dataset.scale),
-    spans: state.plan.days.map((_, day) => timeWindow(state.plan, day, MARGIN_MINUTES)),
     plan: state.plan,
+    pointerId: event.pointerId,
+    spans: state.plan.days.map((_, day) => timeWindow(state.plan, day, MARGIN_MINUTES)),
+    startScroll: byId('stage').scrollLeft,
+    startX: event.clientX,
     text: state.text,
-    hasMoved: false,
-    guide: null,
     time: null,
+    withShift: event.shiftKey,
   };
   focusStep(bar.dataset.id, bar.dataset.day);
 }
@@ -108,7 +108,7 @@ function clickStep(id, withShift, time) {
 
 function onPointerUp(event) {
   if (event.pointerId !== state.drag?.pointerId) return;
-  const { id, hasMoved, withShift, text } = finishDrag();
+  const { hasMoved, id, text, withShift } = finishDrag();
   if (hasMoved) commit(state.text, text);
   else clickStep(id, withShift, event.timeStamp);
 }
@@ -123,7 +123,7 @@ function onClick(event) {
   const usedPointer = event.detail !== 0;
   const target = event.target.closest('[data-id], [data-dish]');
   if (!target || usedPointer) return;
-  const { id, dish } = target.dataset;
+  const { dish, id } = target.dataset;
   if (id) pickStep(id, event.shiftKey);
   else pickDish(Number(dish), event.shiftKey);
 }

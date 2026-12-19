@@ -57,7 +57,7 @@ export function drawTextToggle() {
   const keys = /Mac/.test(navigator.platform) ? '⌘\\' : 'Ctrl+\\';
   button.setAttribute('aria-expanded', String(isTextOpen));
   button.setAttribute('aria-label', label);
-  button.title = translate('toolbar.shortcut', { label, keys });
+  button.title = translate('toolbar.shortcut', { keys, label });
 }
 
 function showText(isOpen) {

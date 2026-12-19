@@ -24,7 +24,7 @@ function dayAndTime(time) {
 }
 
 function times(text) {
-  return allSteps(readPlan(text)).map(({ name, start, end }) => `${name} ${dayAndTime(start)}-${dayAndTime(end)}`);
+  return allSteps(readPlan(text)).map(({ end, name, start }) => `${name} ${dayAndTime(start)}-${dayAndTime(end)}`);
 }
 
 test('steps run on across days, and only the last counts back from serving', () => {
