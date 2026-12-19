@@ -5,6 +5,7 @@
   const SNAP_PX = 8;
   const DRAG_PX = 4;
   const TYPING_PAUSE = 800;
+  const DOUBLE_CLICK = 400;
   const $ = (id) => document.getElementById(id);
   const editor = $('plan-text');
   const stage = $('stage');
@@ -16,6 +17,7 @@
   let undoStack = [];
   let redoStack = [];
   let lastTyped = 0;
+  let lastClick = { id: null, time: 0 };
 
   function load() {
     try { return localStorage.getItem(STORE); } catch { return null; }
@@ -169,10 +171,15 @@
     document.body.classList.remove('moving', 'resizing');
     if (event.type === 'pointercancel') { show(finished.text); return; }
     if (finished.moved) { commit(shown, finished.text); return; }
+    // Redrawing replaces the block between clicks, so the browser's own
+    // double-click event never reaches it.
+    const again = lastClick.id === finished.id && event.timeStamp - lastClick.time < DOUBLE_CLICK;
+    lastClick = { id: finished.id, time: event.timeStamp };
     if (!finished.shift) selected = new Set([finished.id]);
     else if (selected.has(finished.id)) selected.delete(finished.id);
     else selected.add(finished.id);
     render();
+    if (again && !finished.shift) revealText(finished.id);
   }
 
   function cancelDrag() {
@@ -222,10 +229,6 @@
     save();
   });
   stage.addEventListener('pointerdown', startDrag);
-  stage.addEventListener('dblclick', (event) => {
-    const bar = document.elementFromPoint(event.clientX, event.clientY)?.closest('.bar');
-    if (bar) revealText(bar.dataset.id);
-  });
   window.addEventListener('pointermove', moveDrag);
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
