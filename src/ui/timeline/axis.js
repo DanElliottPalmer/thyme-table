@@ -20,7 +20,7 @@ function flagsOf(plan) {
   ].sort((left, right) => left.time - right.time);
 }
 
-export function drawAxis(plan, { span, toPixels, chartWidth, guide, dragTime, now }) {
+export function drawAxis(plan, { span, toPixels, chartWidth, guide, dragTime }) {
   const axis = createElement('div', 'timeline__axis');
   const hours = createElement('div', 'timeline__hours');
   const grid = createElement('div', 'timeline__grid');
@@ -67,10 +67,6 @@ export function drawAxis(plan, { span, toPixels, chartWidth, guide, dragTime, no
   if (dragTime !== null) {
     drawLine('drag', dragTime);
     drawLabel('timeline__flag timeline__flag--drag', dragTime, displayTime(dragTime));
-  }
-  if (now !== null && now >= span.from && now <= span.to) {
-    drawLine('now', now);
-    drawLabel('timeline__flag timeline__flag--now', now, translate('timeline.now'));
   }
   return { axis, grid, height: HOURS_HEIGHT + levelCount * FLAG_HEIGHT };
 }

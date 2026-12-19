@@ -1,7 +1,8 @@
 import { displayDuration, displayTime, lowerCase, translate } from '../i18n/index.js';
 import { runningOrder, timeWindow } from '../plan/queries.js';
-import { minutesNow, onClockChange } from './clock.js';
+import { onClockChange } from './clock.js';
 import { byId, createElement } from './dom.js';
+import { drawNowInList, drawNowOnTimeline } from './now.js';
 import { state } from './state.js';
 import { createTick } from './ticks.js';
 import { drawTimeline } from './timeline/index.js';
@@ -37,7 +38,6 @@ function drawChartAt(zoom) {
     span: timeWindow(currentPlan, 0),
     isSheet: true,
     ticks: state.ticks,
-    now: minutesNow(),
   });
 }
 
@@ -54,6 +54,7 @@ export function describeEvent({ type, name, dish, step }) {
 
 function createOrderItem(event) {
   const item = createElement('li', `order__item order__item--${event.type}`);
+  item.dataset.time = event.time;
   const label = createElement('label', 'order__label');
   const time = createElement('time', 'order__time', displayTime(event.time));
   label.append(createTick(event.key), time, createElement('span', 'order__text', describeEvent(event)));
@@ -72,20 +73,22 @@ function drawOrder() {
   list.style.zoom = Math.max(SMALLEST_ZOOM, zoomToFitPage(list));
 }
 
+function drawNow() {
+  drawNowOnTimeline(byId('sheet-chart').firstElementChild, timeWindow(currentPlan, 0));
+  drawNowInList(byId('sheet-order'));
+}
+
 export function drawSheet(plan) {
   currentPlan = plan;
   const title = plan.title || translate('app.untitled');
   byId('sheet-title').textContent = translate('sheet.title', { title, time: displayTime(plan.serveAt) });
   drawChart();
   drawOrder();
-}
-
-function refreshClock() {
-  // Redrawing would take focus away from the box someone is ticking.
-  const isInUse = byId('sheet-view').contains(document.activeElement);
-  if (currentPlan && isPreviewing() && !isInUse) drawChart();
+  drawNow();
 }
 
 export function enableSheetClock() {
-  onClockChange(refreshClock);
+  onClockChange(() => {
+    if (currentPlan && isPreviewing()) drawNow();
+  });
 }

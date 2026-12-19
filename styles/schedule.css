@@ -23,15 +23,4 @@
 .schedule__time { flex: 0 0 54px; font-weight: 600; }
 .schedule__text { flex: 1; min-width: 0; overflow-wrap: anywhere; .schedule__item:has(:checked) & { text-decoration: line-through; color: var(--muted); } }
 .schedule__until { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
-.schedule__now {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 3px 16px;
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 600;
-
-  &::after { content: ""; flex: 1; border-top: 2px solid; }
-}
 .schedule__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 12px 8px 24px; }

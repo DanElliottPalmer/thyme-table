@@ -1,7 +1,8 @@
 import { displayDuration, displayTime, translate } from '../i18n/index.js';
 import { allSteps, runningOrder } from '../plan/queries.js';
-import { minutesNow, onClockChange } from './clock.js';
+import { onClockChange } from './clock.js';
 import { byId, createElement, setFill } from './dom.js';
+import { drawNowInList } from './now.js';
 import { describeEvent } from './sheet.js';
 import { state } from './state.js';
 import { createTick } from './ticks.js';
@@ -46,12 +47,7 @@ function createItem(event) {
 }
 
 function drawNow() {
-  const list = byId('schedule-list');
-  const now = minutesNow();
-  list.querySelector('.schedule__now')?.remove();
-  const line = createElement('li', 'schedule__now', translate('timeline.mark', { name: translate('timeline.now'), time: displayTime(now) }));
-  const next = [...list.children].find((item) => Number(item.dataset.time) > now);
-  list.insertBefore(line, next ?? null);
+  drawNowInList(byId('schedule-list'));
 }
 
 function findButton(isWanted) {
@@ -74,7 +70,7 @@ export function drawSchedule() {
 }
 
 export function scrollToNow() {
-  const line = byId('schedule-list').querySelector('.schedule__now');
+  const line = byId('schedule-list').querySelector('.now');
   // Before cooking starts, the top of the list is the place to be.
   const hasStarted = line.previousElementSibling !== null;
   const hasFinished = line.nextElementSibling === null;

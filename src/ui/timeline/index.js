@@ -10,7 +10,6 @@ const DEFAULTS = {
   ticks: new Set(),
   guide: null,
   dragTime: null,
-  now: null,
 };
 
 export function drawTimeline(container, plan, options) {

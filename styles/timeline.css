@@ -36,6 +36,7 @@
 .timeline__line--serve { border-color: var(--ink); }
 .timeline__line--now, .timeline__line--drag { border-color: var(--accent); }
 .timeline__line--guide { border-left: 1px dashed var(--accent); }
+.timeline__line--now { border-left-width: 2px; }
 .timeline__line--now, .timeline__flag--now { @media print { display: none; } }
 
 .timeline__row {
