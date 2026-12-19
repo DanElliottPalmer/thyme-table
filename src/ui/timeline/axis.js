@@ -1,17 +1,12 @@
 import { displayTime, translate } from '../../i18n/index.js';
 import { createElement } from '../dom.js';
 import { findLane, measureText } from './labels.js';
+import { timeMarks } from './marks.js';
 
 const HOURS_HEIGHT = 28;
 const FLAG_HEIGHT = 20;
 const FLAG_PADDING = 8;
 const FLAG_OVERLAP = 2;
-
-function wholeHours(span) {
-  const hours = [];
-  for (let time = Math.ceil(span.from / 60) * 60; time <= span.to; time += 60) hours.push(time);
-  return hours;
-}
 
 function flagsOf(plan) {
   return [
@@ -20,7 +15,7 @@ function flagsOf(plan) {
   ].sort((left, right) => left.time - right.time);
 }
 
-export function drawAxis(plan, { heading, span, toPixels, chartWidth, guide, dragTime }) {
+export function drawAxis(plan, { heading, span, toPixels, pixelsPerMinute, chartWidth, guide, dragTime }) {
   const axis = createElement('div', 'timeline__axis');
   const hours = createElement('div', 'timeline__hours');
   const grid = createElement('div', 'timeline__grid');
@@ -63,9 +58,10 @@ export function drawAxis(plan, { heading, span, toPixels, chartWidth, guide, dra
     return levelEnds.length;
   }
 
-  for (const time of wholeHours(span)) {
-    drawLine('hour', time);
-    if (time < span.to) drawLabel('timeline__hour', time, displayTime(time));
+  for (const time of timeMarks(span, pixelsPerMinute)) {
+    const kind = time % 60 === 0 ? 'hour' : 'minute';
+    drawLine(kind, time);
+    if (time < span.to) drawLabel(`timeline__time timeline__time--${kind}`, time, displayTime(time));
   }
   const levelCount = drawFlags(flagsOf(plan).filter(({ time }) => isShown(time)));
 

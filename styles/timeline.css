@@ -41,14 +41,16 @@
 }
 
 .timeline__hours { position: relative; flex: 1; }
-.timeline__hour { position: absolute; bottom: 4px; padding-left: 5px; color: var(--muted); font-size: 12px; }
+.timeline__time { position: absolute; bottom: 4px; padding-left: 5px; color: var(--muted); font-size: 12px; }
+.timeline__time--hour { color: var(--ink); }
 .timeline__flag { position: absolute; transform: translateX(-50%); padding: 0 4px; font-size: 12px; font-weight: 500; white-space: nowrap; }
 .timeline__flag--serve { font-weight: 600; }
 .timeline__flag--now, .timeline__flag--drag { bottom: 3px; padding: 0 5px; border-radius: 3px; background: var(--accent); color: #fff; }
 
 .timeline__grid { position: absolute; inset: 0 0 0 var(--name-width); pointer-events: none; }
 .timeline__line { position: absolute; top: var(--axis-height); bottom: 0; border-left: 1px solid #cfceca; }
-.timeline__line--hour { border-color: #f1f1ef; }
+.timeline__line--minute { border-color: #f1f1ef; }
+.timeline__line--hour { border-color: #e2e1de; }
 .timeline__line--serve { border-color: var(--ink); }
 .timeline__line--now, .timeline__line--drag { border-color: var(--accent); }
 .timeline__line--guide { border-left: 1px dashed var(--accent); }
