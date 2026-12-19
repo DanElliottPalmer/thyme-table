@@ -1,4 +1,5 @@
 import * as enGB from './en-GB.js';
+import * as frFR from './fr-FR.js';
 import * as he from './he.js';
 import * as ja from './ja.js';
 import { buildUnitWords } from './unit-words.js';
@@ -6,7 +7,7 @@ import { buildUnitWords } from './unit-words.js';
 const FALLBACK = 'en-GB';
 const MILLISECONDS_IN_MINUTE = 60 * 1000;
 
-export const locales = { 'en-GB': enGB.messages };
+export const locales = { 'en-GB': enGB.messages, 'fr-FR': frFR.messages };
 export const unitWords = buildUnitWords([enGB.units, he.units, ja.units]);
 
 function languageOf(tag) {
@@ -22,10 +23,17 @@ export function chooseLocale(wanted, available) {
   return FALLBACK;
 }
 
-export const locale = chooseLocale(globalThis.navigator?.languages ?? [], Object.keys(locales));
+export let locale = FALLBACK;
+let clockFormat = null;
 
-// Times are minutes since midnight, so UTC keeps the local time zone out of it.
-const clockFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+export function setLocale(preferred = null) {
+  const wanted = [preferred, ...(globalThis.navigator?.languages ?? [])].filter(Boolean);
+  locale = chooseLocale(wanted, Object.keys(locales));
+  // Times are minutes since midnight, so UTC keeps the local time zone out of it.
+  clockFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+}
+
+setLocale();
 
 export function translate(key, values = {}) {
   const message = locales[locale][key] ?? locales[FALLBACK][key] ?? key;

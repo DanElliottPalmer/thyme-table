@@ -33,6 +33,8 @@ export const messages = {
   'editor.region': 'Plan text',
   'editor.label': 'Plan',
 
+  'language.label': 'Language',
+
   'help.title': 'How to write it',
   'help.sequence.example': 'Turkey: prep 30m, cook 2h',
   'help.sequence': 'Steps run one after another and finish at serving time.',

@@ -2,6 +2,8 @@ const PLAN = 'food-prep-schedule.plan-2';
 const TICKS = 'food-prep-schedule.done';
 const TEXT_OPEN = 'food-prep-schedule.text-open';
 const OWN_LINK = 'food-prep-schedule.own-link';
+const LANGUAGE = 'food-prep-schedule.language';
+const SECONDS_IN_YEAR = 365 * 24 * 60 * 60;
 
 // Browsers can block storage, and then even looking at it throws.
 function read(storage, key) {
@@ -55,4 +57,21 @@ export function readOwnLink() {
 
 export function writeOwnLink(hash) {
   return write('sessionStorage', OWN_LINK, hash);
+}
+
+export function readLanguage() {
+  try {
+    const cookie = document.cookie.split('; ').find((pair) => pair.startsWith(`${LANGUAGE}=`));
+    return cookie?.slice(LANGUAGE.length + 1) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeLanguage(language) {
+  try {
+    document.cookie = `${LANGUAGE}=${language}; max-age=${SECONDS_IN_YEAR}; samesite=lax`;
+  } catch {
+    // The choice still applies until the page is closed.
+  }
 }

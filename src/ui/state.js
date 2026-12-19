@@ -2,20 +2,22 @@ import { translate, unitWords } from '../i18n/index.js';
 import { allSteps } from '../plan/queries.js';
 import { parsePlan } from '../plan/schedule.js';
 
-const LANGUAGE = {
-  unitWords,
-  names: { step: translate('plan.step'), serve: translate('plan.serve') },
-  examples: {
-    dish: translate('example.dish'),
-    step: translate('example.step'),
-    reminder: translate('example.reminder'),
-    serve: translate('example.serve'),
-  },
-};
+function readPlan(text) {
+  return parsePlan(text, {
+    unitWords,
+    names: { step: translate('plan.step'), serve: translate('plan.serve') },
+    examples: {
+      dish: translate('example.dish'),
+      step: translate('example.step'),
+      reminder: translate('example.reminder'),
+      serve: translate('example.serve'),
+    },
+  });
+}
 
 export const state = {
   text: '',
-  plan: parsePlan('', LANGUAGE),
+  plan: readPlan(''),
   selectedSteps: new Set(),
   // Kept apart from steps so that a dish with no steps can be picked too.
   selectedDishes: new Set(),
@@ -48,7 +50,7 @@ function dropPartlySelectedDishes() {
 export function show(text) {
   // Text boxes only keep plain line breaks, and positions have to match.
   state.text = text.replace(/\r\n?/g, '\n');
-  state.plan = parsePlan(state.text, LANGUAGE);
+  state.plan = readPlan(state.text);
   const ids = new Set(idsOf(allSteps(state.plan)));
   state.selectedSteps = new Set([...state.selectedSteps].filter((id) => ids.has(id)));
   dropPartlySelectedDishes();

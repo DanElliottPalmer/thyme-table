@@ -53,7 +53,8 @@ languages: `2 heures`, `30分`. Times use the 24-hour clock.
   makes every change, `actions.js` is what you can do to picked steps, and
   `timeline/` draws the chart.
 - `src/storage/` keeps plans in the browser and in links.
-- `src/i18n/` has the interface wording, one file per language. To add one, copy
+- `src/i18n/` has the interface wording, one file per language. The page follows
+  the browser until someone picks a language, which a cookie remembers. To add one, copy
   `en-GB.js`, translate the values and list it in `index.js`. `{name}` is filled
   in by the app, and `**stars**` make text bold.
   Words for hours and minutes come from the browser. A file's `units` adds any

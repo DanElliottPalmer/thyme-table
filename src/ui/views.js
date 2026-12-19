@@ -22,14 +22,19 @@ function setPreviewing(previewing, event) {
   window.scrollTo(0, 0);
 }
 
-function showText(isOpen) {
+export function drawTextToggle() {
+  const isOpen = !byId('writing').hidden;
   const button = byId('toggle-text');
   const label = translate(isOpen ? 'toolbar.text.hide' : 'toolbar.text.show');
   const keys = /Mac/.test(navigator.platform) ? '⌘\\' : 'Ctrl+\\';
-  byId('writing').hidden = !isOpen;
   button.setAttribute('aria-expanded', String(isOpen));
   button.setAttribute('aria-label', label);
   button.title = translate('toolbar.shortcut', { label, keys });
+}
+
+function showText(isOpen) {
+  byId('writing').hidden = !isOpen;
+  drawTextToggle();
   writeTextOpen(isOpen);
 }
 

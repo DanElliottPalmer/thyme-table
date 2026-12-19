@@ -10,10 +10,16 @@ const LINK_PAUSE = 250;
 // opening one never replaces the plan saved in this browser.
 let isBorrowed = false;
 let linkTimer = 0;
+let statusKey = null;
 
-function setStatus(message) {
-  byId('save-state').textContent = message;
+export function drawStatus() {
+  byId('save-state').textContent = statusKey ? translate(statusKey) : '';
   byId('keep').hidden = !isBorrowed;
+}
+
+function setStatus(key) {
+  statusKey = key;
+  drawStatus();
 }
 
 async function writeLink() {
@@ -25,13 +31,13 @@ async function writeLink() {
     history.replaceState(null, '', hash);
     if (!isBorrowed) writeOwnLink(hash);
   } catch {
-    setStatus(translate('status.noLinks'));
+    setStatus('status.noLinks');
   }
 }
 
 function savePlan() {
-  if (isBorrowed) return translate('status.borrowed');
-  return writePlan(state.text) ? '' : translate('status.notSaved');
+  if (isBorrowed) return 'status.borrowed';
+  return writePlan(state.text) ? null : 'status.notSaved';
 }
 
 export function save() {
@@ -64,5 +70,5 @@ export async function findPlan() {
 }
 
 export function reportDamagedLink() {
-  setStatus(translate('status.damagedLink'));
+  setStatus('status.damagedLink');
 }

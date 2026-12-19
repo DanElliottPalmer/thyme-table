@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as I18n from '../src/i18n/index.js';
 import { LANGUAGE_CODES } from '../src/i18n/language-codes.js';
+import { readPlan } from './read-plan.js';
 
 const root = new URL('../', import.meta.url);
 
@@ -61,7 +62,7 @@ test('no unit word means hours in one language and minutes in another', () => {
   const { unitWords } = I18n;
   const files = fs.readdirSync(new URL('src/i18n/', root)).filter((file) => /^[a-z]{2}(-[A-Z]{2})?\.js$/.test(file));
   return Promise.all(files.map(async (file) => {
-    const { units } = await import(`../src/i18n/${file}`);
+    const { units = {} } = await import(`../src/i18n/${file}`);
     for (const [unit, words] of Object.entries(units)) {
       for (const word of words) assert.equal(unitWords.get(word), unit, `${file} ${word}`);
     }
@@ -77,4 +78,24 @@ test('no unit word means hours in one language and minutes in another', () => {
     }
     assert.ok(Math.max(...[...unitWords.keys()].map((word) => word.length)) <= 30);
   });
+});
+
+test('switching language changes wording, times and durations', () => {
+  I18n.setLocale('fr-FR');
+  assert.equal(I18n.translate('toolbar.undo'), 'Annuler');
+  assert.equal(I18n.displayTime(14 * 60 + 5), '14:05');
+  assert.equal(I18n.displayDuration(135), '2\u00a0h 15\u00a0min');
+  I18n.setLocale('en-GB');
+  assert.equal(I18n.translate('toolbar.undo'), 'Undo');
+});
+
+test('examples in the help are valid plans in every language', () => {
+  const titled = ['sequence', 'start', 'moment', 'serve', 'note', 'palette', 'default'];
+  for (const [name, messages] of Object.entries(I18n.locales)) {
+    for (const key of Object.keys(messages).filter((other) => /^help\..*\.example$/.test(other))) {
+      const isWholeLine = titled.includes(key.split('.')[1]);
+      const line = isWholeLine ? messages[key] : `A: ${messages[key]}`;
+      assert.deepEqual(readPlan(`Title\n${line}`).errors, [], `${name} ${line}`);
+    }
+  }
 });
