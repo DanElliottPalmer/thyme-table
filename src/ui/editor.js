@@ -1,6 +1,6 @@
 // Draws the editing view: the plan text, its mistakes and the timeline.
-import { lower, t } from '../i18n/index.js';
-import { movingSet, timeWindow } from '../plan/query.js';
+import { duration, lower, t } from '../i18n/index.js';
+import { timeWindow, withLockedSteps } from '../plan/queries.js';
 import { canLock, canUnlock } from './actions.js';
 import { $, el, focusDish, focusStep, setFill } from './dom.js';
 import { canRedo, canUndo } from './history.js';
@@ -13,8 +13,17 @@ const MIN_HOUR = 104;
 export const MARGIN = 30;
 
 function explain({ line, code, values }) {
-  const step = values.step && lower(values.step);
-  return t('error.line', { line, message: t(`error.${code}`, { ...values, step }) });
+  const step = lower(values.step || t('plan.step'));
+  const length = duration(values.duration ?? 0);
+  return t('error.line', { line, message: t(`error.${code}`, { ...values, step, duration: length }) });
+}
+
+function errorItem(message) {
+  const item = el('li', 'writing__error');
+  const button = el('button', 'writing__error-button', message);
+  button.type = 'button';
+  item.append(button);
+  return item;
 }
 
 function drawText({ title, errors, palette }) {
@@ -26,7 +35,7 @@ function drawText({ title, errors, palette }) {
   const mistakes = errors.map(explain);
   // Rewriting the list would make screen readers read it all again.
   if (mistakes.join('\n') !== [...$('errors').children].map((item) => item.textContent).join('\n')) {
-    $('errors').replaceChildren(...mistakes.map((mistake) => el('li', '', mistake)));
+    $('errors').replaceChildren(...mistakes.map(errorItem));
   }
   editor.setAttribute('aria-invalid', String(errors.length > 0));
   $('swatches').replaceChildren(...palette.map((fill, i) => {
@@ -44,7 +53,7 @@ function drawChart(plan) {
   const span = drag?.span ?? timeWindow(plan, MARGIN);
   const width = Math.max($('stage').clientWidth, NAME_WIDTH + ((span.to - span.from) / 60) * MIN_HOUR);
   drawTimeline($('chart'), plan, {
-    width, nameWidth: NAME_WIDTH, span, selected, picked, linked: movingSet(plan, selected), guide: drag?.guide ?? null, dragTime: drag?.time ?? null,
+    width, nameWidth: NAME_WIDTH, span, selected, picked, linked: withLockedSteps(plan, selected), guide: drag?.guide ?? null, dragTime: drag?.time ?? null,
   });
   if (id) focusStep(id);
   if (dish) focusDish(dish);

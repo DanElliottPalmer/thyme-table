@@ -1,6 +1,6 @@
 // Switches between editing and the preview, and shows or hides the plan text.
 import { t } from '../i18n/index.js';
-import { allActions } from '../plan/query.js';
+import { allSteps } from '../plan/queries.js';
 import { readTextOpen, writeTextOpen } from '../storage/saved.js';
 import { $ } from './dom.js';
 import { refresh, state } from './state.js';
@@ -32,17 +32,37 @@ function showText(open) {
 
 export const toggleText = () => showText($('writing').hidden);
 
+function selectText(from, to) {
+  const editor = $('plan-text');
+  editor.focus();
+  // Browsers scroll to the cursor but not always to a selection.
+  editor.setSelectionRange(from, from);
+  editor.blur();
+  editor.focus();
+  editor.setSelectionRange(from, to);
+}
+
 // Shows where a step is written.
 export function revealText(id) {
   showText(true);
-  const { from, to } = allActions(state.plan).find((a) => a.id === id);
-  $('plan-text').focus();
-  $('plan-text').setSelectionRange(from, to);
+  const { range } = allSteps(state.plan).find((step) => step.id === id).node;
+  selectText(range.from, range.to);
+}
+
+// Selects the whole line, so it is easy to spot.
+function revealError({ range }) {
+  const from = state.text.lastIndexOf('\n', range.from - 1) + 1;
+  const end = state.text.indexOf('\n', range.to);
+  selectText(from, end < 0 ? state.text.length : end);
 }
 
 export function enableViews() {
   showText(readTextOpen());
   $('toggle-text').addEventListener('click', toggleText);
+  $('errors').addEventListener('click', (event) => {
+    const item = event.target.closest('li');
+    if (item) revealError(state.plan.errors[[...$('errors').children].indexOf(item)]);
+  });
   // A click made with the keyboard has no click count.
   $('preview').addEventListener('click', (event) => setPreviewing(true, event.detail === 0));
   $('edit').addEventListener('click', (event) => setPreviewing(false, event.detail === 0));

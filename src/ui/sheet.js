@@ -1,6 +1,6 @@
 // The preview and printout: a chart to cross off, then a running order.
 import { clock, duration, lower, t } from '../i18n/index.js';
-import { runningOrder, timeWindow } from '../plan/query.js';
+import { runningOrder, timeWindow } from '../plan/queries.js';
 import { readTicks, writeTicks } from '../storage/saved.js';
 import { $, el } from './dom.js';
 import { drawTimeline } from './timeline/index.js';

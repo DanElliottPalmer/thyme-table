@@ -41,7 +41,11 @@ Potatoes: 12:15 parboil 15m !kfm, roast 1h (toss @30m) !kfm
 
 ## Where things are
 
-- `src/plan/` reads and edits plan text. It knows nothing about the page.
+- `src/syntax/` reads plan text. `lexer.js` splits it into tokens, and `parser.js`
+  turns those into a tree. Every part of the tree knows where it is in the text,
+  and every mistake knows its line, its place and, where there is one, a fix.
+- `src/plan/` works with that tree. `schedule.js` works out when each step
+  starts, and `edits.js` changes the text. It knows nothing about the page.
 - `src/ui/` is the page: `state.js` holds what is shown and picked, `history.js`
   makes every change, `actions.js` is what you can do to picked steps, and
   `timeline/` draws the chart.

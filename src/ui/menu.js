@@ -40,7 +40,7 @@ function choice(label, command, enabled, checked) {
 }
 
 function swatch(fill, number, steps) {
-  const checked = steps.length > 0 && steps.every((a) => a.colourRange && a.colour === number);
+  const checked = steps.length > 0 && steps.every((a) => a.hasOwnColour && a.colour === number);
   const node = choice(String(number), () => colour(number), steps.length > 0, checked);
   node.className = isFaint(fill) ? 'menu__swatch menu__swatch--faint' : 'menu__swatch';
   setFill(node, fill);
@@ -52,7 +52,7 @@ function swatch(fill, number, steps) {
 function build() {
   const steps = pickedSteps();
   const swatches = state.plan.palette.map((fill, i) => swatch(fill, i, steps));
-  const usesDefault = steps.length > 0 && steps.every((a) => !a.colourRange);
+  const usesDefault = steps.length > 0 && steps.every((a) => !a.hasOwnColour);
   const preset = choice(t('menu.default'), () => colour(null), steps.length > 0, usesDefault);
   const locking = [button(t('toolbar.lock'), lock, canLock()), button(t('toolbar.unlock'), unlock, canUnlock())];
   const remove = button(t('menu.delete'), removeSelected, hasSelection());

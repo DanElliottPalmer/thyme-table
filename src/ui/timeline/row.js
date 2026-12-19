@@ -29,8 +29,8 @@ function widthOf({ lead, name, detail, locked }, sheet) {
 }
 
 function summarise(a) {
-  return t(a.tag ? 'timeline.step.locked' : 'timeline.step', {
-    dish: a.dish, step: a.name, start: clock(a.start), end: clock(a.end), duration: duration(a.duration), lock: a.tag,
+  return t(a.lock ? 'timeline.step.locked' : 'timeline.step', {
+    dish: a.dish, step: a.name, start: clock(a.start), end: clock(a.end), duration: duration(a.duration), lock: a.lock,
   });
 }
 
@@ -58,7 +58,7 @@ function drawBar(a, top, view) {
   if (!sheet) makeInteractive(bar, a, summary, view);
 
   const notes = [];
-  const parts = { ...labelParts(a.name, a.start, duration(a.duration), sheet), locked: !sheet && Boolean(a.tag) };
+  const parts = { ...labelParts(a.name, a.start, duration(a.duration), sheet), locked: !sheet && Boolean(a.lock) };
   const labelWidth = widthOf(parts, sheet);
   if (labelWidth + 18 <= width) {
     const label = el(sheet ? 'label' : 'span', 'bar__label');
@@ -117,14 +117,14 @@ export function drawRow(dish, index, view) {
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', dish.name);
   const track = el('div', 'timeline__track');
-  const { lanes, count } = stackBars(dish.actions);
+  const { lanes, count } = stackBars(dish.steps);
   const barsHeight = count * LANE;
-  const drawn = dish.actions.map((a) => drawBar(a, lanes.get(a.id) * LANE, view));
+  const drawn = dish.steps.map((a) => drawBar(a, lanes.get(a.id) * LANE, view));
   const notes = drawn.flatMap((d) => d.notes);
   const noteLanes = stackNotes(notes, view.chart);
 
   track.append(...drawn.map((d) => d.bar), ...notes.flatMap((note) => drawNote(note, barsHeight, view)));
-  if (!dish.actions.length) track.append(el('span', 'timeline__empty', t('timeline.empty')));
+  if (!dish.steps.length) track.append(el('span', 'timeline__empty', t('timeline.empty')));
   track.style.height = `${barsHeight + noteLanes * NOTE + 4}px`;
   row.append(drawName(dish, index, view), track);
   return row;

@@ -18,10 +18,10 @@ export function fillLabel(node, { lead, name, detail, locked }) {
 }
 
 // Overlapping actions in one dish stack instead of hiding each other.
-export function stackBars(actions) {
+export function stackBars(steps) {
   const ends = [];
   const lanes = new Map();
-  for (const a of [...actions].sort((x, y) => x.start - y.start)) {
+  for (const a of [...steps].sort((x, y) => x.start - y.start)) {
     let lane = ends.findIndex((end) => end <= a.start);
     if (lane < 0) lane = ends.length;
     ends[lane] = a.end;

@@ -1,8 +1,8 @@
 // What the editor is showing and what is picked. Change it through these
 // functions, then call `refresh` to redraw.
 import { t } from '../i18n/index.js';
-import { parsePlan } from '../plan/parse.js';
-import { allActions } from '../plan/query.js';
+import { allSteps } from '../plan/queries.js';
+import { parsePlan } from '../plan/schedule.js';
 
 const names = { step: t('plan.step'), serve: t('plan.serve') };
 let redraw = () => {};
@@ -27,9 +27,9 @@ export function show(text) {
   state.text = text.replace(/\r\n?/g, '\n');
   state.plan = parsePlan(state.text, names);
   const { dishes } = state.plan;
-  const ids = new Set(allActions(state.plan).map((a) => a.id));
+  const ids = new Set(allSteps(state.plan).map((a) => a.id));
   state.selected = new Set([...state.selected].filter((id) => ids.has(id)));
-  state.picked = new Set([...state.picked].filter((i) => dishes[i]?.actions.every((a) => state.selected.has(a.id))));
+  state.picked = new Set([...state.picked].filter((i) => dishes[i]?.steps.every((a) => state.selected.has(a.id))));
   refresh();
 }
 
@@ -45,13 +45,13 @@ export function pickStep(id, add) {
   else if (!state.selected.delete(id)) state.selected.add(id);
   // A dish stops being picked once one of its steps isn't.
   const { dishes } = state.plan;
-  state.picked = new Set([...state.picked].filter((i) => dishes[i].actions.every((a) => state.selected.has(a.id))));
+  state.picked = new Set([...state.picked].filter((i) => dishes[i].steps.every((a) => state.selected.has(a.id))));
   refresh();
 }
 
 export function pickDish(index, add) {
   const { selected, picked } = state;
-  const ids = state.plan.dishes[index].actions.map((a) => a.id);
+  const ids = state.plan.dishes[index].steps.map((a) => a.id);
   if (!add) select(ids, [index]);
   else if (picked.has(index)) select([...selected].filter((id) => !ids.includes(id)), [...picked].filter((i) => i !== index));
   else select([...selected, ...ids], [...picked, index]);
@@ -59,7 +59,7 @@ export function pickDish(index, add) {
 }
 
 export function pickAll() {
-  select(allActions(state.plan).map((a) => a.id), state.plan.dishes.keys());
+  select(allSteps(state.plan).map((a) => a.id), state.plan.dishes.keys());
   refresh();
 }
 

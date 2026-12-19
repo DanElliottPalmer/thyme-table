@@ -1,6 +1,6 @@
 // Picking, moving and resizing steps with the pointer.
-import { moveActions, setDuration } from '../plan/edit.js';
-import { allActions, movingSet, snapMove, snapTime, timeWindow } from '../plan/query.js';
+import { moveSteps, setDuration } from '../plan/edits.js';
+import { allSteps, findMove, roundTo, timeWindow, withLockedSteps } from '../plan/queries.js';
 import { $, focusStep } from './dom.js';
 import { MARGIN } from './editor.js';
 import { commit } from './history.js';
@@ -53,7 +53,7 @@ function beginMove(drag) {
   drag.moved = true;
   document.body.classList.add(drag.resize ? 'app--resizing' : 'app--moving');
   if (drag.resize || !state.selected.has(drag.id)) select([drag.id]);
-  drag.ids = movingSet(state.plan, state.selected);
+  drag.ids = withLockedSteps(state.plan, state.selected);
 }
 
 function move(event) {
@@ -67,15 +67,15 @@ function move(event) {
   const raw = distance / drag.scale;
   const step = event.shiftKey ? COARSE : FINE;
   // Always work from the text as it was, so small moves don't add up to drift.
-  const action = allActions(drag.plan).find((a) => a.id === drag.id);
+  const action = allSteps(drag.plan).find((a) => a.id === drag.id);
   if (drag.resize) {
-    drag.time = Math.max(action.start + step, snapTime(action.end + raw, step));
+    drag.time = Math.max(action.start + step, roundTo(action.end + raw, step));
     show(setDuration(drag.text, drag.plan, drag.id, drag.time - action.start));
   } else {
-    const { delta, guide } = snapMove(drag.plan, drag.ids, drag.id, raw, step);
+    const { delta, guide } = findMove(drag.plan, drag.ids, drag.id, raw, step);
     drag.guide = guide;
     drag.time = action.start + delta;
-    show(moveActions(drag.text, drag.plan, drag.ids, delta));
+    show(moveSteps(drag.text, drag.plan, drag.ids, delta));
   }
 }
 

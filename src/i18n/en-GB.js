@@ -3,7 +3,7 @@
 // {name} is filled in by the app, and **stars** make text bold.
 //
 // This covers the interface only. Plans are written with symbols, which are
-// the same in every language and belong to src/plan/.
+// the same in every language and belong to src/syntax/.
 export default {
   'app.untitled': 'Dinner plan',
 
@@ -110,15 +110,25 @@ export default {
   'duration.both': '{hours}h {minutes}m',
 
   'error.line': 'Line {line}: {message}',
-  'error.badTime': "“{text}” isn't a time I understand. Try 09:30 or 2:15pm.",
-  'error.noDuration': '“{text}” needs a duration, like 30m or 1h 15m.',
-  'error.zeroDuration': '“{text}” needs a duration longer than 0.',
-  'error.badReminder': '“{text}” needs a moment, like “toss @30m”.',
-  'error.strayReminder': '“{text}” falls outside {step}.',
-  'error.serveTime': 'Serve needs a time, like “> serve 14:00”.',
-  'error.twoServes': 'A plan can only have one line starting with >.',
-  'error.badColour': '“{text}” needs to be a single digit, like #3.',
-  'error.badSetting': '“{text}” isn\'t a colour setting I understand. Try #default1, #3 = tomato or #3 = #ff6347.',
-  'error.noDish': 'Start the line with a dish name and a colon, like “Turkey: {text}”.',
+  'error.badTime': "“{text}” isn't a time of day. Try 09:30 or 2:15pm.",
+  'error.needsDuration': '“{text}” needs to say how long it takes. Try “{fix}”.',
+  'error.durationNeedsUnit': '“{text}” needs hours or minutes after the number. Try “{fix}”.',
+  'error.zeroDuration': '“{text}” needs to take longer than 0.',
+  'error.reminderNeedsMoment': '“{text}” needs to say when. Try “{fix}”.',
+  'error.reminderNeedsMarker': '“{text}” is missing an @. Try “{fix}”.',
+  'error.reminderNeedsName': '“{text}” needs to say what to do. Try “{fix}”.',
+  'error.reminderOutsideStep': "“{text}” doesn't fit, because {step} only lasts {duration}.",
+  'error.unclosedBracket': '“{text}” is missing its closing bracket. Try “{fix}”.',
+  'error.serveNeedsTime': '“{text}” needs a time. Try “{fix}”.',
+  'error.twoServes': 'Line {first} already says when to serve. A plan can only have one line starting with >.',
+  'error.unknownLine': 'A dish needs a colon, like “{dish}”. A line across the plan needs a time, like “{moment}”.',
+  'error.needsDishName': '“{text}” needs a dish name and a colon. Try “{fix}”.',
+  'error.badColour': '“{text}” needs a single digit, from #0 to #9.',
+  'error.colourNeedsNumber': 'Steps use numbers for colours. Put “#3 = {name}” on its own line, then use #3 here.',
+  'error.badDefault': '“{text}” needs a single digit, like #default1.',
+  'error.misspeltColour': "“{text}” isn't a colour. Did you mean “{fix}”?",
+  'error.unknownColour': "“{text}” isn't a colour. Use a CSS colour name or a hex code, like “#{number} = tomato” or “#{number} = #ff6347”.",
+  'error.strayHash': 'Lines starting with # set colours. To write a note, try “{fix}”.',
+  'error.beforeMidnight': '{dish}: {step} would have to start the day before. Plans cover a single day.',
   'error.pastMidnight': '{dish}: {step} runs past midnight. Plans cover a single day.',
 };

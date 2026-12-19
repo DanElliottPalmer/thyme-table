@@ -1,0 +1,305 @@
+import { COLOUR_NAMES } from '../plan/colour-names.js';
+import { parseColour } from '../plan/colours.js';
+import { tokenise } from './lexer.js';
+import { closestWord, withUnit } from './suggestions.js';
+import { parseClock, parseDuration } from './units.js';
+
+function rangeOf(tokens) {
+  return { from: tokens[0].from, to: tokens.at(-1).to };
+}
+
+function textOf(source, tokens) {
+  return tokens.length ? source.slice(tokens[0].from, tokens.at(-1).to) : '';
+}
+
+// Joins the words left once times, colours and locks are taken out, which can
+// leave gaps in the middle of a name.
+function nameOf(source, tokens) {
+  return tokens.map((token, index) => {
+    const touching = index > 0 && tokens[index - 1].to === token.from;
+    const space = index === 0 || touching ? '' : ' ';
+    return space + source.slice(token.from, token.to);
+  }).join('');
+}
+
+function splitOn(tokens, type) {
+  const groups = [[]];
+  for (const token of tokens) {
+    if (token.type === type) groups.push([]);
+    else groups.at(-1).push(token);
+  }
+  return groups.filter((group) => group.length);
+}
+
+function has(tokens, type) {
+  return tokens.some((token) => token.type === type);
+}
+
+function without(tokens, ...removed) {
+  return tokens.filter((token) => !removed.includes(token));
+}
+
+function splitSteps(tokens) {
+  const groups = [[]];
+  let depth = 0;
+  for (const token of tokens) {
+    if (token.type === 'open') depth += 1;
+    if (token.type === 'close') depth = Math.max(0, depth - 1);
+    if (token.type === 'comma' && depth === 0) groups.push([]);
+    else groups.at(-1).push(token);
+  }
+  return groups.filter((group) => group.length);
+}
+
+function splitBrackets(tokens) {
+  const outside = [];
+  const brackets = [];
+  let bracket = null;
+  for (const token of tokens) {
+    if (bracket) {
+      if (token.type === 'close') {
+        bracket.closed = true;
+        bracket = null;
+      } else {
+        bracket.tokens.push(token);
+      }
+    } else if (token.type === 'open') {
+      bracket = { open: token, tokens: [], closed: false };
+      brackets.push(bracket);
+    } else {
+      outside.push(token);
+    }
+  }
+  return { outside, brackets };
+}
+
+export function parse(source) {
+  const errors = [];
+  const nodes = [];
+  let dish = null;
+
+  function report(line, tokens, code, values = {}) {
+    errors.push({ line: line.number, range: rangeOf(tokens), code, values: { text: textOf(source, tokens), ...values } });
+  }
+
+  function parseReminder(line, tokens, duration, stepName) {
+    const text = textOf(source, tokens);
+    const marker = tokens.at(-2);
+    const offset = tokens.at(-1);
+    const isMarked = marker?.type === 'afterStart' || marker?.type === 'beforeEnd';
+
+    if (offset.type !== 'duration') {
+      const fix = withUnit(text) ?? `${text.replace(/\s*@.*$/, '')} @30m`;
+      report(line, tokens, 'reminderNeedsMoment', { fix });
+      return null;
+    }
+    if (!isMarked) {
+      const name = textOf(source, tokens.slice(0, -1)).replace(/\s+(at|after)$/i, '');
+      report(line, tokens, 'reminderNeedsMarker', { fix: `${name} @${offset.text}`.trim() });
+      return null;
+    }
+    const name = nameOf(source, tokens.slice(0, -2));
+    if (!name) {
+      report(line, tokens, 'reminderNeedsName', { fix: `stir ${text}` });
+      return null;
+    }
+    const minutes = parseDuration(offset.text);
+    if (minutes > duration) {
+      report(line, tokens, 'reminderOutsideStep', { step: stepName, duration });
+      return null;
+    }
+    return { type: 'reminder', name, minutes, fromEnd: marker.type === 'beforeEnd', range: rangeOf(tokens) };
+  }
+
+  function parseReminders(line, brackets, duration, stepName) {
+    return brackets.flatMap(({ open, tokens, closed }) => {
+      if (!closed) {
+        const bracket = [open, ...tokens];
+        report(line, bracket, 'unclosedBracket', { fix: `${textOf(source, bracket)})` });
+      }
+      const groups = splitOn(tokens, 'comma');
+      // With no closing bracket, the steps after it end up inside, and calling
+      // those bad reminders would hide the real mistake.
+      const readable = closed ? groups : groups.filter((group) => has(group, 'afterStart') || has(group, 'beforeEnd'));
+      return readable.map((group) => parseReminder(line, group, duration, stepName)).filter(Boolean);
+    });
+  }
+
+  function parseStepColour(line, token) {
+    if (!token) return null;
+    const written = token.text.slice(1);
+    if (/^\d$/.test(written)) return { value: Number(written), range: rangeOf([token]) };
+    const name = written.toLowerCase();
+    if (COLOUR_NAMES.has(name)) report(line, [token], 'colourNeedsNumber', { name });
+    else report(line, [token], 'badColour');
+    return { value: null, range: rangeOf([token]) };
+  }
+
+  function parseStep(line, tokens) {
+    const { outside, brackets } = splitBrackets(tokens);
+    const unreadable = { type: 'unreadable', range: rangeOf(tokens) };
+
+    const lock = outside.find((token) => token.type === 'lock');
+    const colourToken = outside.find((token) => token.type === 'colour');
+    const colour = parseStepColour(line, colourToken);
+    const timed = without(outside, lock, colourToken);
+
+    const clock = timed[0]?.type === 'clock' ? timed[0] : null;
+    const time = clock ? parseClock(clock.text) : null;
+    if (clock && time === null) {
+      report(line, [clock], 'badTime');
+      return unreadable;
+    }
+
+    const length = timed.findLast((token) => token.type === 'duration');
+    if (!length) {
+      const text = textOf(source, tokens);
+      const fix = withUnit(text);
+      report(line, tokens, fix ? 'durationNeedsUnit' : 'needsDuration', { fix: fix ?? `${text} 30m` });
+      return unreadable;
+    }
+    const minutes = parseDuration(length.text);
+    if (minutes === 0) {
+      report(line, tokens, 'zeroDuration');
+      return unreadable;
+    }
+
+    const name = nameOf(source, without(timed, clock, length)).replace(/\s+(duration|for)$/i, '');
+    return {
+      type: 'step',
+      name,
+      line: line.number,
+      range: rangeOf(tokens),
+      time: clock && { value: time, range: rangeOf([clock]) },
+      duration: { value: minutes, range: rangeOf([length]) },
+      colour,
+      lock: lock ? { value: lock.text.slice(1).toLowerCase(), range: rangeOf([lock]) } : null,
+      reminders: parseReminders(line, brackets, minutes, name),
+    };
+  }
+
+  function addSteps(line, tokens) {
+    const parts = splitSteps(tokens).map((group) => parseStep(line, group));
+    dish.lines.push({ range: { from: line.from, to: line.to }, parts });
+  }
+
+  function parseServe(line) {
+    const rest = line.tokens.slice(1);
+    const clock = rest.find((token) => token.type === 'clock');
+    const words = without(rest, clock);
+    if (words.at(-1)?.type === 'colon') words.pop();
+    const name = nameOf(source, words);
+    if (!clock) {
+      report(line, line.tokens, 'serveNeedsTime', { fix: `> ${name || 'serve'} 14:00` });
+      return;
+    }
+    const time = parseClock(clock.text);
+    if (time === null) {
+      report(line, [clock], 'badTime');
+      return;
+    }
+    const earlier = nodes.find((node) => node.type === 'serve');
+    if (earlier) report(line, line.tokens, 'twoServes', { first: earlier.line });
+    else nodes.push({ type: 'serve', name, time, line: line.number, range: rangeOf(line.tokens) });
+  }
+
+  function parsePaletteSetting(line, number, valueTokens) {
+    const written = textOf(source, valueTokens);
+    const colour = parseColour(valueTokens.map((token) => token.text).join(''));
+    if (colour) {
+      nodes.push({ type: 'palette', number, colour, line: line.number, range: rangeOf(line.tokens) });
+      return;
+    }
+    const closest = closestWord(written.toLowerCase(), [...COLOUR_NAMES.keys()]);
+    if (closest) report(line, valueTokens, 'misspeltColour', { fix: `#${number} = ${closest}` });
+    else report(line, valueTokens.length ? valueTokens : line.tokens, 'unknownColour', { number });
+  }
+
+  function parseSetting(line) {
+    const [mark, equals, ...value] = line.tokens;
+    const preset = mark.text.match(/^#default(\d)$/i);
+    const number = mark.text.match(/^#(\d)$/);
+    if (preset && !equals) {
+      nodes.push({ type: 'default', number: Number(preset[1]), line: line.number, range: rangeOf(line.tokens) });
+    } else if (number && equals?.type === 'equals') {
+      parsePaletteSetting(line, Number(number[1]), value);
+    } else if (/^#default/i.test(mark.text)) {
+      report(line, line.tokens, 'badDefault');
+    } else if (equals?.type === 'equals') {
+      report(line, [mark], 'badColour');
+    } else {
+      const words = textOf(source, line.tokens).replace(/^[#＃]+\s*/, '');
+      report(line, line.tokens, 'strayHash', { fix: `// ${words}` });
+    }
+  }
+
+  function parseMoment(line) {
+    const { tokens } = line;
+    const first = tokens[0];
+    const last = tokens.at(-1);
+    if (tokens.length < 2) return false;
+
+    let words = null;
+    let clock = null;
+    if (last.type === 'clock') {
+      clock = last;
+      words = tokens.slice(0, -1);
+      if (words.at(-1).type === 'colon') words.pop();
+      if (has(words, 'colon')) return false;
+    } else if (first.type === 'clock' && !has(tokens, 'duration')) {
+      clock = first;
+      words = tokens.slice(1);
+    }
+    if (!words?.length) return false;
+
+    const time = parseClock(clock.text);
+    if (time === null) report(line, [clock], 'badTime');
+    else nodes.push({ type: 'moment', name: textOf(source, words), time, line: line.number, range: rangeOf(tokens) });
+    return true;
+  }
+
+  function reportMissingDish(line) {
+    const { tokens } = line;
+    const text = textOf(source, tokens);
+    if (!has(tokens, 'duration')) {
+      report(line, tokens, 'unknownLine', { dish: `${text}: prep 30m`, moment: `${text} 12:30` });
+      return;
+    }
+    const [first, ...rest] = tokens;
+    const startsWithName = first.type === 'word' && rest[0].type === 'word';
+    const fix = startsWithName ? `${textOf(source, [first])}: ${textOf(source, rest)}` : `Turkey: ${text.replace(/^:\s*/, '')}`;
+    report(line, tokens, 'needsDishName', { fix });
+  }
+
+  function parseDish(line) {
+    const { tokens } = line;
+    const colon = tokens.findIndex((token) => token.type === 'colon');
+    if (colon < 1 || tokens[0].type === 'clock') {
+      reportMissingDish(line);
+      return;
+    }
+    dish = { type: 'dish', name: textOf(source, tokens.slice(0, colon)), line: line.number, lines: [] };
+    nodes.push(dish);
+    addSteps(line, tokens.slice(colon + 1));
+  }
+
+  function parseLine(line, isFirst) {
+    const { tokens } = line;
+    const [first, second] = tokens;
+    const inDish = dish !== null && line.indented;
+    // An indented step may start with its colour, like "#3 prep 30m".
+    const isTitle = isFirst && first.type !== 'clock' && !has(tokens, 'colon');
+    const isSetting = first.type === 'colour' && (!inDish || second?.type === 'equals' || /^#default/i.test(first.text));
+
+    if (first.type === 'serve') parseServe(line);
+    else if (isSetting) parseSetting(line);
+    else if (inDish) addSteps(line, tokens);
+    else if (parseMoment(line)) return;
+    else if (isTitle) nodes.push({ type: 'title', text: textOf(source, tokens), line: line.number, range: rangeOf(tokens) });
+    else parseDish(line);
+  }
+
+  const lines = tokenise(source).filter(({ tokens }) => tokens.length && tokens[0].type !== 'comment');
+  lines.forEach((line, index) => parseLine(line, index === 0));
+  return { type: 'plan', nodes, errors };
+}
