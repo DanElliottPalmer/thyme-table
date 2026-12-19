@@ -92,6 +92,24 @@ function timesOnDay(step, dayStart, dayEnd) {
   return times;
 }
 
+function stepsOnDay(steps, day) {
+  return steps.filter((step) => step.end > startOfDay(day) && step.start < startOfDay(day + 1));
+}
+
+// Steps left over from the night before join the same dish if it is back
+// again, or get a row of their own.
+export function rowsOnDay(plan, day) {
+  const dishes = plan.dishes.map((dish, index) => ({ name: dish.name, index, day: dish.day, steps: stepsOnDay(dish.steps, day) }));
+  const rows = dishes.filter((dish) => dish.day === day);
+  const carriedOn = dishes.filter((dish) => dish.day !== day && dish.steps.length > 0);
+  for (const dish of carriedOn.reverse()) {
+    const sameDish = rows.find((row) => row.name === dish.name);
+    if (sameDish) sameDish.steps = [...dish.steps, ...sameDish.steps];
+    else rows.unshift(dish);
+  }
+  return rows;
+}
+
 export function timeWindow(plan, day, margin) {
   const dayStart = startOfDay(day);
   const dayEnd = startOfDay(day + 1);

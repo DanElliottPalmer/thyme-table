@@ -32,13 +32,14 @@ function zoomToFitPage(element) {
 
 function drawChartAt(zoom) {
   byId('sheet-chart').style.zoom = zoom;
-  drawTimeline(byId('sheet-chart'), currentPlan, {
+  const timeline = drawTimeline(currentPlan, 0, {
     width: PAGE_WIDTH / zoom,
     nameWidth: NAME_WIDTH,
     span: timeWindow(currentPlan, 0, 0),
     isSheet: true,
     ticks: state.ticks,
   });
+  byId('sheet-chart').replaceChildren(timeline);
 }
 
 function drawChart() {

@@ -28,8 +28,10 @@ function focusInChart(selector) {
   byId('chart').querySelector(selector)?.focus({ preventScroll: true });
 }
 
-export function focusStep(id) {
-  focusInChart(`[data-id="${id}"]`);
+// An overnight step is on two days, so it takes both to find the right one.
+export function focusStep(id, day) {
+  const isOnDay = byId('chart').querySelector(`[data-id="${id}"][data-day="${day}"]`) !== null;
+  focusInChart(isOnDay ? `[data-id="${id}"][data-day="${day}"]` : `[data-id="${id}"]`);
 }
 
 export function focusDish(index) {

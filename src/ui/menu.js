@@ -94,9 +94,9 @@ function pickTarget({ id, dish }) {
 }
 
 export function openMenu(target, position) {
-  const { id, dish } = target.dataset;
+  const { id, dish, day } = target.dataset;
   pickTarget({ id, dish });
-  returnFocus = () => (id ? focusStep(id) : focusDish(dish));
+  returnFocus = () => (id ? focusStep(id, day) : focusDish(dish));
   // Picking redraws the chart, so focus the new copy of the target.
   returnFocus();
   const place = position ?? belowFocus();

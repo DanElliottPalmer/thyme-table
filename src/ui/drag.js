@@ -30,14 +30,14 @@ function pressStep(bar, event) {
     withShift: event.shiftKey,
     isResize: 'grip' in event.target.dataset,
     pixelsPerMinute: Number(bar.closest('[data-scale]').dataset.scale),
-    span: timeWindow(state.plan, 0, MARGIN_MINUTES),
+    spans: state.plan.days.map((_, day) => timeWindow(state.plan, day, MARGIN_MINUTES)),
     plan: state.plan,
     text: state.text,
     hasMoved: false,
     guide: null,
     time: null,
   };
-  focusStep(bar.dataset.id);
+  focusStep(bar.dataset.id, bar.dataset.day);
 }
 
 function onPointerDown(event) {

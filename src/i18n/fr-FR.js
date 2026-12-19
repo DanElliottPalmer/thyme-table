@@ -106,6 +106,7 @@ export default {
   'timeline.step': '{dish} : {step}, de {start} à {end}, {duration}',
   'timeline.step.locked': '{dish} : {step}, de {start} à {end}, {duration}, liée par {lock}',
   'timeline.reminder': '{dish} : {time} {reminder}',
+  'timeline.until': "jusqu'à {time}",
   'timeline.tick': 'Fait : {name}',
 
   'view.label': 'Affichage',
@@ -130,6 +131,8 @@ export default {
   'sheet.item': '{dish} : {step}',
   'sheet.item.end': '{dish} : fin de {step}',
   'sheet.until': "{duration}, jusqu'à {end}",
+
+  'day.number': 'Jour {number}',
 
   'duration.hours': '{hours} h',
   'duration.minutes': '{minutes} min',

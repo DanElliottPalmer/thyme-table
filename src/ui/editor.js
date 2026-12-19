@@ -2,6 +2,7 @@ import { displayDuration, lowerCase, translate } from '../i18n/index.js';
 import { timeWindow, withMovingSteps } from '../plan/queries.js';
 import { canLock, canUnlock } from './actions.js';
 import { byId, createElement, focusDish, focusStep, setFill } from './dom.js';
+import { dayNames } from './day-names.js';
 import { canRedo, canUndo } from './history.js';
 import { isPhone } from './screen.js';
 import { state } from './state.js';
@@ -55,21 +56,26 @@ function drawText({ title, errors, palette }) {
 function drawChart(plan) {
   const { drag, selectedSteps, selectedDishes } = state;
   // Redrawing replaces the focused button, so find it again afterwards.
-  const { id, dish } = document.activeElement?.dataset ?? {};
-  // Hold the scale still mid-drag so steps stay under the pointer.
-  const span = drag?.span ?? timeWindow(plan, 0, MARGIN_MINUTES);
-  const hours = (span.to - span.from) / 60;
-  drawTimeline(byId('chart'), plan, {
-    width: Math.max(byId('stage').clientWidth, NAME_WIDTH + hours * MIN_HOUR_WIDTH),
-    nameWidth: NAME_WIDTH,
-    span,
-    selectedSteps,
-    selectedDishes,
-    lockedSteps: withMovingSteps(plan, selectedSteps),
-    guide: drag?.guide ?? null,
-    dragTime: drag?.time ?? null,
+  const { id, dish, day: focusedDay } = document.activeElement?.dataset ?? {};
+  const headings = dayNames(plan);
+  const timelines = plan.days.map((_, day) => {
+    // Hold the scale still mid-drag so steps stay under the pointer.
+    const span = drag?.spans[day] ?? timeWindow(plan, day, MARGIN_MINUTES);
+    const hours = (span.to - span.from) / 60;
+    return drawTimeline(plan, day, {
+      width: Math.max(byId('stage').clientWidth, NAME_WIDTH + hours * MIN_HOUR_WIDTH),
+      nameWidth: NAME_WIDTH,
+      heading: headings[day],
+      span,
+      selectedSteps,
+      selectedDishes,
+      lockedSteps: withMovingSteps(plan, selectedSteps),
+      guide: drag?.guide ?? null,
+      dragTime: drag?.time ?? null,
+    });
   });
-  if (id) focusStep(id);
+  byId('chart').replaceChildren(...timelines);
+  if (id) focusStep(id, focusedDay);
   if (dish) focusDish(dish);
 }
 

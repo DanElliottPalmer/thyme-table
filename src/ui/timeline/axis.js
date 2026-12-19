@@ -20,11 +20,17 @@ function flagsOf(plan) {
   ].sort((left, right) => left.time - right.time);
 }
 
-export function drawAxis(plan, { span, toPixels, chartWidth, guide, dragTime }) {
+export function drawAxis(plan, { heading, span, toPixels, chartWidth, guide, dragTime }) {
   const axis = createElement('div', 'timeline__axis');
   const hours = createElement('div', 'timeline__hours');
   const grid = createElement('div', 'timeline__grid');
-  axis.append(createElement('div', 'timeline__corner'), hours);
+  const corner = createElement('div', 'timeline__corner', heading);
+  corner.dir = 'auto';
+  axis.append(corner, hours);
+
+  function isShown(time) {
+    return time >= span.from && time <= span.to;
+  }
 
   function drawLine(kind, time) {
     const line = createElement('i', `timeline__line timeline__line--${kind}`);
@@ -61,10 +67,10 @@ export function drawAxis(plan, { span, toPixels, chartWidth, guide, dragTime }) 
     drawLine('hour', time);
     if (time < span.to) drawLabel('timeline__hour', time, displayTime(time));
   }
-  const levelCount = drawFlags(flagsOf(plan));
+  const levelCount = drawFlags(flagsOf(plan).filter(({ time }) => isShown(time)));
 
-  if (guide !== null) drawLine('guide', guide);
-  if (dragTime !== null) {
+  if (guide !== null && isShown(guide)) drawLine('guide', guide);
+  if (dragTime !== null && isShown(dragTime)) {
     drawLine('drag', dragTime);
     drawLabel('timeline__flag timeline__flag--drag', dragTime, displayTime(dragTime));
   }
