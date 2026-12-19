@@ -1,14 +1,14 @@
-# Food prep schedule
+# Thyme table
 
 Plan a big meal as text, see it as a timeline, and print it to cross off.
 
-```sh
-npm start   # then open http://localhost:8437
-npm test
-```
+**[Open Thyme table](https://danelliottpalmer.github.io/thyme-table/)**
 
-There is nothing to install or build. It needs Node for the tests and Python 3
-for the local server, because browsers won't load modules straight from disk.
+- Write each dish on a line, and the timeline updates as you type.
+- Drag steps to move them, or lock some together so they move as one.
+- Plan over several days, for a sourdough or a turkey that needs brining.
+- Print a timeline and a running order for each day, with boxes to tick.
+- On a phone, follow the steps as a list, with a line at the current time.
 
 ## Keeping several plans
 
@@ -18,8 +18,8 @@ ticks, and takes its name from its first line.
 
 **Copy share link** puts the whole plan in a `?share=` link. It opens on the
 preview, and is only added to the other person's plans if they change or save
-it. Anyone with the link can read the plan, and so can whoever hosts the page.
-A link made on `localhost` only opens on the same computer.
+it. Anyone with the link can read the plan, and opening it sends the plan to
+GitHub, which hosts the page.
 
 ## Writing a plan
 
@@ -39,6 +39,20 @@ This is a turkey and its potatoes, with the meal at 14:00. Steps run one after
 another, and `(baste @1h)` is a reminder an hour into roasting.
 
 [SYNTAX.md](SYNTAX.md) explains every part, including plans over several days.
+
+## Running it yourself
+
+```sh
+npm start   # then open http://localhost:8437
+npm test
+```
+
+There is nothing to install or build. It needs Node for the tests and Python 3
+for the local server, because browsers won't load modules straight from disk.
+
+Plans belong to the address they were made at, so ones made on `localhost` don't
+appear on the published page. To move one, copy its share link and swap
+`http://localhost:8437/` for the published address.
 
 ## Where things are
 
