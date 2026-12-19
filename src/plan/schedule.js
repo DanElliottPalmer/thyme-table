@@ -1,7 +1,7 @@
 import { parse } from '../syntax/parser.js';
-import { formatClock } from '../syntax/units.js';
+import { formatClock, formatDate } from '../syntax/units.js';
 import { PALETTE } from './colours.js';
-import { splitDays, startOfDay } from './days.js';
+import { firstDated, splitDays, startOfDay } from './days.js';
 
 const DEFAULT_SERVE = 14 * 60;
 const DEFAULT_COLOUR = 1;
@@ -91,6 +91,15 @@ function dishErrors({ steps, anchor }, source, dayCount) {
   return [scheduleError(steps[0], 'dayNeedsTime', { text, fix: `${formatClock(DEFAULT_START)} ${text}` }), ...errors];
 }
 
+function dateErrors(days, source) {
+  const first = days[firstDated(days)]?.node.line;
+  return days.filter(({ node, date }) => node?.date && node.date.value !== date).map(({ node, date }) => {
+    const { range } = node.date;
+    const values = { text: source.slice(range.from, range.to), first, fix: formatDate(date) };
+    return { line: node.line, range, code: 'datesDisagree', values };
+  });
+}
+
 function scheduleDishes(plan, names) {
   const lastDay = plan.days.length - 1;
   const dishes = plan.days.flatMap(({ contents }, day) => contents.filter(({ type }) => type === 'dish').map((node) => {
@@ -131,6 +140,6 @@ export function parsePlan(source, { examples, names }) {
     moments: readMoments(days),
   };
   const dishes = scheduleDishes(plan, names);
-  const allErrors = [...errors, ...dishes.flatMap((dish) => dishErrors(dish, source, days.length))].sort((left, right) => left.line - right.line);
+  const allErrors = [...errors, ...dateErrors(days, source), ...dishes.flatMap((dish) => dishErrors(dish, source, days.length))].sort((left, right) => left.line - right.line);
   return { ...plan, dishes, errors: allErrors };
 }

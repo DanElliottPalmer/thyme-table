@@ -152,6 +152,8 @@ export default {
   'error.reminderOutsideStep': "« {text} » ne tient pas dans l'étape « {step} », qui ne dure que {duration}.",
   'error.unclosedBracket': 'Il manque la parenthèse fermante à « {text} ». Essayez « {fix} ».',
   'error.serveNeedsTime': '« {text} » doit indiquer une heure. Essayez « {fix} ».',
+  'error.badDate': "« {text} » n'est pas une date valable. Écrivez l'année, le mois et le jour, comme 2026-12-25.",
+  'error.datesDisagree': "« {text} » ne suit pas la date de la ligne {first}. D'après celle-ci, ce devrait être {fix}.",
   'error.twoServes': "La ligne {first} indique déjà l'heure du service. Un plan ne peut avoir qu'une ligne commençant par >.",
   'error.unknownLine': "Un plat a besoin de deux-points, comme « {dish} ». Une ligne sur tout le plan a besoin d'une heure, comme « {moment} ».",
   'error.needsDishName': '« {text} » a besoin du nom du plat et de deux-points. Essayez « {fix} ».',

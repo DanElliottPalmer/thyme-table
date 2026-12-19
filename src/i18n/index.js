@@ -1,5 +1,6 @@
 import enGB from './en-GB.js';
 import frFR from './fr-FR.js';
+import { dateOf } from '../syntax/units.js';
 
 const FALLBACK = 'en-GB';
 const MILLISECONDS_IN_MINUTE = 60 * 1000;
@@ -22,6 +23,7 @@ export function chooseLocale(wanted, available) {
 export let locale = FALLBACK;
 let clockFormat = null;
 let dateFormat = null;
+let dayFormat = null;
 
 export function setLocale(preferred = null) {
   const wanted = [preferred, ...(globalThis.navigator?.languages ?? [])].filter(Boolean);
@@ -29,6 +31,7 @@ export function setLocale(preferred = null) {
   // Times are minutes since midnight, so UTC keeps the local time zone out of it.
   clockFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
   dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  dayFormat = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 }
 
 setLocale();
@@ -40,6 +43,10 @@ export function translate(key, values = {}) {
 
 export function displayTime(time) {
   return clockFormat.format(new Date(time * MILLISECONDS_IN_MINUTE));
+}
+
+export function displayDay(day) {
+  return dayFormat.format(dateOf(day));
 }
 
 export function displayDate(timestamp) {

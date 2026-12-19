@@ -150,6 +150,8 @@ export default {
   'error.reminderOutsideStep': "“{text}” doesn't fit, because {step} only lasts {duration}.",
   'error.unclosedBracket': '“{text}” is missing its closing bracket. Try “{fix}”.',
   'error.serveNeedsTime': '“{text}” needs a time. Try “{fix}”.',
+  'error.badDate': "“{text}” isn't a date. Write the year, month and day, like 2026-12-25.",
+  'error.datesDisagree': "“{text}” doesn't follow on from the date on line {first}. Counting from that, it should be {fix}.",
   'error.twoServes': 'Line {first} already says when to serve. A plan can only have one line starting with >.',
   'error.unknownLine': 'A dish needs a colon, like “{dish}”. A line across the plan needs a time, like “{moment}”.',
   'error.needsDishName': '“{text}” needs a dish name and a colon. Try “{fix}”.',

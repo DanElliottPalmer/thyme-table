@@ -2,7 +2,7 @@ import { COLOUR_NAMES } from '../plan/colour-names.js';
 import { parseColour } from '../plan/colours.js';
 import { tokenise } from './lexer.js';
 import { closestWord, withColon, withUnit } from './suggestions.js';
-import { parseClock, parseDuration } from './units.js';
+import { parseClock, parseDate, parseDuration } from './units.js';
 
 function rangeOf(tokens) {
   return { from: tokens[0].from, to: tokens.at(-1).to };
@@ -49,6 +49,12 @@ function startsWithMistypedTime([first, ...rest]) {
 // "Turkey roast 1h30" ends with a duration, but nobody roasts for "14h00".
 function isMistypedTime(token) {
   return withColon(token.text) !== null && (token.type !== 'duration' || /^\d{2}/.test(token.text));
+}
+
+// Includes dates written another way round, which can't be read safely as
+// nobody agrees on the order.
+function isDateLike({ type, text }) {
+  return type === 'word' && /^\d{1,4}([-/.])\d{1,2}\1\d{1,4}$/.test(text);
 }
 
 function splitSteps(tokens) {
@@ -259,8 +265,16 @@ export function parse(source, examples) {
   }
 
   function parseDay(line) {
-    const name = nameOf(source, line.tokens.slice(1));
-    nodes.push({ type: 'day', name, line: line.number, range: rangeOf(line.tokens) });
+    const words = line.tokens.slice(1);
+    const written = words.find(isDateLike);
+    const date = written ? parseDate(written.text) : null;
+    if (written && date === null) report(line, [written], 'badDate');
+    nodes.push({
+      type: 'day',
+      name: nameOf(source, without(words, written)),
+      line: line.number,
+      date: date === null ? null : { value: date, range: rangeOf([written]) },
+    });
     // Indented lines can't carry on a dish from the day before.
     dish = null;
   }

@@ -28,3 +28,27 @@ export function formatDuration(total) {
   if (minutes || !hours) parts.push(`${minutes}m`);
   return parts.join(' ');
 }
+
+const MILLISECONDS_IN_DAY = MINUTES_IN_DAY * 60 * 1000;
+
+// Dates are whole days counted in UTC, so that a change of the clocks can't
+// make one a day long or short.
+export function dayNumber(year, month, day) {
+  return Date.UTC(year, month - 1, day) / MILLISECONDS_IN_DAY;
+}
+
+export function dateOf(number) {
+  return new Date(number * MILLISECONDS_IN_DAY);
+}
+
+export function formatDate(number) {
+  return dateOf(number).toISOString().slice(0, 10);
+}
+
+export function parseDate(text) {
+  const parts = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!parts) return null;
+  const number = dayNumber(...parts.slice(1).map(Number));
+  // A date like 30 February would quietly become one in March.
+  return formatDate(number) === text ? number : null;
+}

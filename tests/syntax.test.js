@@ -73,6 +73,9 @@ test('mistakes say what is wrong, where, and how to fix it', () => {
     ['# buy milk', 'strayHash', '# buy milk', '// buy milk'],
     ['A: roast 15h', 'beforeMidnight', 'roast 15h'],
     ['A: 23:00 roast 2h', 'pastMidnight', '23:00 roast 2h'],
+    ['--- Friday 2026-02-30', 'badDate', '2026-02-30'],
+    ['--- 25/12/2026', 'badDate', '25/12/2026'],
+    ['--- 2026-12-25\n--- Saturday\n--- 2026-12-26', 'datesDisagree', '2026-12-26', '2026-12-27'],
     ['--- Friday\nA: feed 10m, rest 5m\n--- Saturday', 'dayNeedsTime', 'feed 10m', '09:00 feed 10m'],
     ['--- Friday\n--- Saturday\nA: roast 15h', 'beforeMidnight', 'roast 15h'],
   ];
@@ -87,7 +90,7 @@ test('mistakes say what is wrong, where, and how to fix it', () => {
 });
 
 test('every suggested fix works', () => {
-  const broken = ['--- Friday\nA: feed 10m, rest 5m\n--- Saturday', 'A: 14h00 boil 15m', '> lunch 12.15', 'Feast\nguests arrive 14h00', 'A: boil', 'A: boil 10', 'A: roast 1h (toss 30m)', 'A: roast 1h (toss @30)', 'A: roast 1h (@30m)', 'A: roast 1h (toss @30m', '> lunch', 'Feast\nTurkey roast 3h', 'Feast\n09:00 roast 3h', '# buy milk'];
+  const broken = ['--- 2026-12-31\n--- 2026-01-01', '--- Friday\nA: feed 10m, rest 5m\n--- Saturday', 'A: 14h00 boil 15m', '> lunch 12.15', 'Feast\nguests arrive 14h00', 'A: boil', 'A: boil 10', 'A: roast 1h (toss 30m)', 'A: roast 1h (toss @30)', 'A: roast 1h (@30m)', 'A: roast 1h (toss @30m', '> lunch', 'Feast\nTurkey roast 3h', 'Feast\n09:00 roast 3h', '# buy milk'];
   for (const source of broken) {
     const [{ range, values }] = readPlan(source).errors;
     const fixed = source.slice(0, range.from) + values.fix + source.slice(range.to);
