@@ -88,19 +88,20 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 .note { position: absolute; z-index: 1; height: 17px; padding: 0 4px; display: flex; align-items: center; background: var(--paper); font-size: 12.5px; font-weight: 500; white-space: nowrap; pointer-events: none; }
 .timeline:not(.timeline-sheet) .note.reminder { color: var(--muted); }
 
-#sheet-view { display: none; padding: 24px; }
+#sheet-view { display: none; padding: 24px 0; }
 .measuring:not(.previewing) #sheet-view { display: block; position: absolute; visibility: hidden; }
 .previewing { height: auto; }
 .previewing .toolbar { position: sticky; top: 0; z-index: 10; }
 .previewing #sheet-view { display: block; overflow-x: auto; background: var(--side); }
 .page { width: 1123px; min-height: 794px; margin: 0 auto 24px; padding: 38px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; }
 .page h2 { margin: 0 0 8px; font-size: 22px; font-weight: 700; line-height: 1.2; }
-.timeline-sheet { min-height: 0; }
+.timeline-sheet { min-height: 0; overflow: visible; }
 .timeline-sheet .axis { position: relative; }
 .timeline-sheet .row { break-inside: avoid; }
 .timeline-sheet .track { margin: 6px 0 2px; }
-.timeline-sheet .corner, .timeline-sheet .name { border-right: 0; }
-.timeline-sheet .name { padding: 13px 10px 4px 0; }
+/* Reaches into the page margin so nothing shows to its left when scrolled. */
+.timeline-sheet .corner, .timeline-sheet .name { flex-basis: calc(var(--name-width) + 20px); margin: 1px 0 1px -20px; border: 0; }
+.timeline-sheet .name { padding: 12px 10px 3px 20px; }
 .timeline-sheet .bar-label { padding: 0 6px; pointer-events: auto; }
 .timeline-sheet .note { pointer-events: auto; }
 .timeline-sheet .bar.prep { background: #fbe9b0; }
@@ -125,7 +126,7 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
   .page { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; }
   .page + .page { break-before: page; }
   /* Nothing scrolls on paper, and a background here would hide row lines. */
-  .timeline-sheet .name { margin-bottom: 0; border: 0; background: none; }
+  .timeline-sheet .name { background: none; }
 }
 
 @media (max-width: 760px) {
