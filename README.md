@@ -4,6 +4,8 @@ Plan a big meal as text, see it as a timeline, and print it to cross off.
 
 **[Open Thyme table](https://danelliottpalmer.github.io/thyme-table/)**
 
+![A potato and egg dinner, written as text on the left and drawn on the right as a timeline that ends with dinner at 19:00](docs/screenshot.png)
+
 - Write each dish on a line, and the timeline updates as you type.
 - Drag steps to move them, or lock some together so they move as one.
 - Plan over several days, for a sourdough or a turkey that needs brining.
