@@ -1,8 +1,8 @@
 // The right-click menu: colour, lock or delete whatever is picked.
 import { t } from '../i18n/index.js';
-import { isFaint, textOn } from '../plan/colours.js';
+import { isFaint } from '../plan/colours.js';
 import { canLock, canUnlock, colour, lock, pickedSteps, removeSelected, unlock } from './actions.js';
-import { $, el } from './dom.js';
+import { $, el, setFill } from './dom.js';
 import { focusDish, focusStep } from './editor.js';
 import { hasSelection, pickDish, pickStep, state } from './state.js';
 
@@ -22,7 +22,7 @@ function close() {
 }
 
 function button(label, command, enabled = true) {
-  const node = el('button', '', label);
+  const node = el('button', 'menu__item', label);
   node.type = 'button';
   node.setAttribute('role', 'menuitem');
   node.disabled = !enabled;
@@ -35,7 +35,6 @@ function button(label, command, enabled = true) {
 
 function choice(label, command, enabled, checked) {
   const node = button(label, command, enabled);
-  node.className = 'choice';
   node.setAttribute('role', 'menuitemradio');
   node.setAttribute('aria-checked', String(checked));
   return node;
@@ -44,9 +43,8 @@ function choice(label, command, enabled, checked) {
 function swatch(fill, number, steps) {
   const checked = steps.length > 0 && steps.every((a) => a.colourRange && a.colour === number);
   const node = choice(String(number), () => colour(number), steps.length > 0, checked);
-  node.classList.toggle('faint', isFaint(fill));
-  node.style.setProperty('--fill', fill);
-  node.style.setProperty('--text', textOn(fill));
+  node.className = isFaint(fill) ? 'menu__swatch menu__swatch--faint' : 'menu__swatch';
+  setFill(node, fill);
   node.title = t('menu.colour', { number });
   node.setAttribute('aria-label', node.title);
   return node;
@@ -60,9 +58,9 @@ function build() {
   const locking = [button(t('toolbar.lock'), lock, canLock()), button(t('toolbar.unlock'), unlock, canUnlock())];
   const remove = button(t('menu.delete'), removeSelected, hasSelection());
 
-  const colours = el('div', 'colours');
+  const colours = el('div', 'menu__swatches');
   colours.append(...swatches);
-  $('menu').replaceChildren(colours, preset, el('hr'), ...locking, el('hr'), remove);
+  $('menu').replaceChildren(colours, preset, el('hr', 'menu__divider'), ...locking, el('hr', 'menu__divider'), remove);
   rows = [swatches, [preset], ...locking.map((node) => [node]), [remove]]
     .map((row) => row.filter((node) => !node.disabled))
     .filter((row) => row.length);
@@ -114,7 +112,7 @@ function onKey(event) {
 
 export function enableMenu() {
   $('stage').addEventListener('contextmenu', (event) => {
-    const target = event.target.closest('.bar, .name');
+    const target = event.target.closest('[data-id], [data-dish]');
     if (!target || state.drag) return;
     event.preventDefault();
     // The menu key reports no pointer position worth using.

@@ -1,7 +1,7 @@
 // One dish: its name, a bar for each step, and labels for what doesn't fit.
 import { clock, duration, t } from '../../i18n/index.js';
-import { isFaint, textOn, tint } from '../../plan/colours.js';
-import { el } from '../dom.js';
+import { isFaint, tint } from '../../plan/colours.js';
+import { el, setFill } from '../dom.js';
 import { fillLabel, measure, stackBars, stackNotes } from './labels.js';
 
 const BAR = 34;
@@ -40,9 +40,10 @@ function makeInteractive(bar, a, summary, { selected, linked }) {
   bar.setAttribute('role', 'button');
   bar.setAttribute('aria-label', summary);
   bar.setAttribute('aria-pressed', String(selected.has(a.id)));
-  bar.classList.toggle('selected', selected.has(a.id));
-  bar.classList.toggle('linked', linked.has(a.id) && !selected.has(a.id));
-  bar.append(el('span', 'grip'));
+  bar.classList.toggle('bar--linked', linked.has(a.id) && !selected.has(a.id));
+  const grip = el('span', 'bar__grip');
+  grip.dataset.grip = '';
+  bar.append(grip);
 }
 
 // Returns the bar, plus the labels that have to hang below it.
@@ -51,16 +52,17 @@ function drawBar(a, top, view) {
   const width = Math.max(4, a.duration * scale - 2);
   const fill = sheet ? tint(palette[a.colour]) : palette[a.colour];
   const summary = summarise(a);
-  const bar = el('div', isFaint(fill) ? 'bar faint' : 'bar');
+  const bar = el('div', isFaint(fill) ? 'bar bar--faint' : 'bar');
   bar.dataset.id = a.id;
-  bar.style.cssText = `left:${x(a.start)}px;top:${top}px;width:${width}px;height:${BAR}px;background:${fill};color:${textOn(fill)}`;
+  bar.style.cssText = `left:${x(a.start)}px;top:${top}px;width:${width}px;height:${BAR}px`;
+  setFill(bar, fill);
   if (!sheet) makeInteractive(bar, a, summary, view);
 
   const notes = [];
   const parts = { ...labelParts(a.name, a.start, duration(a.duration), sheet), locked: !sheet && Boolean(a.tag) };
   const labelWidth = widthOf(parts, sheet);
   if (labelWidth + 18 <= width) {
-    const label = el('span', 'bar-label');
+    const label = el('span', 'bar__label');
     if (sheet) label.append(tickBox(a.key, summary, done));
     fillLabel(label, parts);
     bar.append(label);
@@ -70,12 +72,12 @@ function drawBar(a, top, view) {
 
   a.reminders.forEach(({ name, offset }, i) => {
     const time = a.start + offset;
-    const notch = el('span', 'notch');
+    const notch = el('span', 'bar__notch');
     notch.style.left = `${offset * scale}px`;
     bar.append(notch);
     const reminder = labelParts(name, time, clock(time), sheet);
     notes.push({
-      className: 'note reminder',
+      className: 'note note--reminder',
       x: x(time),
       top: top + BAR,
       parts: reminder,
@@ -89,7 +91,7 @@ function drawBar(a, top, view) {
 
 function drawNote(note, barsHeight, { sheet, done }) {
   const top = barsHeight + note.lane * NOTE;
-  const leader = el('i', 'leader');
+  const leader = el('i', 'timeline__leader');
   leader.style.cssText = `left:${note.x}px;top:${note.top}px;height:${top + NOTE - 4 - note.top}px`;
   const label = el('span', note.className);
   label.style.cssText = `left:${note.left}px;top:${top}px`;
@@ -99,7 +101,7 @@ function drawNote(note, barsHeight, { sheet, done }) {
 }
 
 function drawName(dish, index, { sheet, picked }) {
-  const name = el('div', 'name', dish.name);
+  const name = el('div', 'timeline__name', dish.name);
   name.dir = 'auto';
   if (sheet) return name;
   name.dataset.dish = index;
@@ -111,8 +113,8 @@ function drawName(dish, index, { sheet, picked }) {
 }
 
 export function drawRow(dish, index, view) {
-  const row = el('div', 'row');
-  const track = el('div', 'track');
+  const row = el('div', 'timeline__row');
+  const track = el('div', 'timeline__track');
   const { lanes, count } = stackBars(dish.actions);
   const barsHeight = count * LANE;
   const drawn = dish.actions.map((a) => drawBar(a, lanes.get(a.id) * LANE, view));
@@ -120,7 +122,7 @@ export function drawRow(dish, index, view) {
   const noteLanes = stackNotes(notes, view.chart);
 
   track.append(...drawn.map((d) => d.bar), ...notes.flatMap((note) => drawNote(note, barsHeight, view)));
-  if (!dish.actions.length) track.append(el('span', 'empty', t('timeline.empty')));
+  if (!dish.actions.length) track.append(el('span', 'timeline__empty', t('timeline.empty')));
   track.style.height = `${barsHeight + noteLanes * NOTE + 4}px`;
   row.append(drawName(dish, index, view), track);
   return row;

@@ -47,3 +47,4 @@ Potatoes: 12:15 parboil 15m !kfm, roast 1h (toss @30m) !kfm
   `timeline/` draws the chart.
 - `src/storage/` keeps plans in the browser and in links.
 - `src/i18n/` has the interface wording, one file per language.
+- `styles/` is the CSS, in BEM, with states taken from attributes and pseudo-classes.

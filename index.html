@@ -4,76 +4,80 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Dinner plan</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles/main.css">
 </head>
-<body>
+<body class="app">
   <header class="toolbar">
-    <button id="toggle-text" class="icon" type="button" aria-controls="writing" aria-expanded="true">
+    <button id="toggle-text" class="toolbar__button toolbar__button--icon" type="button" aria-controls="writing" aria-expanded="true">
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 2.5v11" stroke="currentColor" stroke-width="1.3"/></svg>
     </button>
-    <h1 id="title" dir="auto"></h1>
-    <span id="save-state" role="status"></span>
-    <button id="keep" class="primary" type="button" data-i18n-title="toolbar.keep.help" data-i18n="toolbar.keep" hidden></button>
-    <button id="undo" type="button" data-i18n="toolbar.undo"></button>
-    <button id="redo" type="button" data-i18n="toolbar.redo"></button>
-    <i class="divider"></i>
-    <button id="lock" type="button" data-i18n="toolbar.lock"></button>
-    <button id="unlock" type="button" data-i18n="toolbar.unlock"></button>
-    <i class="divider"></i>
-    <button id="preview" class="primary" type="button" data-i18n="toolbar.preview"></button>
-    <button id="edit" type="button" data-i18n="toolbar.edit" hidden></button>
-    <button id="clear-ticks" type="button" data-i18n="toolbar.clearTicks" hidden></button>
-    <button id="print" class="primary" type="button" data-i18n="toolbar.print" hidden></button>
+    <h1 id="title" class="toolbar__title" dir="auto"></h1>
+    <span id="save-state" class="toolbar__status" role="status"></span>
+    <button id="keep" class="toolbar__button toolbar__button--primary" type="button" data-i18n-title="toolbar.keep.help" data-i18n="toolbar.keep" hidden></button>
+    <div id="edit-tools" class="toolbar__group">
+      <button id="undo" class="toolbar__button" type="button" data-i18n="toolbar.undo"></button>
+      <button id="redo" class="toolbar__button" type="button" data-i18n="toolbar.redo"></button>
+      <span class="toolbar__divider"></span>
+      <button id="lock" class="toolbar__button" type="button" data-i18n="toolbar.lock"></button>
+      <button id="unlock" class="toolbar__button" type="button" data-i18n="toolbar.unlock"></button>
+      <span class="toolbar__divider"></span>
+      <button id="preview" class="toolbar__button toolbar__button--primary" type="button" data-i18n="toolbar.preview"></button>
+    </div>
+    <div id="sheet-tools" class="toolbar__group" hidden>
+      <button id="edit" class="toolbar__button" type="button" data-i18n="toolbar.edit"></button>
+      <button id="clear-ticks" class="toolbar__button" type="button" data-i18n="toolbar.clearTicks"></button>
+      <button id="print" class="toolbar__button toolbar__button--primary" type="button" data-i18n="toolbar.print"></button>
+    </div>
   </header>
 
-  <main id="edit-view">
+  <main id="edit-view" class="editor">
     <section id="writing" class="writing" data-i18n-aria-label="editor.region">
-      <label for="plan-text" data-i18n="editor.label"></label>
-      <textarea id="plan-text" dir="auto" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-      <ul id="errors" aria-live="polite"></ul>
-      <details>
-        <summary data-i18n="help.title"></summary>
+      <label class="writing__label" for="plan-text" data-i18n="editor.label"></label>
+      <textarea id="plan-text" class="writing__text" dir="auto" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <ul id="errors" class="writing__errors" aria-live="polite"></ul>
+      <details class="help">
+        <summary class="help__title" data-i18n="help.title"></summary>
         <dl>
-          <dt data-i18n="help.sequence.example"></dt><dd data-i18n="help.sequence"></dd>
-          <dt data-i18n="help.start.example"></dt><dd data-i18n="help.start"></dd>
-          <dt data-i18n="help.reminder.example"></dt><dd data-i18n="help.reminder"></dd>
-          <dt data-i18n="help.end.example"></dt><dd data-i18n="help.end"></dd>
-          <dt data-i18n="help.lock.example"></dt><dd data-i18n="help.lock"></dd>
-          <dt data-i18n="help.colour.example"></dt><dd><span data-i18n="help.colour"></span><div id="swatches" class="swatches"></div></dd>
-          <dt data-i18n="help.default.example"></dt><dd data-i18n="help.default"></dd>
-          <dt data-i18n="help.palette.example"></dt><dd data-i18n="help.palette"></dd>
-          <dt data-i18n="help.serve.example"></dt><dd data-i18n="help.serve"></dd>
-          <dt data-i18n="help.moment.example"></dt><dd data-i18n="help.moment"></dd>
-          <dt data-i18n="help.note.example"></dt><dd data-i18n="help.note"></dd>
+          <dt class="help__example" data-i18n="help.sequence.example"></dt><dd class="help__meaning" data-i18n="help.sequence"></dd>
+          <dt class="help__example" data-i18n="help.start.example"></dt><dd class="help__meaning" data-i18n="help.start"></dd>
+          <dt class="help__example" data-i18n="help.reminder.example"></dt><dd class="help__meaning" data-i18n="help.reminder"></dd>
+          <dt class="help__example" data-i18n="help.end.example"></dt><dd class="help__meaning" data-i18n="help.end"></dd>
+          <dt class="help__example" data-i18n="help.lock.example"></dt><dd class="help__meaning" data-i18n="help.lock"></dd>
+          <dt class="help__example" data-i18n="help.colour.example"></dt><dd class="help__meaning"><span data-i18n="help.colour"></span><div id="swatches" class="help__swatches"></div></dd>
+          <dt class="help__example" data-i18n="help.default.example"></dt><dd class="help__meaning" data-i18n="help.default"></dd>
+          <dt class="help__example" data-i18n="help.palette.example"></dt><dd class="help__meaning" data-i18n="help.palette"></dd>
+          <dt class="help__example" data-i18n="help.serve.example"></dt><dd class="help__meaning" data-i18n="help.serve"></dd>
+          <dt class="help__example" data-i18n="help.moment.example"></dt><dd class="help__meaning" data-i18n="help.moment"></dd>
+          <dt class="help__example" data-i18n="help.note.example"></dt><dd class="help__meaning" data-i18n="help.note"></dd>
         </dl>
         <p data-i18n="help.title.line"></p>
         <p data-i18n="help.indent"></p>
       </details>
     </section>
-    <div class="board">
-      <section id="stage" data-i18n-aria-label="timeline.region"><div id="chart"></div></section>
+    <div class="editor__board">
+      <section id="stage" class="editor__stage" data-i18n-aria-label="timeline.region"><div id="chart"></div></section>
       <ul class="hints">
-        <li data-i18n="hint.move"></li>
-        <li data-i18n="hint.resize"></li>
-        <li data-i18n="hint.coarse"></li>
-        <li data-i18n="hint.several"></li>
-        <li data-i18n="hint.dish"></li>
-        <li data-i18n="hint.delete"></li>
-        <li data-i18n="hint.menu"></li>
+        <li class="hints__item" data-i18n="hint.move"></li>
+        <li class="hints__item" data-i18n="hint.resize"></li>
+        <li class="hints__item" data-i18n="hint.coarse"></li>
+        <li class="hints__item" data-i18n="hint.several"></li>
+        <li class="hints__item" data-i18n="hint.dish"></li>
+        <li class="hints__item" data-i18n="hint.delete"></li>
+        <li class="hints__item" data-i18n="hint.menu"></li>
       </ul>
     </div>
   </main>
 
   <div id="menu" class="menu" role="menu" data-i18n-aria-label="menu.label" hidden></div>
 
-  <main id="sheet-view">
-    <article class="page">
-      <h2 id="sheet-title" dir="auto"></h2>
+  <main id="sheet-view" class="sheet">
+    <article class="sheet__page">
+      <h2 class="sheet__heading" id="sheet-title" dir="auto"></h2>
       <div id="sheet-chart"></div>
     </article>
-    <article class="page">
-      <h2 data-i18n="sheet.order"></h2>
-      <ol id="sheet-order"></ol>
+    <article class="sheet__page">
+      <h2 class="sheet__heading" data-i18n="sheet.order"></h2>
+      <ol id="sheet-order" class="order"></ol>
     </article>
   </main>
 

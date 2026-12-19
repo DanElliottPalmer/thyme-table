@@ -1,0 +1,44 @@
+:root {
+  color-scheme: light;
+  --ink: #37352f;
+  --muted: #6f6e69;
+  --faded: #b4b3af;
+  --line: #e9e9e7;
+  --edge: #d3d2ce;
+  --hover: #efefed;
+  --side: #f7f7f5;
+  --paper: #fff;
+  --accent: #1f6fc4;
+  --picked: #e8f1fb;
+  --error: #b3372f;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font: 400 14px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+
+  @media print { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
+[hidden] { display: none !important; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.app {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+
+  @media (max-width: 760px) { height: auto; }
+  @media print { display: block; height: auto; }
+}
+.app--previewing { height: auto; }
+/* The chart is redrawn under the pointer, so the cursor is set from here. */
+.app--moving, .app--moving .bar[aria-pressed] { cursor: grabbing; }
+.app--resizing, .app--resizing .bar[aria-pressed] { cursor: ew-resize; }

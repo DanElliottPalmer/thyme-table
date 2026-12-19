@@ -24,9 +24,9 @@ function minutesNow() {
 // Hidden elements have no height, so lay the sheet out invisibly if it isn't
 // on screen.
 function heightOf(node) {
-  document.body.classList.add('measuring');
+  document.body.classList.add('app--measuring');
   const { offsetHeight } = node;
-  document.body.classList.remove('measuring');
+  document.body.classList.remove('app--measuring');
   return offsetHeight;
 }
 
@@ -52,15 +52,15 @@ function describe({ type, name, dish, step }) {
 }
 
 function orderItem(event) {
-  const item = el('li', event.type);
-  const label = el('label');
+  const item = el('li', `order__item order__item--${event.type}`);
+  const label = el('label', 'order__label');
   const box = el('input', 'tick');
   box.type = 'checkbox';
   box.checked = done.has(event.key);
   box.dataset.tick = event.key;
-  label.append(box, el('time', '', clock(event.time)), el('span', '', describe(event)));
+  label.append(box, el('time', 'order__time', clock(event.time)), el('span', 'order__text', describe(event)));
   if (event.type === 'start') {
-    label.append(el('small', '', t('sheet.until', { duration: duration(event.duration), end: clock(event.end) })));
+    label.append(el('small', 'order__until', t('sheet.until', { duration: duration(event.duration), end: clock(event.end) })));
   }
   item.append(label);
   return item;
@@ -85,7 +85,7 @@ function onTick({ target }) {
   if (!tick) return;
   if (target.checked) done.add(tick); else done.delete(tick);
   // The same step has a box in the chart and in the running order.
-  for (const box of $('sheet-view').querySelectorAll('.tick')) {
+  for (const box of $('sheet-view').querySelectorAll('[data-tick]')) {
     if (box.dataset.tick === tick) box.checked = target.checked;
   }
   writeTicks(done);

@@ -5,15 +5,14 @@ import { readTextOpen, writeTextOpen } from '../storage/saved.js';
 import { $ } from './dom.js';
 import { refresh, state } from './state.js';
 
-const EDITING = ['edit-view', 'toggle-text', 'undo', 'redo', 'lock', 'unlock', 'preview'];
-const PREVIEWING = ['edit', 'clear-ticks', 'print'];
+const EDITING = ['edit-view', 'toggle-text', 'edit-tools'];
 
-export const isPreviewing = () => document.body.classList.contains('previewing');
+export const isPreviewing = () => document.body.classList.contains('app--previewing');
 
 function setPreviewing(previewing, byKeyboard) {
-  document.body.classList.toggle('previewing', previewing);
-  for (const node of [...EDITING.map($), ...document.querySelectorAll('.divider')]) node.hidden = previewing;
-  for (const id of PREVIEWING) $(id).hidden = !previewing;
+  document.body.classList.toggle('app--previewing', previewing);
+  for (const id of EDITING) $(id).hidden = previewing;
+  $('sheet-tools').hidden = !previewing;
   refresh();
   // The button just used is now hidden, so keyboard users need a new focus.
   if (byKeyboard) $(previewing ? 'edit' : 'preview').focus();

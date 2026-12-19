@@ -11,10 +11,10 @@ export function measure(text) {
 
 // Step names read slightly heavier than their times and durations.
 export function fillLabel(node, { lead, name, detail, locked }) {
-  if (locked) node.append(el('span', 'lock'));
-  if (lead) node.append(el('span', 'quiet', `${lead}\u00a0`));
+  if (locked) node.append(el('span', 'lock-icon'));
+  if (lead) node.append(el('span', 'detail', `${lead}\u00a0`));
   node.append(name);
-  if (detail) node.append(el('span', 'quiet', `\u00a0${detail}`));
+  if (detail) node.append(el('span', 'detail', `\u00a0${detail}`));
 }
 
 // Overlapping actions in one dish stack instead of hiding each other.

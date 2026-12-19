@@ -18,8 +18,8 @@ let lastClick = { id: null, time: 0 };
 function start(event) {
   // On a Mac, Control-click is a right-click.
   if (event.button !== 0 || event.ctrlKey) return;
-  const name = event.target.closest('.name');
-  const bar = event.target.closest('.bar');
+  const name = event.target.closest('[data-dish]');
+  const bar = event.target.closest('[data-id]');
   if (!name && !bar) {
     if (!event.shiftKey && hasSelection()) clearSelection();
     return;
@@ -37,8 +37,8 @@ function start(event) {
     scroll: $('stage').scrollLeft,
     pointer: event.pointerId,
     shift: event.shiftKey,
-    resize: event.target.classList.contains('grip'),
-    scale: Number(bar.closest('.timeline').dataset.scale),
+    resize: 'grip' in event.target.dataset,
+    scale: Number(bar.closest('[data-scale]').dataset.scale),
     span: timeWindow(state.plan, MARGIN),
     plan: state.plan,
     text: state.text,
@@ -51,7 +51,7 @@ function start(event) {
 
 function beginMove(drag) {
   drag.moved = true;
-  document.body.classList.add(drag.resize ? 'resizing' : 'moving');
+  document.body.classList.add(drag.resize ? 'app--resizing' : 'app--moving');
   if (drag.resize || !state.selected.has(drag.id)) select([drag.id]);
   drag.ids = movingSet(state.plan, state.selected);
 }
@@ -82,7 +82,7 @@ function move(event) {
 function finish() {
   const { drag } = state;
   state.drag = null;
-  document.body.classList.remove('moving', 'resizing');
+  document.body.classList.remove('app--moving', 'app--resizing');
   return drag;
 }
 

@@ -1,9 +1,8 @@
 // Draws the editing view: the plan text, its mistakes and the timeline.
 import { lower, t } from '../i18n/index.js';
-import { textOn } from '../plan/colours.js';
 import { movingSet, timeWindow } from '../plan/query.js';
 import { canLock, canUnlock } from './actions.js';
-import { $, el } from './dom.js';
+import { $, el, setFill } from './dom.js';
 import { canRedo, canUndo } from './history.js';
 import { state } from './state.js';
 import { drawTimeline } from './timeline/index.js';
@@ -33,8 +32,8 @@ function drawText({ title, errors, palette }) {
   $('title').textContent = document.title;
   $('errors').replaceChildren(...errors.map((e) => el('li', '', explain(e))));
   $('swatches').replaceChildren(...palette.map((fill, i) => {
-    const swatch = el('span', '', String(i));
-    swatch.style.cssText = `background:${fill};color:${textOn(fill)}`;
+    const swatch = el('span', 'help__swatch', String(i));
+    setFill(swatch, fill);
     return swatch;
   }));
 }

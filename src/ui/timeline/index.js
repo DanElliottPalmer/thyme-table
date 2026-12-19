@@ -13,7 +13,7 @@ export function drawTimeline(container, plan, options) {
   const scale = chart / (span.to - span.from);
   const view = { ...DEFAULTS, ...options, palette: plan.palette, chart, scale, x: (mins) => (mins - span.from) * scale };
 
-  const root = el('div', sheet ? 'timeline timeline-sheet' : 'timeline');
+  const root = el('div', sheet ? 'timeline timeline--sheet' : 'timeline');
   const { axis, grid, height } = drawAxis(plan, view);
   root.style.width = `${width}px`;
   root.style.setProperty('--name-width', `${nameWidth}px`);

@@ -1,0 +1,135 @@
+.timeline { position: relative; overflow-x: clip; min-height: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.timeline--sheet { min-height: 0; overflow: visible; }
+
+.timeline__axis {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  display: flex;
+  height: var(--axis-height);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+
+  .timeline--sheet & { position: relative; }
+}
+.timeline__corner, .timeline__name {
+  position: sticky;
+  left: 0;
+  flex: 0 0 var(--name-width);
+  background: var(--paper);
+  border-right: 1px solid var(--line);
+
+  /* Reaches into the page margin so nothing shows to its left when scrolled. */
+  .timeline--sheet & { flex-basis: calc(var(--name-width) + 20px); margin: 1px 0 1px -20px; border: 0; }
+}
+.timeline__corner { z-index: 1; }
+
+.timeline__hours { position: relative; flex: 1; }
+.timeline__hour { position: absolute; bottom: 4px; padding-left: 5px; color: var(--muted); font-size: 12px; }
+.timeline__flag { position: absolute; transform: translateX(-50%); padding: 0 4px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.timeline__flag--serve { font-weight: 600; }
+.timeline__flag--now, .timeline__flag--drag { bottom: 3px; padding: 0 5px; border-radius: 3px; background: var(--accent); color: #fff; }
+
+.timeline__grid { position: absolute; inset: 0 0 0 var(--name-width); pointer-events: none; }
+.timeline__line { position: absolute; top: var(--axis-height); bottom: 0; border-left: 1px solid #cfceca; }
+.timeline__line--hour { border-color: #f1f1ef; }
+.timeline__line--serve { border-color: var(--ink); }
+.timeline__line--now, .timeline__line--drag { border-color: var(--accent); }
+.timeline__line--guide { border-left: 1px dashed var(--accent); }
+.timeline__line--now, .timeline__flag--now { @media print { display: none; } }
+
+.timeline__row {
+  position: relative;
+  display: flex;
+  border-bottom: 1px solid var(--line);
+
+  .timeline--sheet & { break-inside: avoid; }
+}
+.timeline__name {
+  z-index: 3;
+  margin-bottom: -1px;
+  border-bottom: 1px solid var(--line);
+  padding: 17px 12px 10px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+
+  &[aria-pressed] { cursor: pointer; }
+  &[aria-pressed]:hover { background: var(--side); }
+  &[aria-pressed="true"] { background: var(--picked); }
+  &:focus-visible { outline-offset: -2px; }
+
+  .timeline--sheet & {
+    padding: 12px 10px 3px 20px;
+
+    /* Nothing scrolls on paper, and a background here would hide row lines. */
+    @media print { background: none; }
+  }
+}
+.timeline__track {
+  position: relative;
+  flex: 1;
+  margin: 10px 0 6px;
+
+  .timeline--sheet & { margin: 6px 0 2px; }
+}
+.timeline__empty { color: var(--muted); line-height: 34px; padding-left: 8px; }
+.timeline__leader { position: absolute; border-left: 1px solid #c9c8c4; pointer-events: none; }
+
+.bar {
+  position: absolute;
+  z-index: 1;
+  border-radius: 4px;
+  background: var(--fill);
+  color: var(--text);
+
+  &[aria-pressed] { cursor: grab; touch-action: none; user-select: none; }
+  &[aria-pressed]:hover { filter: brightness(.96); }
+}
+.bar--faint { box-shadow: inset 0 0 0 1px var(--edge); }
+/* Locked to a picked step, so it will move too. */
+.bar--linked { box-shadow: 0 0 0 1px var(--accent); z-index: 2; }
+.bar[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); z-index: 2; }
+.bar__label {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 9px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  pointer-events: none;
+
+  .timeline--sheet & { padding: 0 6px; pointer-events: auto; }
+}
+.bar__notch { position: absolute; top: 26px; bottom: 0; border-left: 1.5px solid currentColor; opacity: .6; pointer-events: none; }
+.bar__grip { position: absolute; top: 0; bottom: 0; right: 0; width: min(8px, 35%); cursor: ew-resize; z-index: 1; }
+
+.note {
+  position: absolute;
+  z-index: 1;
+  height: 17px;
+  padding: 0 4px;
+  display: flex;
+  align-items: center;
+  background: var(--paper);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+
+  .timeline--sheet & { pointer-events: auto; }
+}
+.note--reminder { color: var(--muted); .timeline--sheet & { color: inherit; } }
+
+/* What a step's label is made of, whether on its bar or hanging below. */
+.detail { font-weight: 400; }
+.lock-icon {
+  flex: none;
+  width: 10px;
+  height: 12px;
+  margin-right: 4px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5' fill='none' stroke='%2337352f' stroke-width='1.4'/%3E%3Crect x='1' y='5' width='8' height='6' rx='1.2' fill='%2337352f'/%3E%3C/svg%3E") center / contain no-repeat;
+}
