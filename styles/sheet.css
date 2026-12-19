@@ -1,4 +1,4 @@
-@page { size: A4 landscape; margin: 10mm; }
+@page { margin: 10mm; size: A4 landscape; }
 
 /* Hidden while editing, but always what gets printed. */
 .sheet {
@@ -6,34 +6,34 @@
   padding: 24px 0;
 
   .app--measuring & { display: block; position: absolute; visibility: hidden; }
-  .app--previewing & { display: block; position: static; visibility: visible; overflow-x: auto; background: var(--side); }
-  @media print { &, .app--previewing & { display: block; padding: 0; overflow: visible; background: none; } }
+  .app--previewing & { background: var(--side); display: block; overflow-x: auto; position: static; visibility: visible; }
+  @media print { &, .app--previewing & { background: none; display: block; overflow: visible; padding: 0; } }
 }
 .sheet__page {
-  width: 1123px;
-  min-height: 794px;
-  margin: 0 auto 24px;
-  padding: 38px;
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: 4px;
+  margin: 0 auto 24px;
+  min-height: 794px;
+  padding: 38px;
+  width: 1123px;
 
   @media print {
-    width: auto;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
     border: 0;
+    margin: 0;
+    min-height: 0;
+    padding: 0;
+    width: auto;
 
     & + & { break-before: page; }
   }
 }
-.sheet__heading { margin: 0 0 8px; font-size: 22px; font-weight: 700; line-height: 1.2; }
+.sheet__heading { font-size: 22px; font-weight: 700; line-height: 1.2; margin: 0 0 8px; }
 
-.order { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 40px; font-variant-numeric: tabular-nums; }
-.order__item { break-inside: avoid; border-bottom: 1px solid var(--line); }
-.order__item--moment, .order__item--serve { font-weight: 600; background: var(--side); }
-.order__label { display: flex; align-items: center; padding: 4px 0; font-size: 15px; cursor: pointer; }
+.order { column-gap: 40px; columns: 2; font-variant-numeric: tabular-nums; list-style: none; margin: 0; padding: 0; }
+.order__item { border-bottom: 1px solid var(--line); break-inside: avoid; }
+.order__item--moment, .order__item--serve { background: var(--side); font-weight: 600; }
+.order__label { align-items: center; cursor: pointer; display: flex; font-size: 15px; padding: 4px 0; }
 .order__time { flex: 0 0 52px; font-weight: 600; }
-.order__text { .order__item:has(:checked) & { text-decoration: line-through; color: var(--muted); } }
-.order__until { margin-left: auto; padding-left: 12px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.order__text { .order__item:has(:checked) & { color: var(--muted); text-decoration: line-through; } }
+.order__until { color: var(--muted); font-size: 13px; margin-left: auto; padding-left: 12px; white-space: nowrap; }

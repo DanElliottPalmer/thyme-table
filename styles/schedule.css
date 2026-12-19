@@ -1,30 +1,30 @@
 /* The plan in time order, which phones show instead of the timeline. */
-.schedule { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; font-size: 16px; font-variant-numeric: tabular-nums; }
-.schedule__errors { display: block; width: 100%; min-height: 44px; padding: 8px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--error); font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
-.schedule__list { margin: 0; padding: 0; list-style: none; }
+.schedule { flex: 1; font-size: 16px; font-variant-numeric: tabular-nums; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.schedule__errors { background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--error); cursor: pointer; display: block; font: inherit; font-size: 14px; min-height: 44px; padding: 8px 16px; text-align: start; width: 100%; }
+.schedule__list { list-style: none; margin: 0; padding: 0; }
 /* Focused by script after a step is deleted, so it needs no outline. */
 .schedule:focus { outline: none; }
 /* Stays in view until the next day takes over. */
-.schedule__day { position: sticky; top: 0; z-index: 1; margin: 0; padding: 14px 16px 6px; border-bottom: 1px solid var(--line); background: var(--paper); font-size: 17px; font-weight: 700; }
+.schedule__day { background: var(--paper); border-bottom: 1px solid var(--line); font-size: 17px; font-weight: 700; margin: 0; padding: 14px 16px 6px; position: sticky; top: 0; z-index: 1; }
 /* Leaves room for the day's name when a step is scrolled into view. */
 .schedule__item, .schedule__content { scroll-margin-top: 48px; }
-.schedule__item { display: flex; border-bottom: 1px solid var(--line); }
-.schedule__item--moment, .schedule__item--serve { font-weight: 600; background: var(--side); }
-.schedule__check { flex: none; display: flex; align-items: center; padding: 0 12px 0 16px; cursor: pointer; > .tick { width: 22px; height: 22px; margin: 0; } }
+.schedule__item { border-bottom: 1px solid var(--line); display: flex; }
+.schedule__item--moment, .schedule__item--serve { background: var(--side); font-weight: 600; }
+.schedule__check { align-items: center; cursor: pointer; display: flex; flex: none; padding: 0 12px 0 16px; > .tick { height: 22px; margin: 0; width: 22px; } }
 .schedule__content {
-  flex: 1;
-  min-width: 0;
-  display: flex;
   align-items: center;
+  display: flex;
+  flex: 1;
   min-height: 48px;
+  min-width: 0;
   padding: 6px 16px 6px 0;
 
-  &:is(button) { border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+  &:is(button) { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; text-align: start; }
   &[aria-pressed="true"] { background: var(--picked); }
   &:focus-visible { outline-offset: -2px; }
 }
-.schedule__stripe { flex: none; align-self: stretch; width: 4px; margin: 2px 10px 2px 0; border-radius: 2px; background: var(--fill, transparent); forced-color-adjust: none; }
+.schedule__stripe { align-self: stretch; background: var(--fill, transparent); border-radius: 2px; flex: none; forced-color-adjust: none; margin: 2px 10px 2px 0; width: 4px; }
 .schedule__time { flex: 0 0 54px; font-weight: 600; }
-.schedule__text { flex: 1; min-width: 0; overflow-wrap: anywhere; .schedule__item:has(:checked) & { text-decoration: line-through; color: var(--muted); } }
-.schedule__until { display: block; color: var(--muted); font-size: 14px; font-weight: 400; }
-.schedule__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 12px 8px 24px; }
+.schedule__text { flex: 1; min-width: 0; overflow-wrap: anywhere; .schedule__item:has(:checked) & { color: var(--muted); text-decoration: line-through; } }
+.schedule__until { color: var(--muted); display: block; font-size: 14px; font-weight: 400; }
+.schedule__tools { align-items: center; display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 8px 24px; }
