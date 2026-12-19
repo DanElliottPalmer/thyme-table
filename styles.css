@@ -68,6 +68,7 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 
 [role="button"].name { cursor: pointer; }
 [role="button"].name:hover { background: var(--side); }
+.name[aria-pressed="true"], .name[aria-pressed="true"]:hover { background: #e8f1fb; }
 [role="button"].name:focus-visible { outline-offset: -2px; }
 [role="button"].bar { cursor: grab; touch-action: none; user-select: none; }
 [role="button"].bar:hover { filter: brightness(.96); }

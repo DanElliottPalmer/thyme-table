@@ -17,6 +17,9 @@
   let plan;
   let shown = '';
   let selected = new Set();
+  // Dishes picked by name, by index. Kept apart from steps so that a dish with
+  // no steps can be picked, and deleted, too.
+  let picked = new Set();
   let drag = null;
   let undoStack = [];
   let redoStack = [];
@@ -66,6 +69,7 @@
     plan = Plan.parsePlan(editor.value);
     const ids = new Set(Plan.allActions(plan).map((a) => a.id));
     selected = new Set([...selected].filter((id) => ids.has(id)));
+    picked = new Set([...picked].filter((i) => plan.dishes[i]?.actions.every((a) => selected.has(a.id))));
 
     document.title = plan.title || 'Dinner plan';
     $('title').textContent = plan.title || 'Dinner plan';
@@ -75,7 +79,7 @@
     const span = drag ? drag.span : Plan.timeWindow(plan, 30);
     const width = Math.max(stage.clientWidth, NAME_WIDTH + ((span.to - span.from) / 60) * MIN_HOUR);
     Timeline.draw($('chart'), plan, {
-      width, nameWidth: NAME_WIDTH, span, selected, linked: Plan.movingSet(plan, selected), guide: drag ? drag.guide : null, dragTime: drag ? drag.time : null,
+      width, nameWidth: NAME_WIDTH, span, selected, picked, linked: Plan.movingSet(plan, selected), guide: drag ? drag.guide : null, dragTime: drag ? drag.time : null,
     });
     if (focusedId) focusBar(focusedId);
     if (focusedDish) $('chart').querySelector(`[data-dish="${focusedDish}"]`)?.focus({ preventScroll: true });
@@ -84,6 +88,11 @@
     $('redo').disabled = !redoStack.length;
     $('lock').disabled = selected.size < 2;
     $('unlock').disabled = !Plan.allActions(plan).some((a) => selected.has(a.id) && a.tag);
+  }
+
+  function select(ids, dishes = []) {
+    selected = new Set(ids);
+    picked = new Set(dishes);
   }
 
   function focusBar(id) {
@@ -110,6 +119,8 @@
     if (!from.length) return;
     to.push(shown);
     lastTyped = 0;
+    // Steps are known by position, which undoing can change.
+    select([]);
     show(from.pop());
     save();
   }
@@ -129,7 +140,7 @@
     undoStack = [];
     redoStack = [];
     lastTyped = 0;
-    selected = new Set();
+    select([]);
     show(linked ?? own ?? window.SAMPLE_PLAN);
     if (document.body.classList.contains('previewing')) Sheet.render(plan);
     if (damaged) {
@@ -174,18 +185,35 @@
   // Dragging
 
   function pickDish(name, add) {
-    const ids = plan.dishes[name.dataset.dish].actions.map((a) => a.id);
-    selected = new Set(add ? [...selected, ...ids] : ids);
+    const index = Number(name.dataset.dish);
+    const ids = plan.dishes[index].actions.map((a) => a.id);
+    if (!add) select(ids, [index]);
+    else if (picked.has(index)) select([...selected].filter((id) => !ids.includes(id)), [...picked].filter((i) => i !== index));
+    else select([...selected, ...ids], [...picked, index]);
     render();
+  }
+
+  function removeSelected() {
+    const text = Plan.removeItems(shown, plan, picked, selected);
+    select([]);
+    // Otherwise focus would land on whatever now sits in the deleted place.
+    document.activeElement?.blur();
+    commit(text);
   }
 
   function startDrag(event) {
     if (event.button !== 0) return;
     const name = event.target.closest('.name');
-    if (name) { event.preventDefault(); pickDish(name, event.shiftKey); return; }
+    if (name) {
+      event.preventDefault();
+      // Take focus from the text box, or Delete would edit the text instead.
+      name.focus({ preventScroll: true });
+      pickDish(name, event.shiftKey);
+      return;
+    }
     const bar = event.target.closest('.bar');
     if (!bar) {
-      if (!event.shiftKey && selected.size) { selected = new Set(); render(); }
+      if (!event.shiftKey && (selected.size || picked.size)) { select([]); render(); }
       return;
     }
     event.preventDefault();
@@ -211,8 +239,7 @@
   function beginMove() {
     drag.moved = true;
     document.body.classList.add(drag.resize ? 'resizing' : 'moving');
-    if (drag.resize) selected = new Set([drag.id]);
-    else if (!selected.has(drag.id)) selected = new Set([drag.id]);
+    if (drag.resize || !selected.has(drag.id)) select([drag.id]);
     drag.ids = Plan.movingSet(plan, selected);
   }
 
@@ -248,7 +275,7 @@
     // double-click event never reaches it.
     const again = lastClick.id === finished.id && event.timeStamp - lastClick.time < DOUBLE_CLICK;
     lastClick = { id: finished.id, time: event.timeStamp };
-    if (!finished.shift) selected = new Set([finished.id]);
+    if (!finished.shift) select([finished.id]);
     else if (selected.has(finished.id)) selected.delete(finished.id);
     else selected.add(finished.id);
     render();
@@ -295,15 +322,18 @@
     if (drag || event.target === editor) return;
     if (command && key === 'a') {
       event.preventDefault();
-      selected = new Set(Plan.allActions(plan).map((a) => a.id));
+      select(Plan.allActions(plan).map((a) => a.id), plan.dishes.keys());
       render();
+    } else if ((key === 'delete' || key === 'backspace') && !command && (selected.size || picked.size)) {
+      event.preventDefault();
+      removeSelected();
     } else if (key === 'escape') {
-      selected = new Set();
+      select([]);
       render();
     } else if ((key === 'enter' || key === ' ') && event.target.dataset?.id) {
       event.preventDefault();
       const { id } = event.target.dataset;
-      if (!event.shiftKey) selected = new Set([id]);
+      if (!event.shiftKey) select([id]);
       else if (selected.has(id)) selected.delete(id);
       else selected.add(id);
       render();
@@ -321,6 +351,7 @@
     if (now - lastTyped > TYPING_PAUSE) undoStack.push(shown);
     lastTyped = now;
     redoStack = [];
+    select([]);
     show(editor.value);
     save();
   });

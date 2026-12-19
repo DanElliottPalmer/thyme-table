@@ -175,14 +175,16 @@
           fail(`Start the line with a dish name and a colon, like “Turkey: ${trimmed}”.`);
           return;
         }
-        dish = { name: line.slice(0, colon).trim(), line: i + 1, from: lineFrom, actions: [] };
+        dish = { name: line.slice(0, colon).trim(), line: i + 1, lines: [], parts: [], actions: [] };
         plan.dishes.push(dish);
         body = line.slice(colon + 1);
         bodyFrom = lineFrom + colon + 1;
       }
+      dish.lines.push({ from: lineFrom, to: lineFrom + line.length });
       for (const part of splitParts(body, bodyFrom)) {
         const action = parseAction(part, fail);
         if (action) dish.actions.push({ ...action, line: i + 1 });
+        dish.parts.push({ from: part.from, to: part.from + part.text.length, line: dish.lines.length - 1, index: action ? dish.actions.length - 1 : null });
       }
     });
 
@@ -219,23 +221,71 @@
     return new Set(allActions(plan).filter((a) => ids.has(a.id) || tags.has(a.tag)).map((a) => a.id));
   }
 
+  // Edits that make a dish's actions start at the wanted times, writing a time
+  // only where the text would otherwise resolve differently.
+  function timeEdits(actions, wanted, serveAt) {
+    const next = actions.map((a, i) => ({ duration: a.duration, time: a.time === null ? null : wanted[i] }));
+    // Pinning one action can shift the untimed ones before it, so re-check.
+    const firstWrong = () => resolveStarts(next, serveAt).findIndex((start, i) => start !== wanted[i]);
+    for (let i = firstWrong(); i >= 0; i = firstWrong()) next[i].time = wanted[i];
+    return actions.flatMap((a, i) => {
+      if (next[i].time === a.time) return [];
+      const time = formatClock(next[i].time);
+      return [a.timeRange ? { ...a.timeRange, text: time } : { from: a.from, to: a.from, text: `${time} ` }];
+    });
+  }
+
   function moveActions(text, plan, ids, delta) {
     if (!delta) return text;
+    const touched = plan.dishes.filter((d) => d.actions.some((a) => ids.has(a.id)));
+    return splice(text, touched.flatMap((d) => timeEdits(
+      d.actions, d.actions.map((a) => a.start + (ids.has(a.id) ? delta : 0)), plan.serveAt,
+    )));
+  }
+
+  function removeLines(text, lines) {
+    return lines.map(({ from, to }, i) => {
+      let end = Math.min(text.length, to + 1);
+      // Don't leave a double gap where a dish used to be.
+      const gapBefore = /(^|\n[ \t]*\n)$/.test(text.slice(0, lines[0].from));
+      const gapAfter = text.slice(end).match(/^[ \t]*\n/);
+      if (i === lines.length - 1 && gapBefore && gapAfter) end += gapAfter[0].length;
+      return { from, to: end, text: '' };
+    });
+  }
+
+  // Deletes whole dishes by index and single actions by id. What is left keeps
+  // its start times. A dish with nothing left on its line goes too.
+  function removeItems(text, plan, dishes, ids) {
     const edits = [];
-    for (const dish of plan.dishes) {
-      if (!dish.actions.some((a) => ids.has(a.id))) continue;
-      const wanted = dish.actions.map((a) => a.start + (ids.has(a.id) ? delta : 0));
-      // Write a time only where the text would otherwise resolve differently.
-      const next = dish.actions.map((a, i) => ({ duration: a.duration, time: a.time === null ? null : wanted[i] }));
-      // Pinning one action can shift the untimed ones before it, so re-check.
-      const firstWrong = () => resolveStarts(next, plan.serveAt).findIndex((start, i) => start !== wanted[i]);
-      for (let i = firstWrong(); i >= 0; i = firstWrong()) next[i].time = wanted[i];
-      dish.actions.forEach((a, i) => {
-        if (next[i].time === a.time) return;
-        const time = formatClock(next[i].time);
-        edits.push(a.timeRange ? { ...a.timeRange, text: time } : { from: a.from, to: a.from, text: `${time} ` });
+    plan.dishes.forEach((dish, di) => {
+      const gone = (part) => part.index !== null && ids.has(dish.actions[part.index].id);
+      if (dishes.has(di) || (dish.parts.length && dish.parts.every(gone))) {
+        edits.push(...removeLines(text, dish.lines));
+        return;
+      }
+      if (!dish.parts.some(gone)) return;
+      dish.lines.forEach((line, li) => {
+        const parts = dish.parts.filter((p) => p.line === li);
+        if (li > 0 && parts.length && parts.every(gone)) {
+          edits.push({ from: line.from, to: Math.min(text.length, line.to + 1), text: '' });
+          return;
+        }
+        // Take each run of deleted parts along with one neighbouring comma.
+        for (let i = 0; i < parts.length; i++) {
+          if (!gone(parts[i])) continue;
+          let last = i;
+          while (last + 1 < parts.length && gone(parts[last + 1])) last++;
+          const before = parts[i - 1];
+          const after = parts[last + 1];
+          if (after) edits.push({ from: parts[i].from, to: after.from, text: '' });
+          else edits.push({ from: before ? before.to : parts[i].from, to: parts[last].to, text: '' });
+          i = last;
+        }
       });
-    }
+      const kept = dish.actions.filter((a) => !ids.has(a.id));
+      edits.push(...timeEdits(kept, kept.map((a) => a.start), plan.serveAt));
+    });
     return splice(text, edits);
   }
 
@@ -317,6 +367,6 @@
 
   return {
     parseDuration, parseClock, formatClock, formatDuration, parsePlan, allActions, movingSet,
-    moveActions, setDuration, setTag, nextTag, snapTime, snapMove, runningOrder, timeWindow,
+    moveActions, removeItems, setDuration, setTag, nextTag, snapTime, snapMove, runningOrder, timeWindow,
   };
 });

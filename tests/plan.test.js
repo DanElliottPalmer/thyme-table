@@ -66,6 +66,38 @@ test('every single or grouped move lands exactly where asked', () => {
   }
 });
 
+const remove = (text, dishes, ids) => P.removeItems(text, P.parsePlan(text), new Set(dishes), new Set(ids));
+
+test('deleting a dish takes its lines and one gap', () => {
+  const text = 'serve 14:00\n\nA: boil 5m\n\nB:\n  10:00 peel 5m\n  fry 5m\n\nC: bake 1h\n';
+  assert.equal(remove(text, [1], []), 'serve 14:00\n\nA: boil 5m\n\nC: bake 1h\n');
+  assert.equal(remove(text, [0, 2], []), 'serve 14:00\n\nB:\n  10:00 peel 5m\n  fry 5m\n\n');
+  assert.equal(remove('A: boil 5m\nB:\nC: bake 1h', [1], []), 'A: boil 5m\nC: bake 1h');
+  assert.equal(remove('A: boil 5m\nC: bake 1h', [1], []), 'A: boil 5m\n');
+});
+
+test('deleting steps leaves tidy text, and no steps means no dish', () => {
+  const text = 'A: 09:00 prep 5m, 10:00 fry 5m (toss at 2m, turn at 3m), 11:00 rest 5m';
+  assert.equal(remove(text, [], ['0.0']), 'A: 10:00 fry 5m (toss at 2m, turn at 3m), 11:00 rest 5m');
+  assert.equal(remove(text, [], ['0.1']), 'A: 09:00 prep 5m, 11:00 rest 5m');
+  assert.equal(remove(text, [], ['0.1', '0.2']), 'A: 09:00 prep 5m');
+  assert.equal(remove(text, [], ['0.0', '0.1', '0.2']), '');
+  assert.equal(remove('A:\n  09:00 prep 5m\n  10:00 fry 5m', [], ['0.0']), 'A:\n  10:00 fry 5m');
+  assert.equal(remove('A: 09:00 prep 5m, oops', [], ['0.0']), 'A: oops');
+});
+
+test('steps left behind never move, whatever is deleted', () => {
+  const text = 'serve 14:00\nA: prep 30m, 12:00 roast 1h, rest 5m, carve 5m\nB: peel 10m, boil 20m\n  13:00 fry 5m, dry 5m';
+  const all = P.allActions(P.parsePlan(text));
+  for (let mask = 0; mask < 1 << all.length; mask++) {
+    const ids = all.filter((_, i) => mask & (1 << i)).map((a) => a.id);
+    const after = P.parsePlan(remove(text, [], ids));
+    assert.deepEqual(after.errors, []);
+    assert.deepEqual(P.allActions(after).map((a) => [a.dish, a.name, a.start]),
+      all.filter((a) => !ids.includes(a.id)).map((a) => [a.dish, a.name, a.start]));
+  }
+});
+
 test('resizing holds the start and pushes what follows', () => {
   const text = 'serve 14:00\nA: prep 30m, roast 1h';
   assert.deepEqual(times(P.setDuration(text, P.parsePlan(text), '0.0', 45)), ['A Prep 12:30-13:15', 'A Roast 13:15-14:15']);

@@ -55,7 +55,7 @@
   }
 
   function draw(container, plan, options) {
-    const { width, nameWidth, span, sheet = false, selected = new Set(), linked = new Set(), guide = null, dragTime = null, done = new Set(), now = null } = options;
+    const { width, nameWidth, span, sheet = false, selected = new Set(), picked = new Set(), linked = new Set(), guide = null, dragTime = null, done = new Set(), now = null } = options;
     const chart = width - nameWidth;
     const scale = chart / (span.to - span.from);
     const x = (mins) => (mins - span.from) * scale;
@@ -188,7 +188,8 @@
         name.dataset.dish = plan.dishes.indexOf(dish);
         name.tabIndex = 0;
         name.setAttribute('role', 'button');
-        name.title = `Select every step of ${dish.name}`;
+        name.setAttribute('aria-pressed', String(picked.has(plan.dishes.indexOf(dish))));
+        name.title = `Select all of ${dish.name}`;
       }
       row.append(name, track);
       root.append(row);
