@@ -7,7 +7,7 @@ const SAMPLE = (() => { global.window = {}; require('../src/sample.js'); return 
 test('plans survive the trip through a link', async () => {
   for (const text of [SAMPLE, '', 'Crème brûlée: chill 2h 🎄\n\tPeas: boil 5m']) {
     const hash = await Share.encode(text);
-    assert.match(hash, /^#plan=[\w-]*$/);
+    assert.match(hash, /^#p=[\w-]*$/);
     assert.equal(await Share.decode(hash), text);
   }
 });
@@ -22,5 +22,10 @@ test('other fragments are ignored and damaged links are refused', async () => {
   assert.equal(await Share.decode('#elsewhere'), null);
   const hash = await Share.encode(SAMPLE);
   await assert.rejects(Share.decode(hash.slice(0, -40)));
-  await assert.rejects(Share.decode('#plan=%%%'));
+  await assert.rejects(Share.decode('#p=%%%'));
+});
+
+test('links in the first syntax are converted', async () => {
+  const hash = await Share.encode('# Xmas\nserve 13:00\nPeas: boil 5m (stir at 2m) #a');
+  assert.equal(await Share.decode(hash.replace('#p=', '#plan=')), 'Xmas\n> serve 13:00\nPeas: boil 5m (stir @2m) !a');
 });

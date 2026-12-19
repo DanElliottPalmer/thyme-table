@@ -7,9 +7,6 @@
   --side: #f7f7f5;
   --paper: #fff;
   --accent: #1f6fc4;
-  --prep: #f6d36b;
-  --cook: #f09a8c;
-  --rest: #b5d5e6;
   font: 400 14px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   color: var(--ink);
   background: var(--paper);
@@ -38,6 +35,8 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 .writing details { font-size: 13px; }
 .writing summary { cursor: pointer; color: var(--muted); }
 .writing dt { margin-top: 8px; font: 12px ui-monospace, "SF Mono", Menlo, monospace; }
+.swatches { display: flex; gap: 3px; margin-top: 4px; }
+.swatches span { flex: 1; height: 20px; border-radius: 3px; font: 500 12px/20px ui-monospace, "SF Mono", Menlo, monospace; text-align: center; }
 .writing dd { margin: 0; color: var(--muted); }
 
 .board { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -73,18 +72,16 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 [role="button"].bar { cursor: grab; touch-action: none; user-select: none; }
 [role="button"].bar:hover { filter: brightness(.96); }
 .bar { position: absolute; z-index: 1; border-radius: 4px; color: var(--ink); }
+.bar.faint { box-shadow: inset 0 0 0 1px #d3d2ce; }
 .bar.selected { box-shadow: 0 0 0 2px var(--accent); z-index: 2; }
 .bar.linked { box-shadow: 0 0 0 1px var(--accent); z-index: 2; }
-.lock { flex: none; width: 10px; height: 12px; margin-right: 4px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5' fill='none' stroke='%2337352f' stroke-width='1.4'/%3E%3Crect x='1' y='5' width='8' height='6' rx='1.2' fill='%2337352f'/%3E%3C/svg%3E") center / contain no-repeat; }
+.lock { flex: none; width: 10px; height: 12px; margin-right: 4px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 12'%3E%3Cpath d='M2.5 5V3.5a2.5 2.5 0 0 1 5 0V5' fill='none' stroke='%2337352f' stroke-width='1.4'/%3E%3Crect x='1' y='5' width='8' height='6' rx='1.2' fill='%2337352f'/%3E%3C/svg%3E") center / contain no-repeat; }
 .quiet { font-weight: 400; }
 .grip { position: absolute; top: 0; bottom: 0; right: 0; width: min(8px, 35%); cursor: ew-resize; z-index: 1; }
 .moving, .moving .bar { cursor: grabbing !important; }
 .resizing, .resizing .bar { cursor: ew-resize !important; }
-.bar.prep { background: var(--prep); }
-.bar.cook { background: var(--cook); }
-.bar.rest { background: var(--rest); }
 .bar-label { display: flex; align-items: center; height: 100%; padding: 0 9px; font-weight: 500; white-space: nowrap; overflow: hidden; pointer-events: none; }
-.notch { position: absolute; top: 26px; bottom: 0; border-left: 1.5px solid rgb(55 53 47 / 60%); pointer-events: none; }
+.notch { position: absolute; top: 26px; bottom: 0; border-left: 1.5px solid currentColor; opacity: .6; pointer-events: none; }
 .leader { position: absolute; border-left: 1px solid #c9c8c4; pointer-events: none; }
 .note { position: absolute; z-index: 1; height: 17px; padding: 0 4px; display: flex; align-items: center; background: var(--paper); font-size: 12.5px; font-weight: 500; white-space: nowrap; pointer-events: none; }
 .timeline:not(.timeline-sheet) .note.reminder { color: var(--muted); }
@@ -105,9 +102,6 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 .timeline-sheet .name { padding: 12px 10px 3px 20px; }
 .timeline-sheet .bar-label { padding: 0 6px; pointer-events: auto; }
 .timeline-sheet .note { pointer-events: auto; }
-.timeline-sheet .bar.prep { background: #fbe9b0; }
-.timeline-sheet .bar.cook { background: #f8cdc5; }
-.timeline-sheet .bar.rest { background: #d6e8f2; }
 .tick { appearance: none; flex: none; width: 14px; height: 14px; margin: 0 6px 0 0; border: 1.5px solid var(--ink); border-radius: 3px; background: #fff; cursor: pointer; }
 .tick:checked { border-color: var(--accent); background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2 5 8.7l4.5-5' fill='none' stroke='white' stroke-width='1.8'/%3E%3C/svg%3E") center / contain; }
 #sheet-order { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 40px; font-variant-numeric: tabular-nums; }

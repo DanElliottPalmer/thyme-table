@@ -2,12 +2,13 @@
 // actions, and turns drags back into the smallest possible edits to the text,
 // so the user's own spacing and wording survive.
 (function (root, factory) {
-  const api = factory();
+  const api = factory(typeof module === 'object' && module.exports ? require('./colours.js') : root.Colours);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.Plan = api;
-})(typeof self !== 'undefined' ? self : this, function () {
+})(typeof self !== 'undefined' ? self : this, function (Colours) {
   const DAY = 24 * 60;
   const DEFAULT_SERVE = 14 * 60;
+  const DEFAULT_COLOUR = 1;
 
   const DURATION = String.raw`(?:\d+(?:\.\d+)?\s*(?:hours?|hrs?|h)(?:\s*\d+\s*(?:minutes?|mins?|m)?)?|\d+\s*(?:minutes?|mins?|m))(?![\w])`;
   const CLOCK = String.raw`\d{1,2}:\d{2}(?:\s*[ap]m)?(?!\w)`;
@@ -45,12 +46,6 @@
   const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const blank = (s) => ' '.repeat(s.length);
 
-  function kindOf(name) {
-    if (/\b(rest|cool|chill|stand|dry|defrost|soak|marinate|prove)/i.test(name)) return 'rest';
-    if (/\b(prep|peel|chop|mix|make|trim|wrap|season|cut|slice|shred|carve|stuff|grate|lay|set|score|whisk|plate|wash)/i.test(name)) return 'prep';
-    return 'cook';
-  }
-
   // Splits on commas that are not inside brackets, keeping each part's offset.
   function splitParts(text, offset) {
     const parts = [];
@@ -70,19 +65,26 @@
     return parts;
   }
 
-  function parseAction(part, fail) {
-    const action = { from: part.from, to: part.from + part.text.length, reminders: [], tag: null, time: null };
+  function parseAction(part, fail, names) {
+    const action = { from: part.from, to: part.from + part.text.length, reminders: [], tag: null, colour: null, time: null };
     const at = (m) => ({ from: part.from + m.index, to: part.from + m.index + m[0].length });
     let rest = part.text;
 
     const brackets = [];
     rest = rest.replace(/\(([^)]*)\)?/g, (all, inner) => { brackets.push(inner); return blank(all); });
 
-    const tag = rest.match(/(?<!\S)#([\w-]+)/);
+    const tag = rest.match(/!([\p{L}\p{N}_-]+)/u);
     if (tag) {
       action.tag = tag[1].toLowerCase();
       action.tagRange = at(tag);
       rest = rest.replace(tag[0], blank(tag[0]));
+    }
+
+    const colour = rest.match(/#([^\s#!]*)/);
+    if (colour) {
+      if (/^\d$/.test(colour[1])) action.colour = Number(colour[1]);
+      else fail('badColour', { text: colour[0] });
+      rest = rest.replace(colour[0], blank(colour[0]));
     }
 
     const clock = rest.match(new RegExp(`^${CLOCK}`, 'i'));
@@ -101,14 +103,14 @@
     rest = rest.slice(0, found.index) + blank(found[0]) + rest.slice(found.index + found[0].length);
 
     const name = rest.replace(/\s+/g, ' ').trim().replace(/\s+(duration|for)$/i, '');
-    action.name = capitalise(name || 'cook');
-    action.kind = kindOf(action.name);
+    action.name = capitalise(name || names.step);
 
     for (const note of brackets.join(',').split(',').map((s) => s.trim()).filter(Boolean)) {
-      const m = note.match(new RegExp(`^(.+?)\\s+(?:at|after)\\s+(${DURATION})$`, 'i'));
+      const m = note.match(new RegExp(`^(.*[^\\s@])\\s*@\\s*(-?)\\s*(${DURATION})$`, 'i'));
       if (!m) { fail('badReminder', { text: note }); continue; }
-      const offset = parseDuration(m[2]);
-      if (offset > action.duration) { fail('lateReminder', { text: note, step: action.name }); continue; }
+      // "@30m" counts from the start of the step, "@-30m" back from its end.
+      const offset = m[2] ? action.duration - parseDuration(m[3]) : parseDuration(m[3]);
+      if (offset < 0 || offset > action.duration) { fail('strayReminder', { text: note, step: action.name }); continue; }
       action.reminders.push({ name: capitalise(m[1]), offset });
     }
     action.reminders.sort((a, b) => a.offset - b.offset);
@@ -129,19 +131,40 @@
     });
   }
 
-  // A line across the whole plan, like "serve 14:00" or "13:00 guests arrive".
+  // A line across the whole plan, like "guests arrive 12:30" or "12:30 guests arrive".
   function parseMoment(text) {
-    const last = text.match(new RegExp(`^([^:]+?)(?:\\s+at|\\s*:)?\\s+(${CLOCK})$`, 'i'));
+    const last = text.match(new RegExp(`^([^:]+?)(?:\\s*:)?\\s+(${CLOCK})$`, 'i'));
     if (last) return { name: last[1], clock: last[2] };
     const first = text.match(new RegExp(`^(${CLOCK})\\s+(.+)$`, 'i'));
     if (first && !new RegExp(DURATION, 'i').test(first[2])) return { name: first[2], clock: first[1] };
     return null;
   }
 
-  function parsePlan(text) {
-    const plan = { title: '', serveAt: DEFAULT_SERVE, moments: [], dishes: [], errors: [] };
+  // The time everything counts back to: "> serve 14:00". Any name will do.
+  function parseServe(text) {
+    const clock = text.match(new RegExp(`(?<![\\w:])${CLOCK}`, 'i'));
+    return clock && { name: text.replace(clock[0], '').replace(/\s+/g, ' ').trim().replace(/\s*:$/, ''), clock: clock[0] };
+  }
+
+  // Colours for the whole plan: "#default1", "#3 = tomato" or "#3 = #ff6347".
+  function readSetting(text, plan) {
+    const preset = text.match(/^#default(\d)$/i);
+    if (preset) plan.defaultColour = Number(preset[1]);
+    const swatch = text.match(/^#(\d)\s*=\s*(.+)$/);
+    const value = swatch && Colours.parse(swatch[2]);
+    if (value) plan.palette[swatch[1]] = value;
+    return Boolean(preset || value);
+  }
+
+  // `names` are the words for things the plan leaves unnamed.
+  function parsePlan(text, names = { step: 'Cook', serve: 'Serve' }) {
+    const plan = {
+      title: '', serveAt: DEFAULT_SERVE, serveName: names.serve, defaultColour: DEFAULT_COLOUR, palette: [...Colours.PALETTE],
+      moments: [], dishes: [], errors: [],
+    };
     let dish = null;
     let served = false;
+    let started = false;
     let offset = 0;
 
     text.split('\n').forEach((line, i) => {
@@ -151,27 +174,44 @@
       // Errors carry a code and details; the wording lives with the interface.
       const fail = (code, values = {}) => { plan.errors.push({ line: i + 1, code, values }); return null; };
       if (!trimmed) return;
-      if (trimmed.startsWith('#')) {
-        if (!plan.title) plan.title = trimmed.replace(/^#+\s*/, '');
+      if (trimmed.startsWith('//')) return;
+      const first = !started;
+      started = true;
+
+      const inDish = dish && /^\s/.test(line);
+      if (trimmed.startsWith('#') && (!inDish || /^#(default|\d\s*=)/i.test(trimmed))) {
+        if (!readSetting(trimmed, plan)) fail('badSetting', { text: trimmed });
+        return;
+      }
+      if (trimmed.startsWith('>')) {
+        const serve = parseServe(trimmed.slice(1));
+        const time = serve && parseClock(serve.clock);
+        if (served) fail('twoServes');
+        else if (!serve) fail('serveTime');
+        else if (time === null) fail('badTime', { text: serve.clock });
+        else {
+          plan.serveAt = time;
+          if (serve.name) plan.serveName = capitalise(serve.name);
+          served = true;
+        }
         return;
       }
 
       let body = line;
       let bodyFrom = lineFrom;
-      if (!/^\s/.test(line) || !dish) {
+      if (!inDish) {
         const moment = parseMoment(trimmed);
         if (moment) {
           const time = parseClock(moment.clock);
           if (time === null) fail('badTime', { text: moment.clock });
-          else if (/^serve$/i.test(moment.name) && !served) { plan.serveAt = time; served = true; }
           else plan.moments.push({ name: capitalise(moment.name), time, key: `line/${moment.name}/${plan.moments.length}` });
           return;
         }
-        if (/^serve\b[^:]*$/i.test(trimmed)) {
-          fail('serveTime');
+        const colon = line.indexOf(':');
+        if (first && colon < 0) {
+          plan.title = trimmed;
           return;
         }
-        const colon = line.indexOf(':');
         if (colon < 1 || /^\s*\d{1,2}:\d{2}/.test(line)) {
           fail('noDish', { text: trimmed });
           return;
@@ -183,7 +223,7 @@
       }
       dish.lines.push({ from: lineFrom, to: lineFrom + line.length });
       for (const part of splitParts(body, bodyFrom)) {
-        const action = parseAction(part, fail);
+        const action = parseAction(part, fail, names);
         if (action) dish.actions.push({ ...action, line: i + 1 });
         dish.parts.push({ from: part.from, to: part.from + part.text.length, line: dish.lines.length - 1, index: action ? dish.actions.length - 1 : null });
       }
@@ -198,6 +238,7 @@
         // Names the step for ticking off, so ticks survive other dishes changing.
         seen[a.name] = (seen[a.name] || 0) + 1;
         a.key = `${d.name}/${a.name}/${seen[a.name]}`;
+        a.colour ??= plan.defaultColour;
         a.start = starts[ai];
         a.end = a.start + a.duration;
         if (a.start < 0 || a.end > DAY) {
@@ -306,19 +347,23 @@
     for (const a of allActions(plan)) {
       if (!ids.has(a.id)) continue;
       if (a.tagRange) {
-        edits.push(tag ? { ...a.tagRange, text: `#${tag}` } : { from: a.tagRange.from - (a.tagRange.from > a.from ? 1 : 0), to: a.tagRange.to, text: '' });
+        edits.push(tag ? { ...a.tagRange, text: `!${tag}` } : { from: a.tagRange.from - (a.tagRange.from > a.from ? 1 : 0), to: a.tagRange.to, text: '' });
       } else if (tag) {
-        edits.push({ from: a.to, to: a.to, text: ` #${tag}` });
+        edits.push({ from: a.to, to: a.to, text: ` !${tag}` });
       }
     }
     return splice(text, edits);
   }
 
-  function nextTag(plan) {
+  // A short random name for a new lock. No vowels, so it never spells a word.
+  function nextTag(plan, random = Math.random) {
+    const letters = 'bcdfghjkmnpqrstvwxz';
     const used = new Set(allActions(plan).map((a) => a.tag));
-    let n = 1;
-    while (used.has(`lock${n}`)) n++;
-    return `lock${n}`;
+    for (let tries = 0; ; tries++) {
+      const length = 3 + Math.floor(tries / 50);
+      const tag = Array.from({ length }, () => letters[Math.floor(random() * letters.length)]).join('');
+      if (!used.has(tag)) return tag;
+    }
   }
 
   // Nearest whole step of the clock, so 5-minute steps land on :00, :05, :10.
@@ -342,16 +387,16 @@
     for (const dish of plan.dishes) {
       for (const a of dish.actions) {
         const { key } = a;
-        events.push({ key, time: a.start, type: 'start', kind: a.kind, dish: dish.name, step: a.name, duration: a.duration, end: a.end });
-        a.reminders.forEach((r, i) => events.push({ key: `${key}/${i}`, time: a.start + r.offset, type: 'reminder', kind: a.kind, dish: dish.name, step: r.name }));
+        events.push({ key, time: a.start, type: 'start', dish: dish.name, step: a.name, duration: a.duration, end: a.end });
+        a.reminders.forEach((r, i) => events.push({ key: `${key}/${i}`, time: a.start + r.offset, type: 'reminder', dish: dish.name, step: r.name }));
         // The next step already says "stop this one" when it follows directly.
-        if (a.kind === 'cook' && !dish.actions.some((b) => b.start === a.end)) {
-          events.push({ key: `${key}/end`, time: a.end, type: 'end', kind: a.kind, dish: dish.name, step: a.name });
+        if (!dish.actions.some((b) => b.start === a.end)) {
+          events.push({ key: `${key}/end`, time: a.end, type: 'end', dish: dish.name, step: a.name });
         }
       }
     }
     for (const m of plan.moments) events.push({ key: m.key, time: m.time, type: 'moment', name: m.name });
-    events.push({ key: 'serve', time: plan.serveAt, type: 'serve' });
+    events.push({ key: 'serve', time: plan.serveAt, type: 'serve', name: plan.serveName });
     return events.sort((x, y) => x.time - y.time);
   }
 
@@ -367,7 +412,7 @@
   }
 
   return {
-    parseDuration, parseClock, formatClock, formatDuration, parsePlan, allActions, movingSet,
+    DURATION, parseDuration, parseClock, formatClock, formatDuration, parsePlan, splitParts, allActions, movingSet,
     moveActions, removeItems, setDuration, setTag, nextTag, snapTime, snapMove, runningOrder, timeWindow,
   };
 });

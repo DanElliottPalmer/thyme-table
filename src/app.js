@@ -1,5 +1,7 @@
 (function () {
-  const STORE = 'food-prep-schedule.plan';
+  const STORE = 'food-prep-schedule.plan-2';
+  // Plans saved in the first syntax. Read once, then kept as a backup.
+  const OLD_STORE = 'food-prep-schedule.plan';
   const OWN_LINK = 'food-prep-schedule.own-link';
   const TEXT_STORE = 'food-prep-schedule.text-open';
   const NAME_WIDTH = 148;
@@ -31,7 +33,10 @@
   let lastClick = { id: null, time: 0 };
 
   function load() {
-    try { return localStorage.getItem(STORE); } catch { return null; }
+    try {
+      const old = localStorage.getItem(OLD_STORE);
+      return localStorage.getItem(STORE) ?? (old === null ? null : Legacy.upgrade(old));
+    } catch { return null; }
   }
 
   function updateLink() {
@@ -71,7 +76,7 @@
 
   function render() {
     const { id: focusedId, dish: focusedDish } = document.activeElement?.dataset ?? {};
-    plan = Plan.parsePlan(editor.value);
+    plan = Plan.parsePlan(editor.value, { step: I18n.t('plan.step'), serve: I18n.t('plan.serve') });
     const ids = new Set(Plan.allActions(plan).map((a) => a.id));
     selected = new Set([...selected].filter((id) => ids.has(id)));
     picked = new Set([...picked].filter((i) => plan.dishes[i]?.actions.every((a) => selected.has(a.id))));
@@ -80,6 +85,12 @@
     document.title = title;
     $('title').textContent = title;
     $('errors').replaceChildren(...plan.errors.map((e) => Timeline.el('li', '', explain(e))));
+
+    $('swatches').replaceChildren(...plan.palette.map((fill, i) => {
+      const swatch = Timeline.el('span', '', String(i));
+      swatch.style.cssText = `background:${fill};color:${Colours.textOn(fill)}`;
+      return swatch;
+    }));
 
     // Hold the scale still mid-drag so blocks stay under the pointer.
     const span = drag ? drag.span : Plan.timeWindow(plan, 30);

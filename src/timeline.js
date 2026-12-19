@@ -89,7 +89,7 @@
       hours.append(label);
     };
     // Labels for nearby times go on separate levels above the hours.
-    const flags = [...plan.moments.map((m) => ({ ...m, className: 'moment-line' })), { name: I18n.t('timeline.serve'), time: plan.serveAt, className: 'serve-line' }]
+    const flags = [...plan.moments.map((m) => ({ ...m, className: 'moment-line' })), { name: plan.serveName, time: plan.serveAt, className: 'serve-line' }]
       .map((m) => ({ ...m, text: I18n.t('timeline.mark', { name: m.name, time: I18n.clock(m.time) }) }))
       .sort((a, b) => a.time - b.time);
     const levels = [];
@@ -135,9 +135,13 @@
           : { name: a.name, detail: I18n.duration(a.duration), locked: Boolean(a.tag) };
         const tickWidth = sheet ? 20 : 0;
         const iconWidth = parts.locked ? 14 : 0;
-        const bar = el('div', `bar ${a.kind}`);
+        const bar = el('div', 'bar');
         bar.dataset.id = a.id;
         bar.style.cssText = `left:${x(a.start)}px;top:${top}px;width:${barWidth}px;height:${BAR}px`;
+        const fill = sheet ? Colours.tint(plan.palette[a.colour]) : plan.palette[a.colour];
+        bar.style.background = fill;
+        bar.style.color = Colours.textOn(fill);
+        bar.classList.toggle('faint', Colours.isFaint(fill));
         const summary = I18n.t(a.tag ? 'timeline.step.locked' : 'timeline.step', {
           dish: dish.name, step: a.name, start: I18n.clock(a.start), end: I18n.clock(a.end), duration: I18n.duration(a.duration), lock: a.tag,
         });
@@ -157,7 +161,7 @@
           fillLabel(text, parts);
           bar.append(text);
         } else {
-          notes.push({ x: x(a.start), top: top + BAR, text: label, parts, key, width: measure(label) + 8 + tickWidth + iconWidth, kind: a.kind });
+          notes.push({ x: x(a.start), top: top + BAR, text: label, parts, key, width: measure(label) + 8 + tickWidth + iconWidth });
         }
         a.reminders.forEach((r, i) => {
           const at = a.start + r.offset;
@@ -166,7 +170,7 @@
           bar.append(notch);
           const text = sheet ? `${I18n.clock(at)} ${r.name}` : `${r.name} ${I18n.clock(at)}`;
           const noteParts = sheet ? { lead: I18n.clock(at), name: r.name } : { name: r.name, detail: I18n.clock(at) };
-          notes.push({ x: x(at), top: top + BAR, text, parts: noteParts, key: `${key}/${i}`, width: measure(text) + 8 + tickWidth, kind: 'reminder' });
+          notes.push({ x: x(at), top: top + BAR, text, parts: noteParts, key: `${key}/${i}`, width: measure(text) + 8 + tickWidth, reminder: true });
         });
         track.append(bar);
       }
@@ -177,7 +181,7 @@
         const y = barsHeight + n.lane * NOTE;
         const leader = el('i', 'leader');
         leader.style.cssText = `left:${n.x}px;top:${n.top}px;height:${y + NOTE - 4 - n.top}px`;
-        const note = el('span', `note ${n.kind}`);
+        const note = el('span', n.reminder ? 'note reminder' : 'note');
         note.style.cssText = `left:${n.left}px;top:${y}px`;
         if (sheet) note.append(tickBox(n.key, I18n.t('timeline.reminder', { dish: dish.name, time: n.parts.lead, reminder: n.parts.name })));
         fillLabel(note, n.parts);

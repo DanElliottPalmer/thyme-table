@@ -2,10 +2,14 @@
 // translate the values, and load it in index.html next to this one.
 // {name} is filled in by the app, and **stars** make text bold.
 //
-// This covers the interface only. The words used to write a plan ("serve",
-// "at", "30m") belong to the plan format in src/plan.js.
+// This covers the interface only. Plans are written with symbols, which are
+// the same in every language and belong to src/plan.js.
 (globalThis.Locales ??= {})['en-GB'] = {
   'app.untitled': 'Dinner plan',
+
+  // For steps and serving times the plan leaves unnamed.
+  'plan.step': 'Cook',
+  'plan.serve': 'Serve',
 
   'toolbar.text.hide': 'Hide the plan text',
   'toolbar.text.show': 'Show the plan text',
@@ -34,14 +38,25 @@
   'help.sequence': 'Steps run one after another and finish at serving time.',
   'help.start.example': 'Turkey: 09:00 prep 30m, cook 2h',
   'help.start': 'Add a time to fix when a step starts.',
-  'help.reminder.example': 'roast 1h (toss at 30m)',
+  'help.reminder.example': 'roast 1h (toss @30m)',
   'help.reminder': 'A reminder part-way through a step.',
-  'help.lock.example': 'roast 1h #spuds',
-  'help.lock': 'Steps with the same #name are locked and move together.',
-  'help.serve.example': 'serve 14:00',
-  'help.serve': 'When you want to eat.',
+  'help.end.example': 'roast 3h (foil off @-30m)',
+  'help.end': 'A minus sign counts back from the end of the step.',
+  'help.lock.example': 'roast 1h !kfm',
+  'help.lock': 'Steps with the same !name are locked and move together.',
+  'help.colour.example': 'prep 30m #3',
+  'help.colour': 'Colour a step with a number.',
+  'help.default.example': '#default1',
+  'help.default': 'The colour for steps without a number.',
+  'help.palette.example': '#3 = tomato',
+  'help.palette': 'Change a colour, using a CSS colour name or a hex code like #ff6347.',
+  'help.serve.example': '> serve 14:00',
+  'help.serve': 'When you want to eat. Any word works after the >.',
   'help.moment.example': 'guests arrive 12:30',
   'help.moment': 'Any words and a time draw a line across the whole plan.',
+  'help.note.example': '// defrost the turkey',
+  'help.note': 'A note to yourself, which the plan ignores.',
+  'help.title.line': 'The first line is the title.',
   'help.indent': 'For long lines, you can put each step on its own indented line under the dish.',
 
   'hint.move': '**Drag** to move',
@@ -52,7 +67,6 @@
   'hint.delete': "**Delete** to remove what's picked",
 
   'timeline.region': 'Timeline',
-  'timeline.serve': 'Serve',
   'timeline.now': 'Now',
   'timeline.empty': 'No steps yet',
   'timeline.mark': '{name} {time}',
@@ -76,9 +90,12 @@
   'error.badTime': "“{text}” isn't a time I understand. Try 09:30 or 2:15pm.",
   'error.noDuration': '“{text}” needs a duration, like 30m or 1h 15m.',
   'error.zeroDuration': '“{text}” needs a duration longer than 0.',
-  'error.badReminder': '“{text}” needs a moment, like “toss at 30m”.',
-  'error.lateReminder': '“{text}” falls after {step} has finished.',
-  'error.serveTime': 'Serve needs a time, like “serve 14:00”.',
+  'error.badReminder': '“{text}” needs a moment, like “toss @30m”.',
+  'error.strayReminder': '“{text}” falls outside {step}.',
+  'error.serveTime': 'Serve needs a time, like “> serve 14:00”.',
+  'error.twoServes': 'A plan can only have one line starting with >.',
+  'error.badColour': '“{text}” needs to be a single digit, like #3.',
+  'error.badSetting': '“{text}” isn\'t a colour setting I understand. Try #default1, #3 = tomato or #3 = #ff6347.',
   'error.noDish': 'Start the line with a dish name and a colon, like “Turkey: {text}”.',
   'error.pastMidnight': '{dish}: {step} runs past midnight. Plans cover a single day.',
 };

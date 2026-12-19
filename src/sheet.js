@@ -3,7 +3,9 @@
   const STORE = 'food-prep-schedule.done';
   // A4 landscape at 96dpi, less 10mm margins, with room for the heading.
   const PAGE_WIDTH = 1045;
-  const CHART_HEIGHT = 670;
+  const CONTENT_HEIGHT = 670;
+  // Smaller than this is hard to read at arm's length, so run onto another page.
+  const SMALLEST = 0.7;
   const $ = (id) => document.getElementById(id);
   const { el } = Timeline;
 
@@ -20,6 +22,15 @@
     return now.getHours() * 60 + now.getMinutes();
   }
 
+  // Hidden elements have no height, so lay the sheet out invisibly if it isn't
+  // on screen.
+  function measured(layOut) {
+    document.body.classList.add('measuring');
+    const height = layOut();
+    document.body.classList.remove('measuring');
+    return height;
+  }
+
   function drawChart() {
     const holder = $('sheet-chart');
     const draw = (zoom) => {
@@ -29,22 +40,20 @@
       });
       return holder.firstElementChild.offsetHeight;
     };
-    // Shrink a long menu so the chart stays on one page. Hidden elements have
-    // no height, so lay the sheet out invisibly if it isn't on screen.
-    document.body.classList.add('measuring');
-    const height = draw(1);
-    if (height > CHART_HEIGHT) draw(CHART_HEIGHT / height);
-    document.body.classList.remove('measuring');
+    // Shrink a long menu so the chart stays on one page.
+    const height = measured(() => draw(1));
+    if (height > CONTENT_HEIGHT) draw(CONTENT_HEIGHT / height);
   }
 
   function describe(event) {
-    if (event.type === 'serve') return I18n.t('timeline.serve');
-    if (event.type === 'moment') return event.name;
+    if (event.type === 'serve' || event.type === 'moment') return event.name;
     return I18n.t(event.type === 'end' ? 'sheet.item.end' : 'sheet.item', { dish: event.dish, step: I18n.lower(event.step) });
   }
 
   function drawOrder() {
-    $('sheet-order').replaceChildren(...Plan.runningOrder(current).map((e) => {
+    const list = $('sheet-order');
+    list.style.zoom = 1;
+    list.replaceChildren(...Plan.runningOrder(current).map((e) => {
       const item = el('li', e.type);
       const label = el('label');
       const box = el('input', 'tick');
@@ -56,6 +65,8 @@
       item.append(label);
       return item;
     }));
+    const height = measured(() => list.offsetHeight);
+    if (height > CONTENT_HEIGHT) list.style.zoom = Math.max(SMALLEST, CONTENT_HEIGHT / height);
   }
 
   function render(plan) {
