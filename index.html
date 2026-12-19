@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dinner plan</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="toolbar">
+    <h1 id="title">Dinner plan</h1>
+    <span id="save-state" role="status"></span>
+  </header>
+
+  <main id="edit-view">
+    <section class="writing" aria-label="Plan text">
+      <label for="plan-text">Plan</label>
+      <textarea id="plan-text" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <ul id="errors" aria-live="polite"></ul>
+      <details>
+        <summary>How to write it</summary>
+        <dl>
+          <dt>Turkey: prep 30m, cook 2h</dt><dd>Steps run one after another and finish at serving time.</dd>
+          <dt>Turkey: 09:00 prep 30m, cook 2h</dt><dd>Add a time to fix when a step starts.</dd>
+          <dt>roast 1h (toss at 30m)</dt><dd>A reminder part-way through a step.</dd>
+          <dt>roast 1h #spuds</dt><dd>Steps with the same #name are locked and move together.</dd>
+          <dt>serve 14:00</dt><dd>When you want to eat.</dd>
+        </dl>
+        <p>For long lines, you can put each step on its own indented line under the dish.</p>
+      </details>
+    </section>
+    <section id="stage" aria-label="Timeline"></section>
+  </main>
+
+  <script src="src/plan.js"></script>
+  <script src="src/sample.js"></script>
+  <script src="src/timeline.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

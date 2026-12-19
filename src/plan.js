@@ -297,8 +297,8 @@
     const from = Math.min(plan.serveAt - 60, ...actions.map((a) => a.start));
     const to = Math.max(plan.serveAt, ...actions.map((a) => a.end));
     return {
-      from: Math.max(0, Math.floor((from - padding) / 60) * 60),
-      to: Math.min(DAY, Math.ceil((to + padding) / 60) * 60),
+      from: Math.max(0, Math.floor((from - padding) / 30) * 30),
+      to: Math.min(DAY, Math.ceil((to + padding) / 30) * 30),
     };
   }
 

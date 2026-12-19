@@ -1,0 +1,163 @@
+// Draws a plan as one row per dish. Used by both the editor and the printout.
+(function () {
+  const BAR = 34;
+  const LANE = BAR + 4;
+  const NOTE = 18;
+  const FONT = '600 13px "Avenir Next", "Segoe UI", system-ui, sans-serif';
+  const pen = document.createElement('canvas').getContext('2d');
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function measure(text) {
+    pen.font = FONT;
+    return pen.measureText(text).width;
+  }
+
+  // Overlapping actions in one dish stack instead of hiding each other.
+  function stackBars(actions) {
+    const ends = [];
+    const lanes = new Map();
+    for (const a of [...actions].sort((x, y) => x.start - y.start)) {
+      let lane = ends.findIndex((end) => end <= a.start);
+      if (lane < 0) lane = ends.length;
+      ends[lane] = a.end;
+      lanes.set(a.id, lane);
+    }
+    return { lanes, count: Math.max(1, ends.length) };
+  }
+
+  // Labels that don't fit hang below the bar. Working right to left means a
+  // label is only ever pushed below ones that start further right, so its
+  // leader line never crosses their text.
+  function stackNotes(notes, width) {
+    const lanes = [];
+    for (const note of notes.sort((a, b) => b.x - a.x)) {
+      note.left = Math.max(0, Math.min(note.x, width - note.width));
+      let lane = lanes.findIndex((edge) => note.left + note.width + 8 <= edge);
+      if (lane < 0) lane = lanes.length;
+      lanes[lane] = note.left;
+      note.lane = lane;
+    }
+    return lanes.length;
+  }
+
+  function draw(container, plan, options) {
+    const { width, nameWidth, span, sheet = false, selected = new Set(), linked = new Set(), guide = null, done = new Set(), now = null } = options;
+    const chart = width - nameWidth;
+    const scale = chart / (span.to - span.from);
+    const x = (mins) => (mins - span.from) * scale;
+
+    const root = el('div', `timeline${sheet ? ' timeline-sheet' : ''}`);
+    root.style.width = `${width}px`;
+    root.style.setProperty('--name-width', `${nameWidth}px`);
+    root.dataset.scale = scale;
+
+    const axis = el('div', 'axis');
+    const grid = el('div', 'grid');
+    for (let t = span.from; t <= span.to; t += 30) {
+      const line = el('i', t % 60 ? 'half' : 'hour');
+      line.style.left = `${x(t)}px`;
+      grid.append(line);
+      if (t % 60 === 0 && t < span.to) {
+        const label = el('span', '', Plan.formatClock(t));
+        label.style.left = `${x(t)}px`;
+        axis.append(label);
+      }
+    }
+    const marker = (className, mins, text) => {
+      const line = el('b', className);
+      line.style.left = `${x(mins)}px`;
+      grid.append(line);
+      if (!text) return;
+      const label = el('span', `flag ${className}`, text);
+      label.style.left = `${x(mins)}px`;
+      axis.append(label);
+    };
+    marker('serve-line', plan.serveAt, `Serve ${Plan.formatClock(plan.serveAt)}`);
+    if (guide !== null) marker('guide-line', guide);
+    if (now !== null && now >= span.from && now <= span.to) marker('now-line', now, 'Now');
+    root.append(axis, grid);
+
+    const tickBox = (key, name) => {
+      const box = el('input', 'tick');
+      box.type = 'checkbox';
+      box.checked = done.has(key);
+      box.dataset.tick = key;
+      box.setAttribute('aria-label', `Done: ${name}`);
+      return box;
+    };
+
+    for (const dish of plan.dishes) {
+      const row = el('div', 'row');
+      const track = el('div', 'track');
+      const { lanes, count } = stackBars(dish.actions);
+      const notes = [];
+
+      for (const a of dish.actions) {
+        const barWidth = Math.max(4, a.duration * scale - 2);
+        const top = lanes.get(a.id) * LANE;
+        const key = `${dish.name}/${a.name}/${a.id}`;
+        const label = sheet ? `${Plan.formatClock(a.start)} ${a.name}` : `${a.name} ${Plan.formatDuration(a.duration)}`;
+        const tickWidth = sheet ? 20 : 0;
+        const bar = el('div', `bar ${a.kind}`);
+        bar.dataset.id = a.id;
+        bar.style.cssText = `left:${x(a.start)}px;top:${top}px;width:${barWidth}px;height:${BAR}px`;
+        const summary = `${dish.name}: ${a.name}, ${Plan.formatClock(a.start)} to ${Plan.formatClock(a.end)}, ${Plan.formatDuration(a.duration)}${a.tag ? `, locked as ${a.tag}` : ''}`;
+        if (!sheet) {
+          bar.title = summary;
+          bar.tabIndex = 0;
+          bar.setAttribute('role', 'button');
+          bar.setAttribute('aria-label', summary);
+          bar.setAttribute('aria-pressed', String(selected.has(a.id)));
+          bar.classList.toggle('selected', selected.has(a.id));
+          bar.classList.toggle('linked', linked.has(a.id) && !selected.has(a.id));
+          bar.classList.toggle('locked', Boolean(a.tag));
+          bar.append(el('span', 'grip'));
+        }
+        if (measure(label) + 18 + tickWidth + (a.tag && !sheet ? 10 : 0) <= barWidth) {
+          const text = el('span', 'bar-label');
+          if (sheet) text.append(tickBox(key, summary));
+          text.append(label);
+          bar.append(text);
+        } else {
+          notes.push({ x: x(a.start), top: top + BAR, text: label, key, width: measure(label) + 8 + tickWidth, kind: a.kind });
+        }
+        a.reminders.forEach((r, i) => {
+          const at = a.start + r.offset;
+          const notch = el('span', 'notch');
+          notch.style.left = `${r.offset * scale}px`;
+          bar.append(notch);
+          const text = sheet ? `${Plan.formatClock(at)} ${r.name}` : `${r.name} ${Plan.formatClock(at)}`;
+          notes.push({ x: x(at), top: top + BAR, text, key: `${key}/${i}`, width: measure(text) + 8 + tickWidth, kind: 'reminder' });
+        });
+        track.append(bar);
+      }
+
+      const barsHeight = count * LANE;
+      const noteLanes = stackNotes(notes, chart);
+      for (const n of notes) {
+        const y = barsHeight + n.lane * NOTE;
+        const leader = el('i', 'leader');
+        leader.style.cssText = `left:${n.x}px;top:${n.top}px;height:${y + NOTE - 4 - n.top}px`;
+        const note = el('span', `note ${n.kind}`);
+        note.style.cssText = `left:${n.left}px;top:${y}px`;
+        if (sheet) note.append(tickBox(n.key, `${dish.name}: ${n.text}`));
+        note.append(n.text);
+        track.append(leader, note);
+      }
+      if (!dish.actions.length) track.append(el('span', 'empty', 'No steps yet'));
+      track.style.height = `${barsHeight + noteLanes * NOTE + 4}px`;
+      row.append(el('div', 'name', dish.name), track);
+      root.append(row);
+    }
+    container.replaceChildren(root);
+    return { scale };
+  }
+
+  window.Timeline = { draw, el };
+})();
