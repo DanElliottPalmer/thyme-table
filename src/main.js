@@ -8,8 +8,9 @@ import { enableKeyboard } from './ui/keyboard.js';
 import { enableLanguages } from './ui/language.js';
 import { enableMenu } from './ui/menu.js';
 import { findPlan, keep, reportDamagedLink, save } from './ui/saving.js';
-import { drawSheet, enableTicks } from './ui/sheet.js';
+import { drawSheet, enableSheetClock } from './ui/sheet.js';
 import { onRefresh, refresh, select, show, state } from './ui/state.js';
+import { clearTicks, enableTicks } from './ui/ticks.js';
 import { enableViews, isPreviewing } from './ui/views.js';
 
 async function openPlan() {
@@ -33,6 +34,7 @@ function redrawToFit() {
 function enableToolbar() {
   const commands = { undo, redo, lock, unlock, keep };
   for (const [id, command] of Object.entries(commands)) byId(id).addEventListener('click', command);
+  byId('clear-ticks').addEventListener('click', clearTicks);
   byId('print').addEventListener('click', () => window.print());
 }
 
@@ -45,6 +47,7 @@ enableDragging();
 enableKeyboard();
 enableMenu();
 enableTicks();
+enableSheetClock();
 
 byId('plan-text').addEventListener('input', (event) => commitTyping(event.target.value));
 window.addEventListener('beforeprint', () => drawSheet(state.plan));

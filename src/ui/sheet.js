@@ -1,7 +1,8 @@
 import { displayDuration, displayTime, lowerCase, translate } from '../i18n/index.js';
 import { runningOrder, timeWindow } from '../plan/queries.js';
-import { readTicks, writeTicks } from '../storage/saved.js';
+import { minutesNow, onClockChange } from './clock.js';
 import { byId, createElement } from './dom.js';
+import { createTick, ticks } from './ticks.js';
 import { drawTimeline } from './timeline/index.js';
 import { isPreviewing } from './views.js';
 
@@ -11,15 +12,8 @@ const CONTENT_HEIGHT = 670;
 const NAME_WIDTH = 130;
 // Smaller than this is hard to read at arm's length, so run onto another page.
 const SMALLEST_ZOOM = 0.7;
-const CLOCK_REFRESH = 30 * 1000;
 
-const ticks = readTicks();
 let currentPlan = null;
-
-function minutesNow() {
-  const now = new Date();
-  return now.getHours() * 60 + now.getMinutes();
-}
 
 function heightOf(element) {
   // Hidden elements have no height, so lay the sheet out invisibly if it isn't
@@ -57,14 +51,6 @@ function describe({ type, name, dish, step }) {
   return translate(type === 'end' ? 'sheet.item.end' : 'sheet.item', { dish, step: lowerCase(step) });
 }
 
-function createTick(key) {
-  const box = createElement('input', 'tick');
-  box.type = 'checkbox';
-  box.checked = ticks.has(key);
-  box.dataset.tick = key;
-  return box;
-}
-
 function createOrderItem(event) {
   const item = createElement('li', `order__item order__item--${event.type}`);
   const label = createElement('label', 'order__label');
@@ -93,31 +79,12 @@ export function drawSheet(plan) {
   drawOrder();
 }
 
-function onTick({ target }) {
-  const { tick } = target.dataset;
-  if (!tick) return;
-  if (target.checked) ticks.add(tick);
-  else ticks.delete(tick);
-  writeTicks(ticks);
-  // The same step has a box in the chart and in the running order.
-  const boxes = [...byId('sheet-view').querySelectorAll('[data-tick]')];
-  for (const box of boxes.filter((other) => other.dataset.tick === tick)) box.checked = target.checked;
-}
-
-function clearTicks() {
-  ticks.clear();
-  writeTicks(ticks);
-  drawSheet(currentPlan);
-}
-
 function refreshClock() {
   // Redrawing would take focus away from the box someone is ticking.
   const isInUse = byId('sheet-view').contains(document.activeElement);
   if (currentPlan && isPreviewing() && !isInUse) drawChart();
 }
 
-export function enableTicks() {
-  byId('sheet-view').addEventListener('change', onTick);
-  byId('clear-ticks').addEventListener('click', clearTicks);
-  setInterval(refreshClock, CLOCK_REFRESH);
+export function enableSheetClock() {
+  onClockChange(refreshClock);
 }
