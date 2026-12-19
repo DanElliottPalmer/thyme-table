@@ -1,5 +1,4 @@
 import SAMPLE_PLAN from '../sample.js';
-import { bringOverOldPlan } from '../storage/old-plan.js';
 import { deletePlan, readPlans } from '../storage/plans.js';
 import { readOpenPlanId } from '../storage/saved.js';
 import { byId } from './dom.js';
@@ -37,7 +36,6 @@ export function startNew() {
 
 export async function findPlans() {
   try {
-    await bringOverOldPlan();
     return await readPlans();
   } catch {
     return [];
