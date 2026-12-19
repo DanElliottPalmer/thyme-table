@@ -1,5 +1,5 @@
 import { moveSteps, setDuration } from '../plan/edits.js';
-import { allSteps, findMove, roundTo, timeWindow, withLockedSteps } from '../plan/queries.js';
+import { allSteps, findMove, roundTo, timeWindow, withMovingSteps } from '../plan/queries.js';
 import { byId, focusStep } from './dom.js';
 import { MARGIN_MINUTES } from './editor.js';
 import { commit } from './history.js';
@@ -30,7 +30,7 @@ function pressStep(bar, event) {
     withShift: event.shiftKey,
     isResize: 'grip' in event.target.dataset,
     pixelsPerMinute: Number(bar.closest('[data-scale]').dataset.scale),
-    span: timeWindow(state.plan, MARGIN_MINUTES),
+    span: timeWindow(state.plan, 0, MARGIN_MINUTES),
     plan: state.plan,
     text: state.text,
     hasMoved: false,
@@ -56,7 +56,7 @@ function beginMove(drag) {
   drag.hasMoved = true;
   document.body.classList.add(drag.isResize ? 'app--resizing' : 'app--moving');
   if (drag.isResize || !state.selectedSteps.has(drag.id)) select([drag.id]);
-  drag.ids = withLockedSteps(state.plan, state.selectedSteps);
+  drag.ids = withMovingSteps(state.plan, state.selectedSteps);
 }
 
 function dragEnd(drag, step, minutes, increment) {

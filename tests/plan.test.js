@@ -56,7 +56,7 @@ test('extra lines across the plan', () => {
   assert.deepEqual(plan.moments.map((moment) => `${moment.name} ${formatClock(moment.time)}`),
     ['Test 10:00', 'Guests arrive 12:30', 'Open the wine 13:00', 'Serve starters 13:30']);
   assert.equal(plan.dishes.length, 1);
-  assert.deepEqual(timeWindow(plan, 0), { from: 600, to: 840 });
+  assert.deepEqual(timeWindow(plan, 0, 0), { from: 600, to: 840 });
   assert.deepEqual(describeErrors(readPlan('lunch 25:00\n> serve later\n09:00 prep 30m\n> eat 13:00\n> eat 14:00\nhello')), ['1 badTime', '2 serveNeedsTime', '3 needsDishName', '5 twoServes', '6 unknownLine']);
 });
 

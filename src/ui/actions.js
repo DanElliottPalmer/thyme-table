@@ -1,6 +1,6 @@
 import { translate } from '../i18n/index.js';
 import { moveSteps, newLockName, removeItems, setColour, setDuration, setLock } from '../plan/edits.js';
-import { allSteps, findMove, roundTo, withLockedSteps } from '../plan/queries.js';
+import { allSteps, findMove, roundTo, withLockedSteps, withMovingSteps } from '../plan/queries.js';
 import { announce, focusDish } from './dom.js';
 import { commit } from './history.js';
 import { select, state } from './state.js';
@@ -44,7 +44,7 @@ export function useDefaultColour() {
 }
 
 export function moveSelected(direction, increment) {
-  const ids = selectedAndLockedIds();
+  const ids = withMovingSteps(state.plan, state.selectedSteps);
   const [firstId] = state.selectedSteps;
   const { delta } = findMove(state.plan, ids, firstId, direction * increment, increment);
   commit(moveSteps(state.text, state.plan, ids, delta));

@@ -1,5 +1,5 @@
 import { displayDuration, lowerCase, translate } from '../i18n/index.js';
-import { timeWindow, withLockedSteps } from '../plan/queries.js';
+import { timeWindow, withMovingSteps } from '../plan/queries.js';
 import { canLock, canUnlock } from './actions.js';
 import { byId, createElement, focusDish, focusStep, setFill } from './dom.js';
 import { canRedo, canUndo } from './history.js';
@@ -57,7 +57,7 @@ function drawChart(plan) {
   // Redrawing replaces the focused button, so find it again afterwards.
   const { id, dish } = document.activeElement?.dataset ?? {};
   // Hold the scale still mid-drag so steps stay under the pointer.
-  const span = drag?.span ?? timeWindow(plan, MARGIN_MINUTES);
+  const span = drag?.span ?? timeWindow(plan, 0, MARGIN_MINUTES);
   const hours = (span.to - span.from) / 60;
   drawTimeline(byId('chart'), plan, {
     width: Math.max(byId('stage').clientWidth, NAME_WIDTH + hours * MIN_HOUR_WIDTH),
@@ -65,7 +65,7 @@ function drawChart(plan) {
     span,
     selectedSteps,
     selectedDishes,
-    lockedSteps: withLockedSteps(plan, selectedSteps),
+    lockedSteps: withMovingSteps(plan, selectedSteps),
     guide: drag?.guide ?? null,
     dragTime: drag?.time ?? null,
   });

@@ -35,7 +35,7 @@ function drawChartAt(zoom) {
   drawTimeline(byId('sheet-chart'), currentPlan, {
     width: PAGE_WIDTH / zoom,
     nameWidth: NAME_WIDTH,
-    span: timeWindow(currentPlan, 0),
+    span: timeWindow(currentPlan, 0, 0),
     isSheet: true,
     ticks: state.ticks,
   });
@@ -74,7 +74,7 @@ function drawOrder() {
 }
 
 function drawNow() {
-  drawNowOnTimeline(byId('sheet-chart').firstElementChild, timeWindow(currentPlan, 0));
+  drawNowOnTimeline(byId('sheet-chart').firstElementChild, timeWindow(currentPlan, 0, 0));
   drawNowInList(byId('sheet-order'));
 }
 

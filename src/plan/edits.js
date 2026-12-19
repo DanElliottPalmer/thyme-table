@@ -1,5 +1,5 @@
 import { formatClock, formatDuration } from '../syntax/units.js';
-import { allSteps } from './queries.js';
+import { allSteps, startsOnOwnDay } from './queries.js';
 import { resolveStarts } from './schedule.js';
 
 const LOCK_LETTERS = 'bcdfghjkmnpqrstvwxz';
@@ -27,11 +27,17 @@ function timeEdit(step, start) {
   return insertion(step.node.range.from, `${clock} `);
 }
 
-function timeEdits(steps, starts, serveAt) {
+// A time in the text means one on the dish's own day, so a step that follows on
+// past midnight can only ever follow on.
+function canWriteTime(step, start) {
+  return startsOnOwnDay({ ...step, start });
+}
+
+function timeEdits(steps, starts, anchor) {
   const timings = steps.map((step, index) => ({ duration: step.duration, time: step.time === null ? null : starts[index] }));
 
   function firstWrong() {
-    return resolveStarts(timings, serveAt).findIndex((start, index) => start !== starts[index]);
+    return resolveStarts(timings, anchor).findIndex((start, index) => start !== starts[index] && canWriteTime(steps[index], starts[index]));
   }
 
   // Pinning one step can shift the untimed ones before it, so re-check.
@@ -46,9 +52,9 @@ function timeEdits(steps, starts, serveAt) {
 export function moveSteps(text, plan, ids, delta) {
   if (delta === 0) return text;
   const moved = plan.dishes.filter((dish) => dish.steps.some((step) => ids.has(step.id)));
-  return applyEdits(text, moved.flatMap(({ steps }) => {
+  return applyEdits(text, moved.flatMap(({ steps, anchor }) => {
     const starts = steps.map((step) => (ids.has(step.id) ? step.start + delta : step.start));
-    return timeEdits(steps, starts, plan.serveAt);
+    return timeEdits(steps, starts, anchor);
   }));
 }
 
@@ -58,7 +64,7 @@ export function setDuration(text, plan, id, duration) {
   if (duration === step.duration) return text;
   const edits = [{ ...step.node.duration.range, text: formatDuration(duration) }];
   // Untimed steps count back from serving, so without this the start would move.
-  if (steps[0].time === null) edits.push(timeEdit(steps[0], steps[0].start));
+  if (steps[0].time === null && startsOnOwnDay(steps[0])) edits.push(timeEdit(steps[0], steps[0].start));
   return applyEdits(text, edits);
 }
 
@@ -101,7 +107,7 @@ export function removeItems(text, plan, dishIndexes, stepIds) {
     return deletedNodes.has(part);
   }
 
-  return applyEdits(text, plan.dishes.flatMap(({ node, steps }, index) => {
+  return applyEdits(text, plan.dishes.flatMap(({ node, steps, anchor }, index) => {
     const parts = node.lines.flatMap((line) => line.parts);
     const isEmptied = parts.length > 0 && parts.every(isDeleted);
     if (dishIndexes.has(index) || isEmptied) return deleteDish(text, node.lines);
@@ -109,7 +115,7 @@ export function removeItems(text, plan, dishIndexes, stepIds) {
     const kept = steps.filter((step) => !isDeleted(step.node));
     return [
       ...deleteSteps(text, node.lines, isDeleted),
-      ...timeEdits(kept, kept.map((step) => step.start), plan.serveAt),
+      ...timeEdits(kept, kept.map((step) => step.start), anchor),
     ];
   }));
 }

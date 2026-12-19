@@ -155,6 +155,7 @@ export default {
   'error.misspeltColour': "“{text}” isn't a colour. Did you mean “{fix}”?",
   'error.unknownColour': "“{text}” isn't a colour. Use a CSS colour name or a hex code, like “#{number} = tomato” or “#{number} = #ff6347”.",
   'error.strayHash': 'Lines starting with # set colours. To write a note, try “{fix}”.',
-  'error.beforeMidnight': '{dish}: {step} would have to start the day before. Plans cover a single day.',
-  'error.pastMidnight': '{dish}: {step} runs past midnight. Plans cover a single day.',
+  'error.beforeMidnight': '{dish}: {step} would have to start the day before. Put it under an earlier day, using a line like “--- Friday”.',
+  'error.pastMidnight': '{dish}: {step} runs past midnight on the last day. To carry on, add another day with a line like “--- Saturday”.',
+  'error.dayNeedsTime': '“{text}” needs a start time, as only the last day counts back from serving. Try “{fix}”.',
 };

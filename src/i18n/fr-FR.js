@@ -157,6 +157,7 @@ export default {
   'error.misspeltColour': "« {text} » n'est pas une couleur. Vouliez-vous dire « {fix} » ?",
   'error.unknownColour': "« {text} » n'est pas une couleur. Utilisez un nom de couleur CSS (en anglais) ou un code hexadécimal, comme « #{number} = tomato » ou « #{number} = #ff6347 ».",
   'error.strayHash': 'Les lignes qui commencent par # règlent les couleurs. Pour écrire une note, essayez « {fix} ».',
-  'error.beforeMidnight': "{dish} : l'étape « {step} » devrait commencer la veille. Un plan couvre une seule journée.",
-  'error.pastMidnight': "{dish} : l'étape « {step} » dépasse minuit. Un plan couvre une seule journée.",
+  'error.beforeMidnight': "{dish} : l'étape « {step} » devrait commencer la veille. Placez-la sous un jour précédent, avec une ligne comme « --- vendredi ».",
+  'error.pastMidnight': "{dish} : l'étape « {step} » dépasse minuit le dernier jour. Pour continuer, ajoutez un jour avec une ligne comme « --- samedi ».",
+  'error.dayNeedsTime': "« {text} » doit indiquer une heure de début, car seul le dernier jour se calcule à partir du service. Essayez « {fix} ».",
 };
