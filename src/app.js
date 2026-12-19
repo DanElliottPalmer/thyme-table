@@ -41,7 +41,7 @@
         history.replaceState(null, '', hash);
         if (!borrowed) sessionStorage.setItem(OWN_LINK, hash);
       } catch {
-        $('save-state').textContent += '. This browser can\'t make links';
+        $('save-state').textContent = 'This browser can\'t make links';
       }
     }, LINK_PAUSE);
   }
@@ -55,7 +55,7 @@
     }
     try {
       localStorage.setItem(STORE, editor.value);
-      $('save-state').textContent = 'Saved in this browser';
+      $('save-state').textContent = '';
     } catch {
       $('save-state').textContent = 'Not saved: this browser is blocking storage';
     }
