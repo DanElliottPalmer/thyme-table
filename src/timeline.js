@@ -119,7 +119,7 @@
           bar.classList.toggle('locked', Boolean(a.tag));
           bar.append(el('span', 'grip'));
         }
-        if (measure(label) + 18 + tickWidth + (a.tag && !sheet ? 10 : 0) <= barWidth) {
+        if (measure(label) + 18 + tickWidth <= barWidth) {
           const text = el('span', 'bar-label');
           if (sheet) text.append(tickBox(key, summary));
           text.append(label);

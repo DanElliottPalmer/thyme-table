@@ -23,6 +23,11 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 .toolbar h1 { margin: 0; font-size: 20px; font-weight: 700; }
 #save-state { margin: 0 auto 0 8px; font-size: 13px; color: #cfe3dc; }
 
+.toolbar button { padding: 5px 12px; border: 1px solid #7fa99c; border-radius: 4px; background: transparent; color: #fff; font: 600 14px/1.4 inherit; font-family: inherit; cursor: pointer; }
+.toolbar button:hover:enabled { background: #174b3f; }
+.toolbar button:disabled { border-color: #44796b; color: #a3c3b9; cursor: default; }
+.toolbar :focus-visible { outline-color: #fff; }
+
 #edit-view { flex: 1; min-height: 0; display: flex; }
 .writing { width: 360px; min-width: 260px; max-width: 60vw; resize: horizontal; overflow: auto; display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; }
 .writing label { font-weight: 700; }
@@ -33,15 +38,18 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 .writing dt { margin-top: 8px; font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; }
 .writing dd { margin: 0; color: var(--muted); }
 
-#stage { flex: 1; min-width: 0; overflow: auto; background: var(--paper); border-left: 1px solid var(--line); }
+.board { flex: 1; min-width: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+#stage { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; background: var(--paper); }
+.hints { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 
-.timeline { position: relative; min-height: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.timeline { position: relative; overflow-x: clip; min-height: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
 .axis { position: sticky; top: 0; z-index: 4; height: 48px; margin-left: var(--name-width); background: var(--paper); border-bottom: 1px solid var(--line); }
 .axis span { position: absolute; bottom: 4px; padding-left: 5px; color: var(--muted); font-weight: 600; }
 .grid { position: absolute; inset: 0 0 0 var(--name-width); pointer-events: none; }
 .grid i { position: absolute; top: 48px; bottom: 0; border-left: 1px solid var(--line); }
 .grid .half { border-left-style: dotted; }
 .grid b { position: absolute; top: 48px; bottom: 0; border-left: 2px solid var(--pine); }
+.grid .guide-line { border-left: 2px dashed var(--berry); }
 .axis .flag { bottom: 25px; transform: translateX(-50%); padding: 1px 7px; border-radius: 3px; background: var(--pine); color: #fff; font-size: 12px; white-space: nowrap; }
 .row { position: relative; display: flex; border-bottom: 1px solid var(--line); padding: 8px 0 4px; }
 .name { position: sticky; left: 0; z-index: 3; flex: 0 0 var(--name-width); padding: 7px 10px 0 16px; background: var(--paper); font-size: 14px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
@@ -49,6 +57,13 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 .empty { color: var(--muted); line-height: 34px; padding-left: 8px; }
 
 .bar { position: absolute; z-index: 1; border-radius: 3px; color: var(--ink); }
+[role="button"].bar { cursor: grab; touch-action: none; user-select: none; }
+.bar.selected { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); z-index: 2; }
+.bar.linked { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--muted); z-index: 2; }
+.bar.locked::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; border-radius: 3px 3px 0 0; background: var(--ink); }
+.grip { position: absolute; top: 0; bottom: 0; right: 0; width: min(8px, 35%); cursor: ew-resize; z-index: 1; }
+.moving, .moving .bar { cursor: grabbing !important; }
+.resizing, .resizing .bar { cursor: ew-resize !important; }
 .bar.prep { background: var(--prep); }
 .bar.cook { background: var(--cook); }
 .bar.rest { background: var(--rest); }
@@ -61,5 +76,5 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
   body { height: auto; }
   #edit-view { flex-direction: column; }
   .writing { width: 100%; max-width: none; resize: none; }
-  #stage { border-left: 0; }
+  .board { border-left: 0; }
 }

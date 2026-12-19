@@ -2,11 +2,24 @@
   const STORE = 'food-prep-schedule.plan';
   const NAME_WIDTH = 148;
   const MIN_HOUR = 104;
+  const SNAP_PX = 8;
+  const DRAG_PX = 4;
+  const TYPING_PAUSE = 800;
   const $ = (id) => document.getElementById(id);
   const editor = $('plan-text');
   const stage = $('stage');
 
   let plan;
+  let shown = '';
+  let selected = new Set();
+  let drag = null;
+  let undoStack = [];
+  let redoStack = [];
+  let lastTyped = 0;
+
+  function load() {
+    try { return localStorage.getItem(STORE); } catch { return null; }
+  }
 
   function save() {
     try {
@@ -17,26 +30,211 @@
     }
   }
 
-  function showErrors() {
-    $('errors').replaceChildren(...plan.errors.map((e) => Timeline.el('li', '', `Line ${e.line}: ${e.message}`)));
-  }
-
   function render() {
+    const focusedId = document.activeElement?.dataset?.id;
     plan = Plan.parsePlan(editor.value);
+    const ids = new Set(Plan.allActions(plan).map((a) => a.id));
+    selected = new Set([...selected].filter((id) => ids.has(id)));
+
     document.title = plan.title || 'Dinner plan';
     $('title').textContent = plan.title || 'Dinner plan';
-    showErrors();
-    const span = Plan.timeWindow(plan, 30);
+    $('errors').replaceChildren(...plan.errors.map((e) => Timeline.el('li', '', `Line ${e.line}: ${e.message}`)));
+
+    // Hold the scale still mid-drag so blocks stay under the pointer.
+    const span = drag ? drag.span : Plan.timeWindow(plan, 30);
     const width = Math.max(stage.clientWidth, NAME_WIDTH + ((span.to - span.from) / 60) * MIN_HOUR);
-    Timeline.draw(stage, plan, { width, nameWidth: NAME_WIDTH, span });
+    Timeline.draw($('chart'), plan, {
+      width, nameWidth: NAME_WIDTH, span, selected, linked: Plan.movingSet(plan, selected), guide: drag ? drag.guide : null,
+    });
+    if (focusedId) focusBar(focusedId);
+
+    $('undo').disabled = !undoStack.length;
+    $('redo').disabled = !redoStack.length;
+    $('lock').disabled = selected.size < 2;
+    $('unlock').disabled = !Plan.allActions(plan).some((a) => selected.has(a.id) && a.tag);
   }
 
-  function load() {
-    try { return localStorage.getItem(STORE); } catch { return null; }
+  function focusBar(id) {
+    $('chart').querySelector(`[data-id="${id}"]`)?.focus({ preventScroll: true });
   }
 
-  editor.value = load() ?? window.SAMPLE_PLAN;
-  editor.addEventListener('input', () => { render(); save(); });
-  new ResizeObserver(() => render()).observe(stage);
-  render();
+  function show(text) {
+    if (text !== editor.value) editor.value = text;
+    shown = text;
+    render();
+  }
+
+  function commit(text, before = shown) {
+    if (text !== before) {
+      undoStack.push(before);
+      redoStack = [];
+      lastTyped = 0;
+    }
+    show(text);
+    save();
+  }
+
+  function timeTravel(from, to) {
+    if (!from.length) return;
+    to.push(shown);
+    lastTyped = 0;
+    show(from.pop());
+    save();
+  }
+  const undo = () => timeTravel(undoStack, redoStack);
+  const redo = () => timeTravel(redoStack, undoStack);
+
+  function lock() {
+    commit(Plan.setTag(shown, plan, Plan.movingSet(plan, selected), Plan.nextTag(plan)));
+  }
+
+  function unlock() {
+    commit(Plan.setTag(shown, plan, Plan.movingSet(plan, selected), null));
+  }
+
+  function nudge(delta) {
+    const ids = Plan.movingSet(plan, selected);
+    const { delta: allowed } = Plan.snapMove(plan, ids, [...selected][0], delta, 0);
+    commit(Plan.moveActions(shown, plan, ids, allowed));
+  }
+
+  function revealText(id) {
+    const action = Plan.allActions(plan).find((a) => a.id === id);
+    editor.focus();
+    editor.setSelectionRange(action.from, action.to);
+  }
+
+  // Dragging
+
+  function startDrag(event) {
+    const bar = event.target.closest('.bar');
+    if (event.button !== 0) return;
+    if (!bar) {
+      if (!event.shiftKey && selected.size) { selected = new Set(); render(); }
+      return;
+    }
+    event.preventDefault();
+    const { id } = bar.dataset;
+    drag = {
+      id,
+      x: event.clientX,
+      scroll: stage.scrollLeft,
+      pointer: event.pointerId,
+      shift: event.shiftKey,
+      resize: event.target.classList.contains('grip'),
+      scale: Number(bar.closest('.timeline').dataset.scale),
+      span: Plan.timeWindow(plan, 30),
+      plan,
+      text: shown,
+      moved: false,
+      guide: null,
+    };
+    focusBar(id);
+  }
+
+  function beginMove() {
+    drag.moved = true;
+    document.body.classList.add(drag.resize ? 'resizing' : 'moving');
+    if (drag.resize) selected = new Set([drag.id]);
+    else if (!selected.has(drag.id)) {
+      const dish = plan.dishes.find((d) => d.actions.some((a) => a.id === drag.id));
+      selected = new Set(drag.shift ? dish.actions.map((a) => a.id) : [drag.id]);
+    }
+    drag.ids = Plan.movingSet(plan, selected);
+  }
+
+  function moveDrag(event) {
+    if (!drag || event.pointerId !== drag.pointer) return;
+    const distance = event.clientX - drag.x + stage.scrollLeft - drag.scroll;
+    if (!drag.moved) {
+      if (Math.abs(distance) < DRAG_PX) return;
+      beginMove();
+    }
+    const raw = distance / drag.scale;
+    if (drag.resize) {
+      const action = Plan.allActions(drag.plan).find((a) => a.id === drag.id);
+      const end = Math.round((action.end + raw) / Plan.GRID) * Plan.GRID;
+      show(Plan.setDuration(drag.text, drag.plan, drag.id, Math.max(Plan.GRID, end - action.start)));
+    } else {
+      const { delta, guide } = Plan.snapMove(drag.plan, drag.ids, drag.id, raw, SNAP_PX / drag.scale);
+      drag.guide = guide;
+      show(Plan.moveActions(drag.text, drag.plan, drag.ids, delta));
+    }
+  }
+
+  function endDrag(event) {
+    if (!drag || event.pointerId !== drag.pointer) return;
+    const finished = drag;
+    drag = null;
+    document.body.classList.remove('moving', 'resizing');
+    if (event.type === 'pointercancel') { show(finished.text); return; }
+    if (finished.moved) { commit(shown, finished.text); return; }
+    if (!finished.shift) selected = new Set([finished.id]);
+    else if (selected.has(finished.id)) selected.delete(finished.id);
+    else selected.add(finished.id);
+    render();
+  }
+
+  function cancelDrag() {
+    const { text } = drag;
+    drag = null;
+    document.body.classList.remove('moving', 'resizing');
+    show(text);
+  }
+
+  function onKey(event) {
+    const command = event.metaKey || event.ctrlKey;
+    const key = event.key.toLowerCase();
+    if (command && key === 'z') {
+      event.preventDefault();
+      if (drag) return;
+      if (event.shiftKey) redo(); else undo();
+      return;
+    }
+    if (drag && key === 'escape') { cancelDrag(); return; }
+    if (drag || event.target === editor) return;
+    if (command && key === 'a') {
+      event.preventDefault();
+      selected = new Set(Plan.allActions(plan).map((a) => a.id));
+      render();
+    } else if (key === 'escape') {
+      selected = new Set();
+      render();
+    } else if ((key === 'enter' || key === ' ') && event.target.dataset?.id) {
+      event.preventDefault();
+      const { id } = event.target.dataset;
+      if (!event.shiftKey) selected = new Set([id]);
+      else if (selected.has(id)) selected.delete(id);
+      else selected.add(id);
+      render();
+    } else if ((key === 'arrowleft' || key === 'arrowright') && selected.size && !command) {
+      event.preventDefault();
+      nudge(key === 'arrowleft' ? -Plan.GRID : Plan.GRID);
+    }
+  }
+
+  editor.addEventListener('input', () => {
+    const now = Date.now();
+    if (now - lastTyped > TYPING_PAUSE) undoStack.push(shown);
+    lastTyped = now;
+    redoStack = [];
+    show(editor.value);
+    save();
+  });
+  stage.addEventListener('pointerdown', startDrag);
+  stage.addEventListener('dblclick', (event) => {
+    const bar = document.elementFromPoint(event.clientX, event.clientY)?.closest('.bar');
+    if (bar) revealText(bar.dataset.id);
+  });
+  window.addEventListener('pointermove', moveDrag);
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+  window.addEventListener('keydown', onKey);
+  $('undo').addEventListener('click', undo);
+  $('redo').addEventListener('click', redo);
+  $('lock').addEventListener('click', lock);
+  $('unlock').addEventListener('click', unlock);
+
+  show(load() ?? window.SAMPLE_PLAN);
+  new ResizeObserver(() => { if (!drag) render(); }).observe(stage);
 })();

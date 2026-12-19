@@ -10,6 +10,10 @@
   <header class="toolbar">
     <h1 id="title">Dinner plan</h1>
     <span id="save-state" role="status"></span>
+    <button id="undo" type="button">Undo</button>
+    <button id="redo" type="button">Redo</button>
+    <button id="lock" type="button">Lock together</button>
+    <button id="unlock" type="button">Unlock</button>
   </header>
 
   <main id="edit-view">
@@ -29,7 +33,10 @@
         <p>For long lines, you can put each step on its own indented line under the dish.</p>
       </details>
     </section>
-    <section id="stage" aria-label="Timeline"></section>
+    <div class="board">
+      <section id="stage" aria-label="Timeline"><div id="chart"></div></section>
+      <p class="hints">Drag a block to move it, or its right edge to change how long it takes. Shift-drag moves the whole dish. Shift-click picks several to move or lock. Double-click finds it in the text.</p>
+    </div>
   </main>
 
   <script src="src/plan.js"></script>
