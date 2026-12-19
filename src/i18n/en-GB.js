@@ -126,6 +126,7 @@ export default {
 
   'sheet.title': '{title}, serving at {time}',
   'sheet.order': 'Running order',
+  'sheet.day': '{title}: {day}',
   'sheet.item': '{dish}: {step}',
   'sheet.item.end': '{dish}: {step} done',
   'sheet.until': '{duration}, until {end}',

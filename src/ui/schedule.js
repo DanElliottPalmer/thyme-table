@@ -1,6 +1,7 @@
 import { displayDuration, displayTime, translate } from '../i18n/index.js';
 import { allSteps, runningOrder } from '../plan/queries.js';
-import { onClockChange } from './clock.js';
+import { nowInPlan, onClockChange } from './clock.js';
+import { dayNames } from './day-names.js';
 import { byId, createElement, setFill } from './dom.js';
 import { drawNowInList } from './now.js';
 import { describeEvent } from './sheet.js';
@@ -46,12 +47,22 @@ function createItem(event) {
   return item;
 }
 
+function createDay(name, day) {
+  const list = createElement('ol', 'schedule__list');
+  list.append(...runningOrder(state.plan, day).map(createItem));
+  if (!name) return [list];
+  const heading = createElement('h2', 'schedule__day', name);
+  heading.dir = 'auto';
+  return [heading, list];
+}
+
 function drawNow() {
-  drawNowInList(byId('schedule-list'));
+  const now = nowInPlan(state.plan);
+  byId('schedule-days').querySelectorAll('.schedule__list').forEach((list, day) => drawNowInList(list, day, now));
 }
 
 function findButton(isWanted) {
-  return [...byId('schedule-list').querySelectorAll('[data-step]')].find(isWanted);
+  return [...byId('schedule-days').querySelectorAll('[data-step]')].find(isWanted);
 }
 
 export function focusScheduleStep(id) {
@@ -62,7 +73,7 @@ export function drawSchedule() {
   // Redrawing replaces the focused button, so find it again afterwards.
   const { row } = document.activeElement?.dataset ?? {};
   byId('schedule-errors').hidden = state.plan.errors.length === 0;
-  byId('schedule-list').replaceChildren(...runningOrder(state.plan).map(createItem));
+  byId('schedule-days').replaceChildren(...dayNames(state.plan).flatMap(createDay));
   drawNow();
   if (row) findButton((button) => button.dataset.row === row)?.focus({ preventScroll: true });
   // A step changes place in the list as its time changes.
@@ -70,11 +81,12 @@ export function drawSchedule() {
 }
 
 export function scrollToNow() {
-  const line = byId('schedule-list').querySelector('.now');
-  // Before cooking starts, the top of the list is the place to be.
-  const hasStarted = line.previousElementSibling !== null;
-  const hasFinished = line.nextElementSibling === null;
-  if (hasStarted && !hasFinished) line.scrollIntoView({ block: 'center' });
+  const rows = [...byId('schedule-days').querySelectorAll('li')];
+  const line = rows.findIndex((row) => row.classList.contains('now'));
+  // Before cooking starts, or once it's over, the top of the list is the place
+  // to be.
+  const isCooking = line > 0 && line < rows.length - 1;
+  if (isCooking) rows[line].scrollIntoView({ block: 'center' });
 }
 
 export function enableSchedule() {

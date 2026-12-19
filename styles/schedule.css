@@ -4,6 +4,10 @@
 .schedule__list { margin: 0; padding: 0; list-style: none; }
 /* Focused by script after a step is deleted, so it needs no outline. */
 .schedule:focus { outline: none; }
+/* Stays in view until the next day takes over. */
+.schedule__day { position: sticky; top: 0; z-index: 1; margin: 0; padding: 14px 16px 6px; border-bottom: 1px solid var(--line); background: var(--paper); font-size: 17px; font-weight: 700; }
+/* Leaves room for the day's name when a step is scrolled into view. */
+.schedule__item, .schedule__content { scroll-margin-top: 48px; }
 .schedule__item { display: flex; border-bottom: 1px solid var(--line); }
 .schedule__item--moment, .schedule__item--serve { font-weight: 600; background: var(--side); }
 .schedule__check { flex: none; display: flex; align-items: center; padding: 0 12px 0 16px; cursor: pointer; > .tick { width: 22px; height: 22px; margin: 0; } }

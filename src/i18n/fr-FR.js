@@ -128,6 +128,7 @@ export default {
 
   'sheet.title': '{title}, service à {time}',
   'sheet.order': 'Déroulé',
+  'sheet.day': '{title} : {day}',
   'sheet.item': '{dish} : {step}',
   'sheet.item.end': '{dish} : fin de {step}',
   'sheet.until': "{duration}, jusqu'à {end}",

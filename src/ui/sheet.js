@@ -1,6 +1,7 @@
 import { displayDuration, displayTime, lowerCase, translate } from '../i18n/index.js';
 import { runningOrder, timeWindow } from '../plan/queries.js';
-import { onClockChange } from './clock.js';
+import { nowInPlan, onClockChange } from './clock.js';
+import { dayNames } from './day-names.js';
 import { byId, createElement } from './dom.js';
 import { drawNowInList, drawNowOnTimeline } from './now.js';
 import { state } from './state.js';
@@ -30,22 +31,31 @@ function zoomToFitPage(element) {
   return Math.min(1, CONTENT_HEIGHT / heightOf(element));
 }
 
-function drawChartAt(zoom) {
-  byId('sheet-chart').style.zoom = zoom;
-  const timeline = drawTimeline(currentPlan, 0, {
-    width: PAGE_WIDTH / zoom,
-    nameWidth: NAME_WIDTH,
-    span: timeWindow(currentPlan, 0, 0),
-    isSheet: true,
-    ticks: state.ticks,
-  });
-  byId('sheet-chart').replaceChildren(timeline);
+function addPage(heading, content) {
+  const title = createElement('h2', 'sheet__heading', heading);
+  title.dir = 'auto';
+  const page = createElement('article', 'sheet__page');
+  page.append(title, content);
+  byId('sheet-view').append(page);
 }
 
-function drawChart() {
-  drawChartAt(1);
-  const zoom = zoomToFitPage(byId('sheet-chart').firstElementChild);
-  if (zoom < 1) drawChartAt(zoom);
+function drawChartAt(zoom, chart, day) {
+  chart.style.zoom = zoom;
+  chart.replaceChildren(drawTimeline(currentPlan, day, {
+    width: PAGE_WIDTH / zoom,
+    nameWidth: NAME_WIDTH,
+    span: timeWindow(currentPlan, day, 0),
+    isSheet: true,
+    ticks: state.ticks,
+  }));
+}
+
+function addChart(heading, day) {
+  const chart = createElement('div', 'sheet__chart');
+  addPage(heading, chart);
+  drawChartAt(1, chart, day);
+  const zoom = zoomToFitPage(chart.firstElementChild);
+  if (zoom < 1) drawChartAt(zoom, chart, day);
 }
 
 export function describeEvent({ type, name, dish, step }) {
@@ -67,24 +77,40 @@ function createOrderItem(event) {
   return item;
 }
 
-function drawOrder() {
-  const list = byId('sheet-order');
-  list.style.zoom = 1;
-  list.replaceChildren(...runningOrder(currentPlan).map(createOrderItem));
+function addOrder(heading, day) {
+  const list = createElement('ol', 'order');
+  list.append(...runningOrder(currentPlan, day).map(createOrderItem));
+  addPage(heading, list);
   list.style.zoom = Math.max(SMALLEST_ZOOM, zoomToFitPage(list));
 }
 
+function withDay(title, day) {
+  return day ? translate('sheet.day', { title, day }) : title;
+}
+
+function chartHeading(name, day) {
+  const title = withDay(currentPlan.title || translate('app.untitled'), name);
+  const isLastDay = day === currentPlan.days.length - 1;
+  return isLastDay ? translate('sheet.title', { title, time: displayTime(currentPlan.serveAt) }) : title;
+}
+
 function drawNow() {
-  drawNowOnTimeline(byId('sheet-chart').firstElementChild, timeWindow(currentPlan, 0, 0));
-  drawNowInList(byId('sheet-order'));
+  const now = nowInPlan(currentPlan);
+  const charts = byId('sheet-view').querySelectorAll('.timeline');
+  const lists = byId('sheet-view').querySelectorAll('.order');
+  currentPlan.days.forEach((_, day) => {
+    drawNowOnTimeline(charts[day], timeWindow(currentPlan, day, 0), now);
+    drawNowInList(lists[day], day, now);
+  });
 }
 
 export function drawSheet(plan) {
   currentPlan = plan;
-  const title = plan.title || translate('app.untitled');
-  byId('sheet-title').textContent = translate('sheet.title', { title, time: displayTime(plan.serveAt) });
-  drawChart();
-  drawOrder();
+  byId('sheet-view').replaceChildren();
+  dayNames(plan).forEach((name, day) => {
+    addChart(chartHeading(name, day), day);
+    addOrder(withDay(translate('sheet.order'), name), day);
+  });
   drawNow();
 }
 

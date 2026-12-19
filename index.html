@@ -88,7 +88,7 @@
     </div>
     <section id="schedule" class="schedule" tabindex="-1" data-i18n-aria-label="sheet.order" hidden>
       <button id="schedule-errors" class="schedule__errors" type="button" data-i18n="schedule.errors" hidden></button>
-      <ol id="schedule-list" class="schedule__list"></ol>
+      <div id="schedule-days"></div>
       <div class="schedule__tools">
         <button id="schedule-clear" class="toolbar__button" type="button" data-i18n="toolbar.clearTicks"></button>
         <button id="schedule-print" class="toolbar__button" type="button" data-i18n="toolbar.print"></button>
@@ -155,16 +155,7 @@
 
   <p id="announcer" class="announcer" role="status"></p>
 
-  <main id="sheet-view" class="sheet">
-    <article class="sheet__page">
-      <h2 class="sheet__heading" id="sheet-title" dir="auto"></h2>
-      <div id="sheet-chart"></div>
-    </article>
-    <article class="sheet__page">
-      <h2 class="sheet__heading" data-i18n="sheet.order"></h2>
-      <ol id="sheet-order" class="order"></ol>
-    </article>
-  </main>
+  <main id="sheet-view" class="sheet"></main>
 
   <!-- Browsers won't load modules from a file opened straight off the disk. -->
   <script>

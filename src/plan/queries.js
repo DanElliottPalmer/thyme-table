@@ -74,12 +74,18 @@ function stepEvents(step, dish) {
   return events;
 }
 
-export function runningOrder(plan) {
-  return [
+// Something that finishes at midnight still belongs to the day before.
+function isEventOnDay({ type, time }, day) {
+  return dayOf(type === 'end' ? time - 1 : time) === day;
+}
+
+export function runningOrder(plan, day) {
+  const events = [
     ...plan.dishes.flatMap((dish) => dish.steps.flatMap((step) => stepEvents(step, dish))),
     ...plan.moments.map(({ key, time, name }) => ({ key, time, type: 'moment', name })),
     { key: 'serve', time: plan.serveAt, type: 'serve', name: plan.serveName },
-  ].sort((left, right) => left.time - right.time);
+  ];
+  return events.filter((event) => isEventOnDay(event, day)).sort((left, right) => left.time - right.time);
 }
 
 // Steps that carry on overnight only show an hour of it, as the rest would be

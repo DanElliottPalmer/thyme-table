@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { moveSteps, removeItems, setDuration } from '../src/plan/edits.js';
-import { allSteps, findMove, timeWindow, withMovingSteps } from '../src/plan/queries.js';
+import { allSteps, findMove, rowsOnDay, runningOrder, timeWindow, withMovingSteps } from '../src/plan/queries.js';
 import { formatClock } from '../src/syntax/units.js';
 import { readPlan } from './read-plan.js';
 
@@ -62,6 +62,23 @@ test('the timeline covers each day, with only the edge of an overnight step', ()
   const empty = readPlan('A: 23:00 rest 1h\n---\n---');
   assert.deepEqual(timeWindow(empty, 0, 30), { from: 1350, to: 1440 });
   assert.deepEqual(timeWindow(empty, 1, 0), { from: 1440 + 540, to: 1440 + 1020 });
+});
+
+test('overnight steps show on both days, next to the same dish if it is back', () => {
+  const plan = readPlan(SOURDOUGH);
+  const rows = plan.days.map((_, day) => rowsOnDay(plan, day).map(({ name, steps }) => `${name}: ${steps.map((step) => step.name).join(', ')}`));
+  assert.deepEqual(rows, [['Starter: Feed, Feed'], ['Starter: Feed', 'Dough: Mix, Prove, Shape, Chill'], ['Dough: Chill, Warm up', 'Bread: Heat oven, Bake, Cool']]);
+  const sameDish = readPlan('Dough: 22:00 chill 10h\n---\nOven: heat 5m\nDough: 09:00 bake 1h');
+  assert.deepEqual(rowsOnDay(sameDish, 1).map(({ name, steps }) => [name, steps.length]), [['Oven', 1], ['Dough', 2]]);
+});
+
+test('every event is in the running order of exactly one day', () => {
+  const plan = readPlan(SOURDOUGH);
+  const orders = plan.days.map((_, day) => runningOrder(plan, day).map(({ name, step, type }) => `${type} ${step ?? name}`));
+  assert.deepEqual(orders[2], ['moment Baker wakes', 'start Warm up', 'end Warm up', 'start Heat oven', 'start Bake', 'start Cool', 'end Cool', 'serve Eat']);
+  assert.ok(orders[1].includes('start Chill'));
+  const midnight = readPlan('A: 23:00 rest 1h\n---\nB: 23:00 rest 1h');
+  assert.deepEqual([0, 1].map((day) => runningOrder(midnight, day).filter(({ type }) => type === 'end').length), [1, 1]);
 });
 
 test('a step after an overnight one moves with it, and so do its locks', () => {

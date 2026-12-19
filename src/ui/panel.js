@@ -106,7 +106,7 @@ function onStepClick(event) {
 
 export function enablePanel() {
   byId('panel-colours').append(...Array.from({ length: PALETTE_SIZE }, (_, number) => createSwatch(number)));
-  byId('schedule-list').addEventListener('click', onStepClick);
+  byId('schedule-days').addEventListener('click', onStepClick);
   byId('step-panel').addEventListener('click', onAmountClick);
   byId('panel-default').addEventListener('click', useDefaultColour);
   byId('panel-lock').addEventListener('change', onLockChange);
