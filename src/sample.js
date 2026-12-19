@@ -1,5 +1,6 @@
 window.SAMPLE_PLAN = `# Christmas dinner
 serve 14:00
+guests arrive 12:30
 
 Turkey: 09:00 prep 30m, roast 3h (baste at 1h, baste at 2h, foil off at 2h 30m), rest 1h 15m, carve 15m
 

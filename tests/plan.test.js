@@ -31,6 +31,17 @@ test('indented lines, title, reminders and locks', () => {
   assert.deepEqual([...P.movingSet(p, new Set(['0.0']))], ['0.0', '0.1']);
 });
 
+test('extra lines across the plan', () => {
+  const p = P.parsePlan('serve 14:00\ntest 10:00\nguests arrive at 12:30pm\n13:00 open the wine\nserve starters: 13:30\nserve 16:00\nPeas: boil 5m');
+  assert.deepEqual(p.errors, []);
+  assert.equal(p.serveAt, 840);
+  assert.deepEqual(p.moments.map((m) => `${m.name} ${P.formatClock(m.time)}`),
+    ['Test 10:00', 'Guests arrive 12:30', 'Open the wine 13:00', 'Serve starters 13:30', 'Serve 16:00']);
+  assert.equal(p.dishes.length, 1);
+  assert.deepEqual(P.timeWindow(p, 0), { from: 600, to: 960 });
+  assert.deepEqual(P.parsePlan('lunch 25:00\nserve later\n09:00 prep 30m').errors.map((e) => e.line), [1, 2, 3]);
+});
+
 test('mistakes are reported by line and do not stop the rest', () => {
   const p = P.parsePlan('Turkey: roast\nhello\nPeas: 25:00 boil 5m\nHam: bake 1h (glaze at 2h)\nSauce: stir 5m (taste)');
   assert.deepEqual(p.errors.map((e) => e.line), [1, 2, 3, 4, 5]);

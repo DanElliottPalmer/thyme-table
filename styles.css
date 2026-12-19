@@ -46,15 +46,16 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 .hints { margin: 0; padding: 8px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 
 .timeline { position: relative; overflow-x: clip; min-height: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
-.axis { position: sticky; top: 0; z-index: 4; height: 48px; margin-left: var(--name-width); background: var(--paper); border-bottom: 1px solid var(--line); }
+.axis { position: sticky; top: 0; z-index: 4; height: var(--axis-height); margin-left: var(--name-width); background: var(--paper); border-bottom: 1px solid var(--line); }
 .axis span { position: absolute; bottom: 4px; padding-left: 5px; color: var(--muted); font-weight: 600; }
 .grid { position: absolute; inset: 0 0 0 var(--name-width); pointer-events: none; }
-.grid i { position: absolute; top: 48px; bottom: 0; border-left: 1px solid var(--line); }
+.grid i { position: absolute; top: var(--axis-height); bottom: 0; border-left: 1px solid var(--line); }
 .grid .half { border-left-style: dotted; }
-.grid b { position: absolute; top: 48px; bottom: 0; border-left: 2px solid var(--pine); }
+.grid b { position: absolute; top: var(--axis-height); bottom: 0; border-left: 2px solid var(--pine); }
+.grid .moment-line { border-left-width: 1px; }
 .grid .drag-line { border-left: 1px solid var(--berry); }
 .grid .guide-line { border-left: 2px dashed var(--berry); }
-.axis .flag { bottom: 25px; transform: translateX(-50%); padding: 1px 7px; border-radius: 3px; background: var(--pine); color: #fff; font-size: 12px; white-space: nowrap; }
+.axis .flag { transform: translateX(-50%); padding: 1px 7px; border-radius: 3px; background: var(--pine); color: #fff; font-size: 12px; white-space: nowrap; }
 .row { position: relative; display: flex; border-bottom: 1px solid var(--line); padding: 8px 0 4px; }
 .name { position: sticky; left: 0; z-index: 3; flex: 0 0 var(--name-width); padding: 7px 10px 0 16px; background: var(--paper); font-size: 14px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .track { position: relative; flex: 1; }
@@ -103,6 +104,7 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 #sheet-order label { display: flex; align-items: center; padding: 4px 0; font-size: 15px; cursor: pointer; }
 #sheet-order time { flex: 0 0 52px; font-weight: 700; }
 #sheet-order small { margin-left: auto; padding-left: 12px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+#sheet-order .moment { font-weight: 700; }
 #sheet-order .serve { font-weight: 700; background: #dcebe6; }
 #sheet-order li:has(:checked) span { text-decoration: line-through; color: var(--muted); }
 

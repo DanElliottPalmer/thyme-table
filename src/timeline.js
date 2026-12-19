@@ -78,7 +78,23 @@
       label.style.left = `${x(mins)}px`;
       axis.append(label);
     };
-    marker('serve-line', plan.serveAt, `Serve ${Plan.formatClock(plan.serveAt)}`);
+    // Labels for nearby times go on separate levels above the hours.
+    const flags = [...plan.moments.map((m) => ({ ...m, className: 'moment-line' })), { name: 'Serve', time: plan.serveAt, className: 'serve-line' }]
+      .map((m) => ({ ...m, text: `${m.name} ${Plan.formatClock(m.time)}` }))
+      .sort((a, b) => a.time - b.time);
+    const levels = [];
+    for (const flag of flags) {
+      const half = measure(flag.text) / 2 + 8;
+      const centre = Math.max(half, Math.min(chart - half, x(flag.time)));
+      let level = levels.findIndex((edge) => edge <= centre - half);
+      if (level < 0) level = levels.length;
+      levels[level] = centre + half;
+      marker(flag.className, flag.time);
+      const label = el('span', `flag ${flag.className}`, flag.text);
+      label.style.cssText = `left:${centre}px;bottom:${26 + level * 20}px`;
+      axis.append(label);
+    }
+    root.style.setProperty('--axis-height', `${28 + levels.length * 20}px`);
     if (guide !== null) marker('guide-line', guide);
     if (dragTime !== null) marker('drag-line', dragTime, Plan.formatClock(dragTime));
     if (now !== null && now >= span.from && now <= span.to) marker('now-line', now, 'Now');

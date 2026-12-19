@@ -129,9 +129,19 @@
     });
   }
 
+  // A line across the whole plan, like "serve 14:00" or "13:00 guests arrive".
+  function parseMoment(text) {
+    const last = text.match(new RegExp(`^([^:]+?)(?:\\s+at|\\s*:)?\\s+(${CLOCK})$`, 'i'));
+    if (last) return { name: last[1], clock: last[2] };
+    const first = text.match(new RegExp(`^(${CLOCK})\\s+(.+)$`, 'i'));
+    if (first && !new RegExp(DURATION, 'i').test(first[2])) return { name: first[2], clock: first[1] };
+    return null;
+  }
+
   function parsePlan(text) {
-    const plan = { title: '', serveAt: DEFAULT_SERVE, dishes: [], errors: [] };
+    const plan = { title: '', serveAt: DEFAULT_SERVE, moments: [], dishes: [], errors: [] };
     let dish = null;
+    let served = false;
     let offset = 0;
 
     text.split('\n').forEach((line, i) => {
@@ -144,17 +154,22 @@
         if (!plan.title) plan.title = trimmed.replace(/^#+\s*/, '');
         return;
       }
-      const serve = trimmed.match(/^serve(?:\s+at|:)?\s+(\S.*)$/i);
-      if (serve) {
-        const time = parseClock(serve[1]);
-        if (time === null) fail(`“${serve[1]}” isn't a time I understand. Try “serve 14:00”.`);
-        else plan.serveAt = time;
-        return;
-      }
 
       let body = line;
       let bodyFrom = lineFrom;
       if (!/^\s/.test(line) || !dish) {
+        const moment = parseMoment(trimmed);
+        if (moment) {
+          const time = parseClock(moment.clock);
+          if (time === null) fail(`“${moment.clock}” isn't a time I understand. Try 09:30 or 2:15pm.`);
+          else if (/^serve$/i.test(moment.name) && !served) { plan.serveAt = time; served = true; }
+          else plan.moments.push({ name: capitalise(moment.name), time, key: `line/${moment.name}/${plan.moments.length}` });
+          return;
+        }
+        if (/^serve\b[^:]*$/i.test(trimmed)) {
+          fail('Serve needs a time, like “serve 14:00”.');
+          return;
+        }
         const colon = line.indexOf(':');
         if (colon < 1 || /^\s*\d{1,2}:\d{2}/.test(line)) {
           fail(`Start the line with a dish name and a colon, like “Turkey: ${trimmed}”.`);
@@ -262,7 +277,7 @@
   function snapMove(plan, ids, anchorId, raw, step) {
     const moving = allActions(plan).filter((a) => ids.has(a.id));
     const still = allActions(plan).filter((a) => !ids.has(a.id));
-    const targets = [plan.serveAt, ...still.flatMap((a) => [a.start, a.end])];
+    const targets = [plan.serveAt, ...plan.moments.map((m) => m.time), ...still.flatMap((a) => [a.start, a.end])];
     const anchor = moving.find((a) => a.id === anchorId);
     const low = -Math.min(...moving.map((a) => a.start));
     const high = DAY - 1 - Math.max(...moving.map((a) => a.end));
@@ -284,14 +299,16 @@
         }
       }
     }
+    for (const m of plan.moments) events.push({ key: m.key, time: m.time, type: 'moment', dish: m.name, text: '', detail: '' });
     events.push({ key: 'serve', time: plan.serveAt, type: 'serve', dish: 'Serve', text: '', detail: '' });
     return events.sort((x, y) => x.time - y.time);
   }
 
   function timeWindow(plan, padding) {
     const actions = allActions(plan);
-    const from = Math.min(plan.serveAt - 60, ...actions.map((a) => a.start));
-    const to = Math.max(plan.serveAt, ...actions.map((a) => a.end));
+    const moments = plan.moments.map((m) => m.time);
+    const from = Math.min(plan.serveAt - 60, ...moments, ...actions.map((a) => a.start));
+    const to = Math.max(plan.serveAt, ...moments, ...actions.map((a) => a.end));
     return {
       from: Math.max(0, Math.floor((from - padding) / 30) * 30),
       to: Math.min(DAY, Math.ceil((to + padding) / 30) * 30),
