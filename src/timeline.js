@@ -3,7 +3,7 @@
   const BAR = 34;
   const LANE = BAR + 4;
   const NOTE = 18;
-  const FONT = '600 13px "Avenir Next", "Segoe UI", system-ui, sans-serif';
+  const FONT = '500 13px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
   const pen = document.createElement('canvas').getContext('2d');
 
   function el(tag, className, text) {
