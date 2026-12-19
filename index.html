@@ -35,7 +35,7 @@
   <main id="edit-view" class="editor">
     <section id="writing" class="writing" data-i18n-aria-label="editor.region">
       <label class="writing__label" for="plan-text" data-i18n="editor.label"></label>
-      <textarea id="plan-text" class="writing__text" dir="auto" aria-describedby="errors" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <textarea id="plan-text" class="writing__text" dir="auto" aria-describedby="errors" spellcheck="false" autocapitalize="off" autocorrect="off" autocomplete="off"></textarea>
       <ul id="errors" class="writing__errors" aria-live="polite"></ul>
       <details class="help">
         <summary class="help__title" data-i18n="help.title"></summary>
@@ -90,6 +90,16 @@
         <select class="language" data-i18n-aria-label="language.label"></select>
       </div>
     </section>
+    <div id="symbols" class="symbols" role="group" data-i18n-aria-label="editor.symbols" hidden>
+      <button class="symbols__key" type="button">:</button>
+      <button class="symbols__key" type="button">,</button>
+      <button class="symbols__key" type="button">@</button>
+      <button class="symbols__key" type="button">#</button>
+      <button class="symbols__key" type="button">!</button>
+      <button class="symbols__key" type="button">(</button>
+      <button class="symbols__key" type="button">)</button>
+      <button class="symbols__key" type="button">&gt;</button>
+    </div>
     <nav id="views" class="views" data-i18n-aria-label="view.label" hidden>
       <button id="view-text" class="views__button" type="button" data-i18n="view.text"></button>
       <button id="view-schedule" class="views__button" type="button" data-i18n="view.schedule"></button>

@@ -36,6 +36,8 @@
 
   &:focus { background: var(--paper); }
 }
+/* Laid out like the text box, to measure text the box can't. */
+.writing__text--copy { position: absolute; visibility: hidden; height: auto; min-height: 0; white-space: pre-wrap; overflow-wrap: break-word; }
 .writing__errors { margin: 0; padding: 0; list-style: none; color: var(--error); font-size: 13px; }
 .writing__error-button {
   display: block;

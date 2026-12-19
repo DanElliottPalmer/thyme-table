@@ -12,6 +12,7 @@ import { drawSheet, enableSheetClock } from './ui/sheet.js';
 import { onRefresh, refresh, select, show, state } from './ui/state.js';
 import { drawSchedule, enableSchedule, scrollToNow } from './ui/schedule.js';
 import { clearTicks, enableTicks } from './ui/ticks.js';
+import { enableTyping } from './ui/typing.js';
 import { enableViews, isPreviewing, isShowingSchedule } from './ui/views.js';
 
 async function openPlan() {
@@ -51,6 +52,7 @@ enableMenu();
 enableTicks();
 enableSheetClock();
 enableSchedule();
+enableTyping();
 
 byId('plan-text').addEventListener('input', (event) => commitTyping(event.target.value));
 window.addEventListener('beforeprint', () => drawSheet(state.plan));

@@ -30,6 +30,7 @@ export default {
 
   'editor.region': 'Plan text',
   'editor.label': 'Plan',
+  'editor.symbols': 'Insert a symbol',
 
   'language.label': 'Language',
 

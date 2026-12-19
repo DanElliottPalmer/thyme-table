@@ -15,11 +15,30 @@
   &:focus-visible { outline-offset: -2px; }
 }
 
+.symbols { display: flex; gap: 5px; padding: 6px; border-top: 1px solid var(--line); background: var(--side); }
+.symbols__key {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--paper);
+  color: inherit;
+  font: 17px var(--mono);
+  touch-action: manipulation;
+  cursor: pointer;
+
+  &:active { background: var(--hover); }
+}
+
 @media screen {
   .app--phone {
     position: fixed;
-    inset: 0;
-    height: auto;
+    top: var(--visible-top, 0);
+    left: 0;
+    right: 0;
+    height: var(--visible-height, 100%);
 
     .toolbar { flex-wrap: wrap; padding: 2px 8px; }
     .toolbar__title { flex: 1; font-size: 16px; }
@@ -35,5 +54,13 @@
     .help__title { padding: 10px 0; }
     .help--keyboard { display: none; }
     .language { min-height: 44px; }
+  }
+
+  /* With the keyboard up, the text needs all the room there is. */
+  .app--typing {
+    .views, .help, .writing__label { display: none; }
+    .writing { padding-block: 6px; }
+    .writing__text { min-height: 80px; }
+    .writing__errors { flex: none; max-height: 30%; margin: 0 -8px; padding: 0 8px; overflow: auto; }
   }
 }

@@ -29,6 +29,7 @@ function drawLayout() {
   byId('writing').hidden = onPhone ? !isWritingOnPhone : !isTextOpen;
   byId('board').hidden = onPhone;
   byId('schedule').hidden = !onPhone || isWritingOnPhone;
+  byId('symbols').hidden = !onPhone || !isWritingOnPhone;
   byId('views').hidden = !onPhone;
   byId('view-text').setAttribute('aria-pressed', String(isWritingOnPhone));
   byId('view-schedule').setAttribute('aria-pressed', String(!isWritingOnPhone));
