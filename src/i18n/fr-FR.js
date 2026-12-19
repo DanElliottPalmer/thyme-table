@@ -108,6 +108,17 @@ export default {
 
   'schedule.errors': "Une partie du plan contient une erreur : des étapes peuvent manquer. Voir le texte",
 
+  'panel.close': 'Fermer',
+  'panel.start': 'Début',
+  'panel.duration': 'Durée',
+  'panel.earlier': '{duration} plus tôt',
+  'panel.later': '{duration} plus tard',
+  'panel.shorter': '{duration} de moins',
+  'panel.longer': '{duration} de plus',
+  'panel.lock': 'Liée à',
+  'panel.unlocked': 'Rien',
+  'panel.edit': 'Modifier le texte',
+
   'sheet.title': '{title}, service à {time}',
   'sheet.order': 'Déroulé',
   'sheet.item': '{dish} : {step}',

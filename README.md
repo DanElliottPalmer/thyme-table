@@ -52,7 +52,7 @@ the rest of the plan is in.
 - `src/ui/` is the page: `state.js` holds what is shown and picked, `history.js`
   makes every change, `actions.js` is what you can do to picked steps, and
   `timeline/` draws the chart. Phones get `schedule.js`, a list in time order,
-  instead.
+  and `panel.js` to change a step, instead.
 - `src/storage/` keeps plans in the browser and in links.
 - `src/i18n/` has the interface wording, one file per language. The page follows
   the browser until someone picks a language, which a cookie remembers. To add one, copy

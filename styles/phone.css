@@ -63,4 +63,12 @@
     .writing__text { min-height: 80px; }
     .writing__errors { flex: none; max-height: 30%; margin: 0 -8px; padding: 0 8px; overflow: auto; }
   }
+
+  /* On its side, a phone has room for the panel next to the schedule. */
+  @media (max-height: 500px) {
+    .app--phone .editor { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; }
+    .app--phone .panel { grid-column: 2; width: 360px; max-height: none; border-top: 0; border-left: 1px solid var(--edge); }
+    .writing, .symbols, .views { grid-column: 1 / -1; }
+    .app--typing .toolbar { display: none; }
+  }
 }

@@ -2,10 +2,23 @@
 .schedule { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; font-size: 16px; font-variant-numeric: tabular-nums; }
 .schedule__errors { display: block; width: 100%; min-height: 44px; padding: 8px 16px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--error); font: inherit; font-size: 14px; text-align: start; cursor: pointer; }
 .schedule__list { margin: 0; padding: 0; list-style: none; }
-.schedule__item { border-bottom: 1px solid var(--line); }
+/* Focused by script after a step is deleted, so it needs no outline. */
+.schedule:focus { outline: none; }
+.schedule__item { display: flex; border-bottom: 1px solid var(--line); }
 .schedule__item--moment, .schedule__item--serve { font-weight: 600; background: var(--side); }
-.schedule__label { display: flex; align-items: center; min-height: 48px; padding: 6px 16px; cursor: pointer; }
-.schedule__label > .tick { width: 22px; height: 22px; margin: 0 12px 0 0; }
+.schedule__check { flex: none; display: flex; align-items: center; padding: 0 12px 0 16px; cursor: pointer; > .tick { width: 22px; height: 22px; margin: 0; } }
+.schedule__content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 16px 6px 0;
+
+  &:is(button) { border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+  &[aria-pressed="true"] { background: var(--picked); }
+  &:focus-visible { outline-offset: -2px; }
+}
 .schedule__stripe { flex: none; align-self: stretch; width: 4px; margin: 2px 10px 2px 0; border-radius: 2px; background: var(--fill, transparent); forced-color-adjust: none; }
 .schedule__time { flex: 0 0 54px; font-weight: 600; }
 .schedule__text { flex: 1; min-width: 0; overflow-wrap: anywhere; .schedule__item:has(:checked) & { text-decoration: line-through; color: var(--muted); } }

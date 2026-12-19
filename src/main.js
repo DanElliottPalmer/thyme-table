@@ -8,6 +8,7 @@ import { enableKeyboard } from './ui/keyboard.js';
 import { enableLanguages } from './ui/language.js';
 import { enableMenu } from './ui/menu.js';
 import { findPlan, keep, reportDamagedLink, save } from './ui/saving.js';
+import { drawPanel, enablePanel } from './ui/panel.js';
 import { drawSheet, enableSheetClock } from './ui/sheet.js';
 import { onRefresh, refresh, select, show, state } from './ui/state.js';
 import { drawSchedule, enableSchedule, scrollToNow } from './ui/schedule.js';
@@ -26,6 +27,8 @@ async function openPlan() {
 
 function draw() {
   drawEditor();
+  // The panel takes room from the schedule, which has to keep a step in view.
+  drawPanel();
   if (isShowingSchedule()) drawSchedule();
   if (isPreviewing()) drawSheet(state.plan);
 }
@@ -52,6 +55,7 @@ enableMenu();
 enableTicks();
 enableSheetClock();
 enableSchedule();
+enablePanel();
 enableTyping();
 
 byId('plan-text').addEventListener('input', (event) => commitTyping(event.target.value));

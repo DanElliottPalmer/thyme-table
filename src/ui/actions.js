@@ -25,6 +25,11 @@ export function lock() {
   commit(setLock(state.text, state.plan, selectedAndLockedIds(), newLockName(state.plan)));
 }
 
+export function lockSelectedWith(id) {
+  const ids = withLockedSteps(state.plan, new Set([...state.selectedSteps, id]));
+  commit(setLock(state.text, state.plan, ids, newLockName(state.plan)));
+}
+
 export function unlock() {
   commit(setLock(state.text, state.plan, selectedAndLockedIds(), null));
 }

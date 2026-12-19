@@ -81,13 +81,45 @@
         <select class="language" data-i18n-aria-label="language.label"></select>
       </footer>
     </div>
-    <section id="schedule" class="schedule" data-i18n-aria-label="sheet.order" hidden>
+    <section id="schedule" class="schedule" tabindex="-1" data-i18n-aria-label="sheet.order" hidden>
       <button id="schedule-errors" class="schedule__errors" type="button" data-i18n="schedule.errors" hidden></button>
       <ol id="schedule-list" class="schedule__list"></ol>
       <div class="schedule__tools">
         <button id="schedule-clear" class="toolbar__button" type="button" data-i18n="toolbar.clearTicks"></button>
         <button id="schedule-print" class="toolbar__button" type="button" data-i18n="toolbar.print"></button>
         <select class="language" data-i18n-aria-label="language.label"></select>
+      </div>
+    </section>
+    <section id="step-panel" class="panel" tabindex="-1" aria-labelledby="panel-title" hidden>
+      <div class="panel__header">
+        <h2 id="panel-title" class="panel__title" dir="auto"></h2>
+        <button id="panel-close" class="panel__button panel__button--quiet" type="button" data-i18n="panel.close"></button>
+      </div>
+      <div class="panel__row" role="group" data-i18n-aria-label="panel.start">
+        <span class="panel__label" data-i18n="panel.start"></span>
+        <button class="panel__button panel__button--amount" type="button" data-move="-5">−5</button>
+        <button class="panel__button panel__button--amount" type="button" data-move="-1">−1</button>
+        <output id="panel-start" class="panel__value"></output>
+        <button class="panel__button panel__button--amount" type="button" data-move="1">+1</button>
+        <button class="panel__button panel__button--amount" type="button" data-move="5">+5</button>
+      </div>
+      <div class="panel__row" role="group" data-i18n-aria-label="panel.duration">
+        <span class="panel__label" data-i18n="panel.duration"></span>
+        <button class="panel__button panel__button--amount" type="button" data-resize="-5">−5</button>
+        <button class="panel__button panel__button--amount" type="button" data-resize="-1">−1</button>
+        <output id="panel-duration" class="panel__value"></output>
+        <button class="panel__button panel__button--amount" type="button" data-resize="1">+1</button>
+        <button class="panel__button panel__button--amount" type="button" data-resize="5">+5</button>
+      </div>
+      <div id="panel-colours" class="panel__colours" role="group" data-i18n-aria-label="menu.colours"></div>
+      <div class="panel__row">
+        <label class="panel__label" for="panel-lock" data-i18n="panel.lock"></label>
+        <select id="panel-lock" class="panel__select"></select>
+      </div>
+      <div class="panel__actions">
+        <button id="panel-default" class="panel__button" type="button" data-i18n="menu.default"></button>
+        <button id="panel-edit" class="panel__button" type="button" data-i18n="panel.edit"></button>
+        <button id="panel-delete" class="panel__button panel__button--danger" type="button" data-i18n="menu.delete"></button>
       </div>
     </section>
     <div id="symbols" class="symbols" role="group" data-i18n-aria-label="editor.symbols" hidden>

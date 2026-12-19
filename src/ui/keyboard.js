@@ -52,7 +52,8 @@ function commandFor(event) {
   const key = event.key.toLowerCase();
   if (event.metaKey || event.ctrlKey) return shortcutFor(key, event);
   if (state.drag) return key === 'escape' ? cancelDrag : null;
-  if (event.target === byId('plan-text')) return null;
+  // Text boxes and lists of choices need these keys for themselves.
+  if (event.target.matches?.('textarea, select')) return null;
   return timelineCommandFor(key, event);
 }
 

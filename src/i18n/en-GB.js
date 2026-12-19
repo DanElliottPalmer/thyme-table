@@ -106,6 +106,17 @@ export default {
 
   'schedule.errors': 'Part of the plan has a mistake, so some steps may be missing. Show the text',
 
+  'panel.close': 'Close',
+  'panel.start': 'Starts',
+  'panel.duration': 'Takes',
+  'panel.earlier': '{duration} earlier',
+  'panel.later': '{duration} later',
+  'panel.shorter': '{duration} shorter',
+  'panel.longer': '{duration} longer',
+  'panel.lock': 'Locked to',
+  'panel.unlocked': 'Nothing',
+  'panel.edit': 'Edit text',
+
   'sheet.title': '{title}, serving at {time}',
   'sheet.order': 'Running order',
   'sheet.item': '{dish}: {step}',
