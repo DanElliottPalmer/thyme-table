@@ -7,6 +7,7 @@ import { enableDragging } from './ui/drag.js';
 import { drawEditor } from './ui/editor.js';
 import { clearHistory, redo, typed, undo } from './ui/history.js';
 import { enableKeyboard } from './ui/keyboard.js';
+import { enableMenu } from './ui/menu.js';
 import { findPlan, keep, reportDamagedLink, save } from './ui/saving.js';
 import { drawSheet, enableTicks } from './ui/sheet.js';
 import { onRefresh, refresh, select, show, state } from './ui/state.js';
@@ -29,6 +30,7 @@ onRefresh(() => {
 enableViews();
 enableDragging();
 enableKeyboard();
+enableMenu();
 enableTicks();
 
 $('plan-text').addEventListener('input', (event) => typed(event.target.value));

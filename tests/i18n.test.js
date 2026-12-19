@@ -13,7 +13,7 @@ test('every message used exists, and every message is used', () => {
   const html = read('index.html');
   const code = readAll('src/ui/') + read('src/i18n/index.js');
   const used = new Set([...html.matchAll(/data-i18n(?:-[\w-]+)?="([^"]+)"/g)].map((m) => m[1]));
-  for (const [, key] of code.matchAll(/'((?:app|plan|toolbar|status|timeline|sheet|duration|error)\.[\w.]+)'/g)) used.add(key);
+  for (const [, key] of code.matchAll(/'((?:app|plan|menu|toolbar|status|timeline|sheet|duration|error)\.[\w.]+)'/g)) used.add(key);
   const parser = readAll('src/plan/');
   for (const [, code2] of parser.matchAll(/fail\('(\w+)'|code: '(\w+)'/g)) if (code2) used.add(`error.${code2}`);
   for (const [, code2] of parser.matchAll(/code: '(\w+)'/g)) used.add(`error.${code2}`);

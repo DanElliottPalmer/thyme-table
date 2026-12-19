@@ -88,18 +88,23 @@ export function setDuration(text, plan, id, duration) {
   return splice(text, edits);
 }
 
-export function setTag(text, plan, ids, tag) {
-  const edits = [];
-  for (const a of allActions(plan)) {
-    if (!ids.has(a.id)) continue;
-    if (a.tagRange) {
-      edits.push(tag ? { ...a.tagRange, text: `!${tag}` } : { from: a.tagRange.from - (a.tagRange.from > a.from ? 1 : 0), to: a.tagRange.to, text: '' });
-    } else if (tag) {
-      edits.push({ from: a.to, to: a.to, text: ` !${tag}` });
-    }
-  }
-  return splice(text, edits);
+// Writes a mark like "!kfm" or "#3" on each step, or takes it off if null.
+// `range` names where a step keeps the mark it already has.
+function setMark(text, plan, ids, range, mark) {
+  const steps = allActions(plan).filter((a) => ids.has(a.id));
+  return splice(text, steps.flatMap((a) => {
+    const old = a[range];
+    if (!old) return mark ? [{ from: a.to, to: a.to, text: ` ${mark}` }] : [];
+    if (mark) return [{ ...old, text: mark }];
+    // Take one space with it: the one before, or after if it comes first.
+    if (old.from > a.from) return [{ from: old.from - (/\s/.test(text[old.from - 1]) ? 1 : 0), to: old.to, text: '' }];
+    return [{ from: old.from, to: old.to + (/\s/.test(text[old.to]) ? 1 : 0), text: '' }];
+  }));
 }
+
+export const setTag = (text, plan, ids, tag) => setMark(text, plan, ids, 'tagRange', tag && `!${tag}`);
+// A null colour goes back to the plan's default.
+export const setColour = (text, plan, ids, colour) => setMark(text, plan, ids, 'colourRange', colour === null ? null : `#${colour}`);
 
 // A short random name for a new lock. No vowels, so it never spells a word.
 export function nextTag(plan, random = Math.random) {

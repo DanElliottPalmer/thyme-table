@@ -1,7 +1,8 @@
 // Draws the editing view: the plan text, its mistakes and the timeline.
 import { lower, t } from '../i18n/index.js';
 import { textOn } from '../plan/colours.js';
-import { allActions, movingSet, timeWindow } from '../plan/query.js';
+import { movingSet, timeWindow } from '../plan/query.js';
+import { canLock, canUnlock } from './actions.js';
 import { $, el } from './dom.js';
 import { canRedo, canUndo } from './history.js';
 import { state } from './state.js';
@@ -17,6 +18,7 @@ function focusIn(selector) {
 }
 
 export const focusStep = (id) => focusIn(`[data-id="${id}"]`);
+export const focusDish = (index) => focusIn(`[data-dish="${index}"]`);
 
 function explain({ line, code, values }) {
   const step = values.step && lower(values.step);
@@ -48,15 +50,15 @@ function drawChart(plan) {
     width, nameWidth: NAME_WIDTH, span, selected, picked, linked: movingSet(plan, selected), guide: drag?.guide ?? null, dragTime: drag?.time ?? null,
   });
   if (id) focusStep(id);
-  if (dish) focusIn(`[data-dish="${dish}"]`);
+  if (dish) focusDish(dish);
 }
 
 export function drawEditor() {
-  const { plan, selected } = state;
+  const { plan } = state;
   drawText(plan);
   drawChart(plan);
   $('undo').disabled = !canUndo();
   $('redo').disabled = !canRedo();
-  $('lock').disabled = selected.size < 2;
-  $('unlock').disabled = !allActions(plan).some((a) => selected.has(a.id) && a.tag);
+  $('lock').disabled = !canLock();
+  $('unlock').disabled = !canUnlock();
 }

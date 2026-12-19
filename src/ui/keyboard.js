@@ -2,6 +2,7 @@ import { nudge, removeSelected } from './actions.js';
 import { $ } from './dom.js';
 import { COARSE, FINE, cancelDrag } from './drag.js';
 import { redo, undo } from './history.js';
+import { openMenu } from './menu.js';
 import { clearSelection, hasSelection, pickAll, pickDish, pickStep, state } from './state.js';
 import { isPreviewing, toggleText } from './views.js';
 
@@ -21,6 +22,8 @@ function commandFor(event) {
   if (event.target === $('plan-text')) return undefined;
 
   switch (key) {
+    // Macs have no menu key, so make sure this works everywhere.
+    case 'f10': return shift && (id || dish) ? () => openMenu(event.target) : undefined;
     case 'escape': return clearSelection;
     case 'delete':
     case 'backspace': return hasSelection() ? removeSelected : undefined;

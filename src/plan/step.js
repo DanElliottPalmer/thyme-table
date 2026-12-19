@@ -40,6 +40,7 @@ export function parseStep(part, fail, names) {
 
   const colour = rest.match(/#([^\s#!]*)/);
   if (colour) {
+    action.colourRange = at(colour);
     if (/^\d$/.test(colour[1])) action.colour = Number(colour[1]);
     else fail('badColour', { text: colour[0] });
     rest = rest.replace(colour[0], blank(colour[0]));

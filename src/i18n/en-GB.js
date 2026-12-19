@@ -65,6 +65,12 @@ export default {
   'hint.several': '**Shift-click** to pick several',
   'hint.dish': '**Click a dish** to pick it all',
   'hint.delete': "**Delete** to remove what's picked",
+  'hint.menu': '**Right-click** for colours and more',
+
+  'menu.label': 'Change what\'s picked',
+  'menu.colour': 'Colour {number}',
+  'menu.default': 'Default colour',
+  'menu.delete': 'Delete',
 
   'timeline.region': 'Timeline',
   'timeline.now': 'Now',

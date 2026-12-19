@@ -189,3 +189,12 @@ test('Hebrew', () => {
   assert.deepEqual(p.dishes[0].actions.map((a) => [a.name, a.duration, a.tag]), [['בישול', 15, null], ['צלייה', 150, 'kfm']]);
   assert.deepEqual(p.dishes[0].actions[1].reminders, [{ name: 'לערבב', offset: 30 }]);
 });
+
+test('setting and clearing colours changes nothing else', () => {
+  const colour = (text, ids, number) => P.setColour(text, P.parsePlan(text), new Set(ids), number);
+  const text = 'A: 09:00 prep 30m #3, roast 1h (turn @5m) !x\nB: #2 boil 10m, fry 5m #red !y';
+  assert.equal(colour(text, ['0.0', '0.1'], 0), 'A: 09:00 prep 30m #0, roast 1h (turn @5m) !x #0\nB: #2 boil 10m, fry 5m #red !y');
+  assert.equal(colour(text, ['0.0', '0.1', '1.0', '1.1'], null), 'A: 09:00 prep 30m, roast 1h (turn @5m) !x\nB: boil 10m, fry 5m !y');
+  assert.equal(colour('A：下ゆで１５分＃３', ['0.0'], 4), 'A：下ゆで１５分#4');
+  assert.equal(colour('A：下ゆで１５分＃３', ['0.0'], null), 'A：下ゆで１５分');
+});

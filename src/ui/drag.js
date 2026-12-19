@@ -16,7 +16,8 @@ const DOUBLE_CLICK = 400;
 let lastClick = { id: null, time: 0 };
 
 function start(event) {
-  if (event.button !== 0) return;
+  // On a Mac, Control-click is a right-click.
+  if (event.button !== 0 || event.ctrlKey) return;
   const name = event.target.closest('.name');
   const bar = event.target.closest('.bar');
   if (!name && !bar) {
