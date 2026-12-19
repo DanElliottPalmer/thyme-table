@@ -55,6 +55,7 @@
     .help__title { padding: 10px 0; }
     .help--keyboard { display: none; }
     .language { min-height: 44px; }
+    .source-link { padding: 10px; font-size: 16px; }
     /* Safari only lets lists be taller once they lose their built-in look. */
     .language, .panel__select {
       appearance: none;

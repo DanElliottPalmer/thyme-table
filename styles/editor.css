@@ -99,6 +99,18 @@
   &:hover { background: var(--hover); }
 }
 
+.source-link {
+  flex: none;
+  margin: -3px 0 -3px auto;
+  padding: 3px 4px;
+  border-radius: 5px;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover { background: var(--hover); text-decoration: underline; }
+  & + .language { margin-left: 0; }
+}
+
 .hints {
   display: flex;
   flex-wrap: wrap;
