@@ -38,13 +38,29 @@ const RULES = [
   { type: 'word', pattern: /./uy },
 ];
 
-// East Asian keyboards type full-width symbols and digits. Each is swapped for
-// exactly one plain character, so positions still match the original text.
-function plainSymbols(text) {
-  return text.replace(/[！-～、−\u3000]/g, (character) => {
-    const special = { '、': ',', '−': '-', '\u3000': ' ' }[character];
-    return special ?? String.fromCharCode(character.charCodeAt(0) - 0xfee0);
-  });
+const PLAIN_SYMBOLS = { '、': ',', '،': ',', '٫': '.', '−': '-', '\u3000': ' ' };
+
+// Unicode keeps each script's digits together in order from zero, so counting
+// back to the first gives the value without listing any scripts.
+function digitValue(character) {
+  let before = 0;
+  while (/\p{Nd}/u.test(String.fromCharCode(character.charCodeAt(0) - before - 1))) before += 1;
+  return String(before % 10);
+}
+
+function plainCharacter(character) {
+  if (character in PLAIN_SYMBOLS) return PLAIN_SYMBOLS[character];
+  // A few rare digits take up two positions, and swapping them for one would
+  // move everything after them.
+  if (/\p{Nd}/u.test(character)) return character.length === 1 ? digitValue(character) : character;
+  // East Asian keyboards type wide copies of the plain symbols.
+  return String.fromCharCode(character.charCodeAt(0) - 0xfee0);
+}
+
+// Each character is swapped for exactly one other, so positions still match
+// the original text.
+function plainText(text) {
+  return text.replace(/[！-～、،٫−\u3000]|(?![0-9])\p{Nd}/gu, plainCharacter);
 }
 
 function matchAt(text, position, rules) {
@@ -80,6 +96,6 @@ export function tokenise(source) {
     const from = offset;
     const to = from + line.length;
     offset = to + 1;
-    return { number: index + 1, from, to, indented: /^\s/.test(line), tokens: tokeniseLine(plainSymbols(line), from) };
+    return { number: index + 1, from, to, indented: /^\s/.test(line), tokens: tokeniseLine(plainText(line), from) };
   });
 }

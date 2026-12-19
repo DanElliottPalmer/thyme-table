@@ -1,6 +1,6 @@
 // "boil 10" was probably meant to be "boil 10m".
 export function withUnit(text) {
-  const fixed = text.replace(/(^|[\s@-])(\d+)(?=\s*(?:[#!(]|$))/, '$1$2m');
+  const fixed = text.replace(/(^|[\s@-])(\p{Nd}+)(?=\s*(?:[#!(]|$))/u, '$1$2m');
   return fixed === text ? null : fixed;
 }
 

@@ -218,3 +218,27 @@ test('setting and clearing colours changes nothing else', () => {
   assert.equal(colour('A：下ゆで１５ｍ＃３', ['0.0'], 4), 'A：下ゆで１５ｍ#4');
   assert.equal(colour('A：下ゆで１５ｍ＃３', ['0.0'], null), 'A：下ゆで１５ｍ');
 });
+
+test('Arabic, with its own digits and commas', () => {
+  const plain = 'بطاطس: 12:15 سلق 15m #3, شوي 1.5h (تقليب @30m) !kfm';
+  const arabic = 'بطاطس: ١٢:١٥ سلق ١٥m #٣، شوي ١٫٥h (تقليب @٣٠m) !kfm';
+  const [boil, roast] = allSteps(readPlan(arabic));
+  assert.deepEqual([boil.name, boil.start, boil.duration, boil.colour], ['سلق', 735, 15, 3]);
+  assert.deepEqual([roast.name, roast.duration, roast.lock], ['شوي', 90, 'kfm']);
+  assert.deepEqual(summarise(arabic), summarise(plain));
+  assert.equal(arabic.slice(boil.node.duration.range.from, boil.node.duration.range.to), '١٥m');
+});
+
+test('digits from every script the browser can write', () => {
+  const systems = Intl.supportedValuesOf('numberingSystem');
+  const tested = systems.filter((numberingSystem) => {
+    const format = new Intl.NumberFormat('en', { numberingSystem, useGrouping: false });
+    const digits = [...'0123456789'].map((digit) => format.format(Number(digit)));
+    if (!digits.every((digit) => /^\p{Nd}$/u.test(digit) && digit.length === 1)) return false;
+    const plan = readPlan(`A: boil ${digits[1]}${digits[7]}m, ${digits[2]}${digits[0]}:${digits[3]}${digits[9]} fry ${digits[8]}h #${digits[4]}`);
+    assert.deepEqual(allSteps(plan).map((step) => [step.name, step.duration, step.time, step.colour]),
+      [['Boil', 17, null, 1], ['Fry', 480, 1239, 4]], numberingSystem);
+    return true;
+  });
+  assert.ok(tested.includes('arab') && tested.includes('deva') && tested.length > 20, `${tested.length} scripts`);
+});
