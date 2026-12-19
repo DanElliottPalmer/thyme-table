@@ -1,13 +1,6 @@
-// Interface wording for British English. To add a language, copy this file,
-// translate the values, and add it to the list in index.js.
-// {name} is filled in by the app, and **stars** make text bold.
-//
-// This covers the interface only. Plans are written with symbols, which are
-// the same in every language and belong to src/syntax/.
 export default {
   'app.untitled': 'Dinner plan',
 
-  // For steps and serving times the plan leaves unnamed.
   'plan.step': 'Cook',
   'plan.serve': 'Serve',
 

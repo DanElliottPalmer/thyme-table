@@ -1,70 +1,82 @@
-// Draws the editing view: the plan text, its mistakes and the timeline.
-import { duration, lower, t } from '../i18n/index.js';
+import { displayDuration, lowerCase, translate } from '../i18n/index.js';
 import { timeWindow, withLockedSteps } from '../plan/queries.js';
 import { canLock, canUnlock } from './actions.js';
-import { $, el, focusDish, focusStep, setFill } from './dom.js';
+import { byId, createElement, focusDish, focusStep, setFill } from './dom.js';
 import { canRedo, canUndo } from './history.js';
 import { state } from './state.js';
 import { drawTimeline } from './timeline/index.js';
 
 const NAME_WIDTH = 148;
-const MIN_HOUR = 104;
-// Minutes to leave either side of the plan.
-export const MARGIN = 30;
+const MIN_HOUR_WIDTH = 104;
+
+export const MARGIN_MINUTES = 30;
 
 function explain({ line, code, values }) {
-  const step = lower(values.step || t('plan.step'));
-  const length = duration(values.duration ?? 0);
-  return t('error.line', { line, message: t(`error.${code}`, { ...values, step, duration: length }) });
+  const message = translate(`error.${code}`, {
+    ...values,
+    step: lowerCase(values.step || translate('plan.step')),
+    duration: displayDuration(values.duration ?? 0),
+  });
+  return translate('error.line', { line, message });
 }
 
-function errorItem(message) {
-  const item = el('li', 'writing__error');
-  const button = el('button', 'writing__error-button', message);
+function createError(message) {
+  const item = createElement('li', 'writing__error');
+  const button = createElement('button', 'writing__error-button', message);
   button.type = 'button';
   item.append(button);
   return item;
 }
 
-function drawText({ title, errors, palette }) {
-  const editor = $('plan-text');
-  // Setting the same text again would still move the cursor.
-  if (editor.value !== state.text) editor.value = state.text;
-  document.title = title || t('app.untitled');
-  $('title').textContent = document.title;
-  const mistakes = errors.map(explain);
+function drawErrors(errors) {
+  const messages = errors.map(explain);
+  const shown = [...byId('errors').children].map((item) => item.textContent);
   // Rewriting the list would make screen readers read it all again.
-  if (mistakes.join('\n') !== [...$('errors').children].map((item) => item.textContent).join('\n')) {
-    $('errors').replaceChildren(...mistakes.map(errorItem));
-  }
-  editor.setAttribute('aria-invalid', String(errors.length > 0));
-  $('swatches').replaceChildren(...palette.map((fill, i) => {
-    const swatch = el('span', 'help__swatch', String(i));
-    setFill(swatch, fill);
-    return swatch;
-  }));
+  if (messages.join('\n') !== shown.join('\n')) byId('errors').replaceChildren(...messages.map(createError));
+  byId('plan-text').setAttribute('aria-invalid', String(errors.length > 0));
+}
+
+function createSwatch(fill, number) {
+  const swatch = createElement('span', 'help__swatch', String(number));
+  setFill(swatch, fill);
+  return swatch;
+}
+
+function drawText({ title, errors, palette }) {
+  // Setting the same text again would still move the cursor.
+  if (byId('plan-text').value !== state.text) byId('plan-text').value = state.text;
+  document.title = title || translate('app.untitled');
+  byId('title').textContent = document.title;
+  byId('swatches').replaceChildren(...palette.map(createSwatch));
+  drawErrors(errors);
 }
 
 function drawChart(plan) {
-  const { drag, selected, picked } = state;
-  // Redrawing replaces the focused block, so find it again afterwards.
+  const { drag, selectedSteps, selectedDishes } = state;
+  // Redrawing replaces the focused button, so find it again afterwards.
   const { id, dish } = document.activeElement?.dataset ?? {};
-  // Hold the scale still mid-drag so blocks stay under the pointer.
-  const span = drag?.span ?? timeWindow(plan, MARGIN);
-  const width = Math.max($('stage').clientWidth, NAME_WIDTH + ((span.to - span.from) / 60) * MIN_HOUR);
-  drawTimeline($('chart'), plan, {
-    width, nameWidth: NAME_WIDTH, span, selected, picked, linked: withLockedSteps(plan, selected), guide: drag?.guide ?? null, dragTime: drag?.time ?? null,
+  // Hold the scale still mid-drag so steps stay under the pointer.
+  const span = drag?.span ?? timeWindow(plan, MARGIN_MINUTES);
+  const hours = (span.to - span.from) / 60;
+  drawTimeline(byId('chart'), plan, {
+    width: Math.max(byId('stage').clientWidth, NAME_WIDTH + hours * MIN_HOUR_WIDTH),
+    nameWidth: NAME_WIDTH,
+    span,
+    selectedSteps,
+    selectedDishes,
+    lockedSteps: withLockedSteps(plan, selectedSteps),
+    guide: drag?.guide ?? null,
+    dragTime: drag?.time ?? null,
   });
   if (id) focusStep(id);
   if (dish) focusDish(dish);
 }
 
 export function drawEditor() {
-  const { plan } = state;
-  drawText(plan);
-  drawChart(plan);
-  $('undo').disabled = !canUndo();
-  $('redo').disabled = !canRedo();
-  $('lock').disabled = !canLock();
-  $('unlock').disabled = !canUnlock();
+  drawText(state.plan);
+  drawChart(state.plan);
+  byId('undo').disabled = !canUndo();
+  byId('redo').disabled = !canRedo();
+  byId('lock').disabled = !canLock();
+  byId('unlock').disabled = !canUnlock();
 }

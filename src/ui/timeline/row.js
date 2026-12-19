@@ -1,131 +1,177 @@
-// One dish: its name, a bar for each step, and labels for what doesn't fit.
-import { clock, duration, t } from '../../i18n/index.js';
+import { displayDuration, displayTime, translate } from '../../i18n/index.js';
 import { isFaint, tint } from '../../plan/colours.js';
-import { el, setFill } from '../dom.js';
-import { fillLabel, measure, stackBars, stackNotes } from './labels.js';
+import { createElement, setFill } from '../dom.js';
+import { fillLabel, measureText, stackNotes, stackSteps } from './labels.js';
 
-const BAR = 34;
-const LANE = BAR + 4;
-const NOTE = 18;
-const TICK = 20;
-const LOCK = 14;
+const BAR_HEIGHT = 34;
+const BAR_GAP = 2;
+const BAR_PADDING = 18;
+const MIN_BAR_WIDTH = 4;
+const LANE_HEIGHT = BAR_HEIGHT + 4;
+const NOTE_HEIGHT = 18;
+const NOTE_PADDING = 8;
+const LEADER_GAP = 4;
+const TICK_WIDTH = 20;
+const LOCK_WIDTH = 14;
 
-function tickBox(key, name, done) {
-  const box = el('input', 'tick');
+function createTick(key, name, ticks) {
+  const box = createElement('input', 'tick');
   box.type = 'checkbox';
-  box.checked = done.has(key);
+  box.checked = ticks.has(key);
   box.dataset.tick = key;
-  box.setAttribute('aria-label', t('timeline.tick', { name }));
+  box.setAttribute('aria-label', translate('timeline.tick', { name }));
   return box;
 }
 
+function createLabel(className, { parts, key, summary }, { isSheet, ticks }) {
+  const label = createElement(isSheet ? 'label' : 'span', className);
+  if (isSheet) label.append(createTick(key, summary, ticks));
+  fillLabel(label, parts);
+  return label;
+}
+
 // The printout leads with the time, as that's what you look for while cooking.
-function labelParts(name, time, detail, sheet) {
-  return sheet ? { lead: clock(time), name } : { name, detail };
+function stepParts(step, isSheet) {
+  if (isSheet) return { lead: displayTime(step.start), name: step.name };
+  return { name: step.name, detail: displayDuration(step.duration), isLocked: Boolean(step.lock) };
 }
 
-function widthOf({ lead, name, detail, locked }, sheet) {
-  return measure([lead, name, detail].filter(Boolean).join(' ')) + (sheet ? TICK : 0) + (locked ? LOCK : 0);
+function reminderParts(reminder, time, isSheet) {
+  if (isSheet) return { lead: displayTime(time), name: reminder.name };
+  return { name: reminder.name, detail: displayTime(time) };
 }
 
-function summarise(a) {
-  return t(a.lock ? 'timeline.step.locked' : 'timeline.step', {
-    dish: a.dish, step: a.name, start: clock(a.start), end: clock(a.end), duration: duration(a.duration), lock: a.lock,
+function labelWidth({ lead, name, detail, isLocked }, isSheet) {
+  const text = [lead, name, detail].filter(Boolean).join(' ');
+  const tickWidth = isSheet ? TICK_WIDTH : 0;
+  const lockWidth = isLocked ? LOCK_WIDTH : 0;
+  return measureText(text) + tickWidth + lockWidth;
+}
+
+function summarise(step) {
+  return translate(step.lock ? 'timeline.step.locked' : 'timeline.step', {
+    dish: step.dish,
+    step: step.name,
+    start: displayTime(step.start),
+    end: displayTime(step.end),
+    duration: displayDuration(step.duration),
+    lock: step.lock,
   });
 }
 
-function makeInteractive(bar, a, summary, { selected, linked }) {
-  bar.title = summary;
-  bar.type = 'button';
-  bar.setAttribute('aria-label', summary);
-  bar.setAttribute('aria-pressed', String(selected.has(a.id)));
-  bar.classList.toggle('bar--linked', linked.has(a.id) && !selected.has(a.id));
-  const grip = el('span', 'bar__grip');
+function makeInteractive(bar, step, summary, { selectedSteps, lockedSteps }) {
+  const isSelected = selectedSteps.has(step.id);
+  const grip = createElement('span', 'bar__grip');
   grip.dataset.grip = '';
+  bar.type = 'button';
+  bar.title = summary;
+  bar.setAttribute('aria-label', summary);
+  bar.setAttribute('aria-pressed', String(isSelected));
+  bar.classList.toggle('bar--linked', lockedSteps.has(step.id) && !isSelected);
   bar.append(grip);
 }
 
-// Returns the bar, plus the labels that have to hang below it.
-function drawBar(a, top, view) {
-  const { x, scale, palette, sheet, done } = view;
-  const width = Math.max(4, a.duration * scale - 2);
-  const fill = sheet ? tint(palette[a.colour]) : palette[a.colour];
-  const summary = summarise(a);
-  const bar = el(sheet ? 'div' : 'button', isFaint(fill) ? 'bar bar--faint' : 'bar');
-  bar.dataset.id = a.id;
-  bar.style.cssText = `left:${x(a.start)}px;top:${top}px;width:${width}px;height:${BAR}px`;
+function createBar(step, top, width, summary, view) {
+  const { toPixels, palette, isSheet } = view;
+  const fill = isSheet ? tint(palette[step.colour]) : palette[step.colour];
+  const bar = createElement(isSheet ? 'div' : 'button', 'bar');
+  bar.classList.toggle('bar--faint', isFaint(fill));
+  bar.dataset.id = step.id;
+  bar.style.left = `${toPixels(step.start)}px`;
+  bar.style.top = `${top}px`;
+  bar.style.width = `${width}px`;
+  bar.style.height = `${BAR_HEIGHT}px`;
   setFill(bar, fill);
-  if (!sheet) makeInteractive(bar, a, summary, view);
-
-  const notes = [];
-  const parts = { ...labelParts(a.name, a.start, duration(a.duration), sheet), locked: !sheet && Boolean(a.lock) };
-  const labelWidth = widthOf(parts, sheet);
-  if (labelWidth + 18 <= width) {
-    const label = el(sheet ? 'label' : 'span', 'bar__label');
-    if (sheet) label.append(tickBox(a.key, summary, done));
-    fillLabel(label, parts);
-    bar.append(label);
-  } else {
-    notes.push({ className: 'note', repeats: true, x: x(a.start), top: top + BAR, parts, key: a.key, summary, width: labelWidth + 8 });
-  }
-
-  a.reminders.forEach(({ name, offset }, i) => {
-    const time = a.start + offset;
-    const notch = el('span', 'bar__notch');
-    notch.style.left = `${offset * scale}px`;
-    bar.append(notch);
-    const reminder = labelParts(name, time, clock(time), sheet);
-    notes.push({
-      className: 'note note--reminder',
-      x: x(time),
-      top: top + BAR,
-      parts: reminder,
-      key: `${a.key}/${i}`,
-      summary: t('timeline.reminder', { dish: a.dish, time: clock(time), reminder: name }),
-      width: widthOf(reminder, sheet) + 8,
-    });
-  });
-  return { bar, notes };
+  if (!isSheet) makeInteractive(bar, step, summary, view);
+  return bar;
 }
 
-function drawNote(note, barsHeight, { sheet, done }) {
-  const top = barsHeight + note.lane * NOTE;
-  const leader = el('i', 'timeline__leader');
-  leader.style.cssText = `left:${note.x}px;top:${note.top}px;height:${top + NOTE - 4 - note.top}px`;
-  const label = el(sheet ? 'label' : 'span', note.className);
-  // In the editor the bar itself already says this.
-  if (note.repeats && !sheet) label.setAttribute('aria-hidden', 'true');
-  label.style.cssText = `left:${note.left}px;top:${top}px`;
-  if (sheet) label.append(tickBox(note.key, note.summary, done));
-  fillLabel(label, note.parts);
+function createNotch(offset, { pixelsPerMinute }) {
+  const notch = createElement('span', 'bar__notch');
+  notch.style.left = `${offset * pixelsPerMinute}px`;
+  return notch;
+}
+
+function reminderNote(step, reminder, index, barBottom, { toPixels, isSheet }) {
+  const time = step.start + reminder.offset;
+  const parts = reminderParts(reminder, time, isSheet);
+  return {
+    className: 'note note--reminder',
+    parts,
+    key: `${step.key}/${index}`,
+    summary: translate('timeline.reminder', { dish: step.dish, time: displayTime(time), reminder: reminder.name }),
+    anchor: toPixels(time),
+    barBottom,
+    width: labelWidth(parts, isSheet) + NOTE_PADDING,
+    repeatsBar: false,
+  };
+}
+
+function drawStep(step, top, view) {
+  const { toPixels, pixelsPerMinute, isSheet } = view;
+  const width = Math.max(MIN_BAR_WIDTH, step.duration * pixelsPerMinute - BAR_GAP);
+  const barBottom = top + BAR_HEIGHT;
+  const summary = summarise(step);
+  const bar = createBar(step, top, width, summary, view);
+
+  const parts = stepParts(step, isSheet);
+  const textWidth = labelWidth(parts, isSheet);
+  const label = { parts, key: step.key, summary };
+  const fitsInside = textWidth + BAR_PADDING <= width;
+  if (fitsInside) bar.append(createLabel('bar__label', label, view));
+  bar.append(...step.reminders.map(({ offset }) => createNotch(offset, view)));
+
+  const reminders = step.reminders.map((reminder, index) => reminderNote(step, reminder, index, barBottom, view));
+  if (fitsInside) return { bar, notes: reminders };
+  const hangingLabel = {
+    ...label, className: 'note', anchor: toPixels(step.start), barBottom, width: textWidth + NOTE_PADDING, repeatsBar: true,
+  };
+  return { bar, notes: [hangingLabel, ...reminders] };
+}
+
+function drawNote(note, barsHeight, view) {
+  const top = barsHeight + note.lane * NOTE_HEIGHT;
+  const leader = createElement('i', 'timeline__leader');
+  leader.style.left = `${note.anchor}px`;
+  leader.style.top = `${note.barBottom}px`;
+  leader.style.height = `${top + NOTE_HEIGHT - LEADER_GAP - note.barBottom}px`;
+
+  const label = createLabel(note.className, note, view);
+  // Screen readers have already heard this from the bar itself.
+  if (note.repeatsBar && !view.isSheet) label.setAttribute('aria-hidden', 'true');
+  label.style.left = `${note.left}px`;
+  label.style.top = `${top}px`;
   return [leader, label];
 }
 
-function drawName(dish, index, { sheet, picked }) {
-  const name = el(sheet ? 'div' : 'button', 'timeline__name', dish.name);
+function drawName(dish, index, { isSheet, selectedDishes }) {
+  const name = createElement(isSheet ? 'div' : 'button', 'timeline__name', dish.name);
   name.dir = 'auto';
-  if (sheet) return name;
-  name.dataset.dish = index;
+  if (isSheet) return name;
   name.type = 'button';
-  name.title = t('timeline.selectDish', { dish: dish.name });
-  name.setAttribute('aria-pressed', String(picked.has(index)));
+  name.dataset.dish = index;
+  name.title = translate('timeline.selectDish', { dish: dish.name });
+  name.setAttribute('aria-pressed', String(selectedDishes.has(index)));
   return name;
 }
 
+function drawTrack(dish, view) {
+  const track = createElement('div', 'timeline__track');
+  const { laneOf, laneCount } = stackSteps(dish.steps);
+  const barsHeight = laneCount * LANE_HEIGHT;
+  const drawn = dish.steps.map((step) => drawStep(step, laneOf.get(step.id) * LANE_HEIGHT, view));
+  const notes = stackNotes(drawn.flatMap((step) => step.notes), view.chartWidth);
+
+  track.append(...drawn.map((step) => step.bar), ...notes.placed.flatMap((note) => drawNote(note, barsHeight, view)));
+  if (!dish.steps.length) track.append(createElement('span', 'timeline__empty', translate('timeline.empty')));
+  track.style.height = `${barsHeight + notes.laneCount * NOTE_HEIGHT + LEADER_GAP}px`;
+  return track;
+}
+
 export function drawRow(dish, index, view) {
-  const row = el('div', 'timeline__row');
+  const row = createElement('div', 'timeline__row');
   row.setAttribute('role', 'group');
   row.setAttribute('aria-label', dish.name);
-  const track = el('div', 'timeline__track');
-  const { lanes, count } = stackBars(dish.steps);
-  const barsHeight = count * LANE;
-  const drawn = dish.steps.map((a) => drawBar(a, lanes.get(a.id) * LANE, view));
-  const notes = drawn.flatMap((d) => d.notes);
-  const noteLanes = stackNotes(notes, view.chart);
-
-  track.append(...drawn.map((d) => d.bar), ...notes.flatMap((note) => drawNote(note, barsHeight, view)));
-  if (!dish.steps.length) track.append(el('span', 'timeline__empty', t('timeline.empty')));
-  track.style.height = `${barsHeight + noteLanes * NOTE + 4}px`;
-  row.append(drawName(dish, index, view), track);
+  row.append(drawName(dish, index, view), drawTrack(dish, view));
   return row;
 }

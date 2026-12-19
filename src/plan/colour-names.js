@@ -1,4 +1,3 @@
-// Every CSS colour name, as hex.
 export const COLOUR_NAMES = new Map(`
   aliceblue f0f8ff antiquewhite faebd7 aqua 00ffff aquamarine 7fffd4 azure f0ffff beige f5f5dc bisque ffe4c4
   black 000000 blanchedalmond ffebcd blue 0000ff blueviolet 8a2be2 brown a52a2a burlywood deb887 cadetblue 5f9ea0
@@ -24,4 +23,4 @@ export const COLOUR_NAMES = new Map(`
   skyblue 87ceeb slateblue 6a5acd slategray 708090 slategrey 708090 snow fffafa springgreen 00ff7f steelblue 4682b4
   tan d2b48c teal 008080 thistle d8bfd8 tomato ff6347 turquoise 40e0d0 violet ee82ee wheat f5deb3 white ffffff
   whitesmoke f5f5f5 yellow ffff00 yellowgreen 9acd32
-`.trim().match(/\S+\s+\S+/g).map((pair) => pair.split(/\s+/)));
+`.match(/\w+ \w+/g).map((pair) => pair.split(' ')));

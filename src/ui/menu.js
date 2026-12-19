@@ -1,127 +1,163 @@
-// The right-click menu: colour, lock or delete whatever is picked.
-import { t } from '../i18n/index.js';
+import { translate } from '../i18n/index.js';
 import { isFaint } from '../plan/colours.js';
-import { canLock, canUnlock, colour, lock, pickedSteps, removeSelected, unlock } from './actions.js';
-import { $, el, focusDish, focusStep, setFill } from './dom.js';
+import { canLock, canUnlock, colourSelected, lock, removeSelected, selectedSteps, unlock, useDefaultColour } from './actions.js';
+import { byId, createElement, focusDish, focusStep, setFill } from './dom.js';
 import { hasSelection, pickDish, pickStep, state } from './state.js';
 
 const EDGE = 8;
 
-// Buttons as laid out, for moving between them with the arrow keys.
 let rows = [];
 let returnFocus = () => {};
 
-const isOpen = () => !$('menu').hidden;
-
-function close() {
-  if (!isOpen()) return;
-  const hadFocus = $('menu').contains(document.activeElement);
-  $('menu').hidden = true;
+function closeMenu() {
+  const menu = byId('menu');
+  if (menu.hidden) return;
+  const hadFocus = menu.contains(document.activeElement);
+  menu.hidden = true;
   if (hadFocus) returnFocus();
 }
 
-function button(label, command, enabled = true) {
-  const node = el('button', 'menu__item', label);
-  node.type = 'button';
-  node.setAttribute('role', 'menuitem');
-  node.disabled = !enabled;
-  node.addEventListener('click', () => {
-    close();
+function createItem(label, command, isEnabled) {
+  const item = createElement('button', 'menu__item', label);
+  item.type = 'button';
+  item.setAttribute('role', 'menuitem');
+  item.disabled = !isEnabled;
+  item.addEventListener('click', () => {
+    closeMenu();
     command();
   });
-  return node;
+  return item;
 }
 
-function choice(label, command, enabled, checked) {
-  const node = button(label, command, enabled);
-  node.setAttribute('role', 'menuitemradio');
-  node.setAttribute('aria-checked', String(checked));
-  return node;
+function createChoice(label, command, isEnabled, isChecked) {
+  const choice = createItem(label, command, isEnabled);
+  choice.setAttribute('role', 'menuitemradio');
+  choice.setAttribute('aria-checked', String(isChecked));
+  return choice;
 }
 
-function swatch(fill, number, steps) {
-  const checked = steps.length > 0 && steps.every((a) => a.hasOwnColour && a.colour === number);
-  const node = choice(String(number), () => colour(number), steps.length > 0, checked);
-  node.className = isFaint(fill) ? 'menu__swatch menu__swatch--faint' : 'menu__swatch';
-  setFill(node, fill);
-  node.title = t('menu.colour', { number });
-  node.setAttribute('aria-label', node.title);
-  return node;
+function createSwatch(fill, number, steps) {
+  const isChecked = steps.length > 0 && steps.every((step) => step.hasOwnColour && step.colour === number);
+  const swatch = createChoice(String(number), () => colourSelected(number), steps.length > 0, isChecked);
+  swatch.className = isFaint(fill) ? 'menu__swatch menu__swatch--faint' : 'menu__swatch';
+  swatch.title = translate('menu.colour', { number });
+  swatch.setAttribute('aria-label', swatch.title);
+  setFill(swatch, fill);
+  return swatch;
 }
 
-function build() {
-  const steps = pickedSteps();
-  const swatches = state.plan.palette.map((fill, i) => swatch(fill, i, steps));
-  const usesDefault = steps.length > 0 && steps.every((a) => !a.hasOwnColour);
-  const preset = choice(t('menu.default'), () => colour(null), steps.length > 0, usesDefault);
-  const locking = [button(t('toolbar.lock'), lock, canLock()), button(t('toolbar.unlock'), unlock, canUnlock())];
-  const remove = button(t('menu.delete'), removeSelected, hasSelection());
+function createSwatchGroup(swatches) {
+  const group = createElement('div', 'menu__swatches');
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', translate('menu.colours'));
+  group.append(...swatches);
+  return group;
+}
 
-  const colours = el('div', 'menu__swatches');
-  colours.setAttribute('role', 'group');
-  colours.setAttribute('aria-label', t('menu.colours'));
-  colours.append(...swatches);
-  $('menu').replaceChildren(colours, preset, el('hr', 'menu__divider'), ...locking, el('hr', 'menu__divider'), remove);
-  rows = [swatches, [preset], ...locking.map((node) => [node]), [remove]]
-    .map((row) => row.filter((node) => !node.disabled))
+function createDivider() {
+  return createElement('hr', 'menu__divider');
+}
+
+function drawMenu() {
+  const steps = selectedSteps();
+  const usesDefault = steps.length > 0 && steps.every((step) => !step.hasOwnColour);
+  const swatches = state.plan.palette.map((fill, number) => createSwatch(fill, number, steps));
+  const defaultItem = createChoice(translate('menu.default'), useDefaultColour, steps.length > 0, usesDefault);
+  const lockItem = createItem(translate('toolbar.lock'), lock, canLock());
+  const unlockItem = createItem(translate('toolbar.unlock'), unlock, canUnlock());
+  const deleteItem = createItem(translate('menu.delete'), removeSelected, hasSelection());
+
+  byId('menu').replaceChildren(createSwatchGroup(swatches), defaultItem, createDivider(), lockItem, unlockItem, createDivider(), deleteItem);
+  rows = [swatches, [defaultItem], [lockItem], [unlockItem], [deleteItem]]
+    .map((row) => row.filter((item) => !item.disabled))
     .filter((row) => row.length);
 }
 
-// Opens for a step or a dish's name, at the pointer or just below it.
-export function openMenu(target, point) {
-  const { id, dish } = target.dataset;
-  if (id) {
-    if (!state.selected.has(id)) pickStep(id);
-  } else if (!state.picked.has(Number(dish))) pickDish(Number(dish));
-  returnFocus = () => (id ? focusStep(id) : focusDish(dish));
+function keepOnScreen(position, size, screenSize) {
+  return Math.max(EDGE, Math.min(position, screenSize - size - EDGE));
+}
 
-  // Picking redraws the chart, so find the place on the new one.
-  returnFocus();
+function placeMenu({ left, top }) {
+  const menu = byId('menu');
+  menu.style.left = `${keepOnScreen(left, menu.offsetWidth, window.innerWidth)}px`;
+  menu.style.top = `${keepOnScreen(top, menu.offsetHeight, window.innerHeight)}px`;
+}
+
+function belowFocus() {
   const box = document.activeElement.getBoundingClientRect();
-  const { x, y } = point ?? { x: box.left + EDGE, y: box.bottom };
-  const menu = $('menu');
-  build();
-  menu.hidden = false;
-  menu.style.left = `${Math.max(EDGE, Math.min(x, window.innerWidth - menu.offsetWidth - EDGE))}px`;
-  menu.style.top = `${Math.max(EDGE, Math.min(y, window.innerHeight - menu.offsetHeight - EDGE))}px`;
+  return { left: box.left + EDGE, top: box.bottom };
+}
+
+function pickTarget({ id, dish }) {
+  if (id && !state.selectedSteps.has(id)) pickStep(id);
+  if (dish && !state.selectedDishes.has(Number(dish))) pickDish(Number(dish));
+}
+
+export function openMenu(target, position) {
+  const { id, dish } = target.dataset;
+  pickTarget({ id, dish });
+  returnFocus = () => (id ? focusStep(id) : focusDish(dish));
+  // Picking redraws the chart, so focus the new copy of the target.
+  returnFocus();
+  const place = position ?? belowFocus();
+
+  drawMenu();
+  byId('menu').hidden = false;
+  placeMenu(place);
   rows[0][0].focus({ preventScroll: true });
 }
 
-function onKey(event) {
-  const { key } = event;
+function itemAt(list, index) {
+  return list[(index + list.length) % list.length];
+}
+
+function nextItem(key) {
+  const row = rows.findIndex((items) => items.includes(document.activeElement));
+  if (row < 0) return null;
+  const column = rows[row].indexOf(document.activeElement);
+  switch (key) {
+    case 'ArrowDown':
+      return itemAt(rows, row + 1)[0];
+    case 'ArrowUp':
+      return itemAt(rows, row - 1)[0];
+    case 'ArrowRight':
+      return itemAt(rows[row], column + 1);
+    case 'ArrowLeft':
+      return itemAt(rows[row], column - 1);
+    default:
+      return null;
+  }
+}
+
+function onKeyDown(event) {
   // Keep Delete, Escape and the arrows from reaching the timeline.
   event.stopPropagation();
-  if (key === 'Escape' || key === 'Tab') {
-    event.preventDefault();
-    close();
-    return;
-  }
-  const row = rows.findIndex((nodes) => nodes.includes(document.activeElement));
-  if (row < 0) return;
-  const wrap = (list, i) => list[(i + list.length) % list.length];
-  const column = rows[row].indexOf(document.activeElement);
-  const next = {
-    ArrowDown: () => wrap(rows, row + 1)[0],
-    ArrowUp: () => wrap(rows, row - 1)[0],
-    ArrowRight: () => wrap(rows[row], column + 1),
-    ArrowLeft: () => wrap(rows[row], column - 1),
-  }[key];
-  if (!next) return;
+  const isClosing = event.key === 'Escape' || event.key === 'Tab';
+  const item = nextItem(event.key);
+  if (isClosing || item) event.preventDefault();
+  if (isClosing) closeMenu();
+  else item?.focus();
+}
+
+function onContextMenu(event) {
+  const target = event.target.closest('[data-id], [data-dish]');
+  if (!target || state.drag) return;
   event.preventDefault();
-  next().focus();
+  // The menu key sends this event too, but with no position worth using.
+  const usedPointer = event.button === 2 || event.ctrlKey;
+  openMenu(target, usedPointer ? { left: event.clientX, top: event.clientY } : undefined);
+}
+
+function onPressOutside(event) {
+  if (!byId('menu').contains(event.target)) closeMenu();
 }
 
 export function enableMenu() {
-  $('stage').addEventListener('contextmenu', (event) => {
-    const target = event.target.closest('[data-id], [data-dish]');
-    if (!target || state.drag) return;
-    event.preventDefault();
-    // The menu key reports no pointer position worth using.
-    openMenu(target, event.button === 2 || event.ctrlKey ? { x: event.clientX, y: event.clientY } : undefined);
-  });
-  $('menu').addEventListener('keydown', onKey);
-  $('menu').addEventListener('contextmenu', (event) => event.preventDefault());
-  window.addEventListener('pointerdown', (event) => { if (!$('menu').contains(event.target)) close(); }, true);
-  for (const type of ['blur', 'resize']) window.addEventListener(type, close);
-  $('stage').addEventListener('scroll', close);
+  byId('stage').addEventListener('contextmenu', onContextMenu);
+  byId('stage').addEventListener('scroll', closeMenu);
+  byId('menu').addEventListener('keydown', onKeyDown);
+  byId('menu').addEventListener('contextmenu', (event) => event.preventDefault());
+  window.addEventListener('pointerdown', onPressOutside, { capture: true });
+  window.addEventListener('blur', closeMenu);
+  window.addEventListener('resize', closeMenu);
 }

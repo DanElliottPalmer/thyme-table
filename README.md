@@ -50,5 +50,7 @@ Potatoes: 12:15 parboil 15m !kfm, roast 1h (toss @30m) !kfm
   makes every change, `actions.js` is what you can do to picked steps, and
   `timeline/` draws the chart.
 - `src/storage/` keeps plans in the browser and in links.
-- `src/i18n/` has the interface wording, one file per language.
+- `src/i18n/` has the interface wording, one file per language. To add one, copy
+  `en-GB.js`, translate the values and list it in `index.js`. `{name}` is filled
+  in by the app, and `**stars**` make text bold.
 - `styles/` is the CSS, in BEM, with states taken from attributes and pseudo-classes.

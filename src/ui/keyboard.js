@@ -1,45 +1,69 @@
-import { nudge, removeSelected, resize } from './actions.js';
-import { $ } from './dom.js';
-import { COARSE, FINE, cancelDrag } from './drag.js';
+import { moveSelected, removeSelected, resizeSelected } from './actions.js';
+import { byId } from './dom.js';
+import { COARSE_MINUTES, FINE_MINUTES, cancelDrag } from './drag.js';
 import { redo, undo } from './history.js';
 import { openMenu } from './menu.js';
 import { clearSelection, hasSelection, pickAll, state } from './state.js';
 import { isPreviewing, toggleText } from './views.js';
 
-// What a key does, or undefined to leave it to the browser.
-function commandFor(event) {
-  const key = event.key.toLowerCase();
+function undoOrRedo(event) {
+  if (state.drag) return;
+  if (event.shiftKey) redo();
+  else undo();
+}
+
+function moveOrResize(event, direction) {
+  const increment = event.shiftKey ? COARSE_MINUTES : FINE_MINUTES;
+  if (event.altKey) resizeSelected(direction, increment);
+  else moveSelected(direction, increment);
+}
+
+function shortcutFor(key, event) {
+  const isTyping = event.target === byId('plan-text');
+  if (key === '\\') return toggleText;
+  if (key === 'z') return () => undoOrRedo(event);
+  if (key === 'a' && !state.drag && !isTyping) return pickAll;
+  return null;
+}
+
+function timelineCommandFor(key, event) {
   const { id, dish } = event.target.dataset ?? {};
-  const shift = event.shiftKey;
-
-  if (event.metaKey || event.ctrlKey) {
-    if (key === '\\') return toggleText;
-    if (key === 'z') return () => { if (!state.drag) (shift ? redo : undo)(); };
-    if (key === 'a' && !state.drag && event.target !== $('plan-text')) return pickAll;
-    return undefined;
-  }
-  if (state.drag) return key === 'escape' ? cancelDrag : undefined;
-  if (event.target === $('plan-text')) return undefined;
-
   switch (key) {
-    // Macs have no menu key, so make sure this works everywhere.
-    case 'f10': return shift && (id || dish) ? () => openMenu(event.target) : undefined;
-    case 'escape': return clearSelection;
+    case 'f10': {
+      // Macs have no menu key, so Shift+F10 has to work everywhere.
+      const canOpenMenu = event.shiftKey && (id || dish);
+      return canOpenMenu ? () => openMenu(event.target) : null;
+    }
+    case 'escape':
+      return clearSelection;
     case 'delete':
-    case 'backspace': return hasSelection() ? removeSelected : undefined;
+    case 'backspace':
+      return hasSelection() ? removeSelected : null;
     case 'arrowleft':
+      return state.selectedSteps.size ? () => moveOrResize(event, -1) : null;
     case 'arrowright':
-      if (!state.selected.size) return undefined;
-      return () => (event.altKey ? resize : nudge)(key === 'arrowleft' ? -1 : 1, shift ? COARSE : FINE);
-    default: return undefined;
+      return state.selectedSteps.size ? () => moveOrResize(event, 1) : null;
+    default:
+      return null;
   }
 }
 
+function commandFor(event) {
+  const key = event.key.toLowerCase();
+  if (event.metaKey || event.ctrlKey) return shortcutFor(key, event);
+  if (state.drag) return key === 'escape' ? cancelDrag : null;
+  if (event.target === byId('plan-text')) return null;
+  return timelineCommandFor(key, event);
+}
+
+function onKeyDown(event) {
+  if (isPreviewing()) return;
+  const command = commandFor(event);
+  if (!command) return;
+  event.preventDefault();
+  command();
+}
+
 export function enableKeyboard() {
-  window.addEventListener('keydown', (event) => {
-    const command = isPreviewing() ? undefined : commandFor(event);
-    if (!command) return;
-    event.preventDefault();
-    command();
-  });
+  window.addEventListener('keydown', onKeyDown);
 }

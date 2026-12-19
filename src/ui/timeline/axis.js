@@ -1,61 +1,76 @@
-// The hours along the top, and the lines that run down the whole plan.
-import { clock, t } from '../../i18n/index.js';
-import { el } from '../dom.js';
-import { measure } from './labels.js';
+import { displayTime, translate } from '../../i18n/index.js';
+import { createElement } from '../dom.js';
+import { findLane, measureText } from './labels.js';
 
 const HOURS_HEIGHT = 28;
 const FLAG_HEIGHT = 20;
+const FLAG_PADDING = 8;
+const FLAG_OVERLAP = 2;
 
-export function drawAxis(plan, { span, x, chart, guide, dragTime, now }) {
-  const axis = el('div', 'timeline__axis');
-  const hours = el('div', 'timeline__hours');
-  const grid = el('div', 'timeline__grid');
-  axis.append(el('div', 'timeline__corner'), hours);
+function wholeHours(span) {
+  const hours = [];
+  for (let time = Math.ceil(span.from / 60) * 60; time <= span.to; time += 60) hours.push(time);
+  return hours;
+}
 
-  const line = (kind, mins) => {
-    const node = el('i', `timeline__line timeline__line--${kind}`);
-    node.style.left = `${x(mins)}px`;
-    grid.append(node);
-  };
-  const label = (className, mins, text) => {
-    const node = el('span', className, text);
-    node.setAttribute('aria-hidden', 'true');
-    node.style.left = `${x(mins)}px`;
-    hours.append(node);
-  };
-
-  for (let mins = Math.ceil(span.from / 60) * 60; mins <= span.to; mins += 60) {
-    line('hour', mins);
-    if (mins < span.to) label('timeline__hour', mins, clock(mins));
-  }
-
-  // Labels for nearby times go on separate levels above the hours.
-  const flags = [
+function flagsOf(plan) {
+  return [
     ...plan.moments.map(({ name, time }) => ({ name, time, kind: 'moment' })),
     { name: plan.serveName, time: plan.serveAt, kind: 'serve' },
-  ].sort((a, b) => a.time - b.time);
-  const levels = [];
-  for (const { name, time, kind } of flags) {
-    const text = t('timeline.mark', { name, time: clock(time) });
-    const half = measure(text) / 2 + 8;
-    const centre = Math.max(half, Math.min(chart - half, x(time)));
-    let level = levels.findIndex((edge) => edge <= centre - half);
-    if (level < 0) level = levels.length;
-    levels[level] = centre + half;
-    line(kind, time);
-    const flag = el('span', `timeline__flag timeline__flag--${kind}`, text);
-    flag.style.cssText = `left:${centre}px;bottom:${HOURS_HEIGHT - 2 + level * FLAG_HEIGHT}px`;
-    hours.append(flag);
+  ].sort((left, right) => left.time - right.time);
+}
+
+export function drawAxis(plan, { span, toPixels, chartWidth, guide, dragTime, now }) {
+  const axis = createElement('div', 'timeline__axis');
+  const hours = createElement('div', 'timeline__hours');
+  const grid = createElement('div', 'timeline__grid');
+  axis.append(createElement('div', 'timeline__corner'), hours);
+
+  function drawLine(kind, time) {
+    const line = createElement('i', `timeline__line timeline__line--${kind}`);
+    line.style.left = `${toPixels(time)}px`;
+    grid.append(line);
   }
 
-  if (guide !== null) line('guide', guide);
+  function drawLabel(className, time, text) {
+    const label = createElement('span', className, text);
+    label.setAttribute('aria-hidden', 'true');
+    label.style.left = `${toPixels(time)}px`;
+    hours.append(label);
+  }
+
+  function drawFlags(flags) {
+    const levelEnds = [];
+    for (const { name, time, kind } of flags) {
+      const text = translate('timeline.mark', { name, time: displayTime(time) });
+      const halfWidth = measureText(text) / 2 + FLAG_PADDING;
+      const centre = Math.max(halfWidth, Math.min(chartWidth - halfWidth, toPixels(time)));
+      const level = findLane(levelEnds, (end) => end <= centre - halfWidth);
+      levelEnds[level] = centre + halfWidth;
+
+      const flag = createElement('span', `timeline__flag timeline__flag--${kind}`, text);
+      flag.style.left = `${centre}px`;
+      flag.style.bottom = `${HOURS_HEIGHT - FLAG_OVERLAP + level * FLAG_HEIGHT}px`;
+      hours.append(flag);
+      drawLine(kind, time);
+    }
+    return levelEnds.length;
+  }
+
+  for (const time of wholeHours(span)) {
+    drawLine('hour', time);
+    if (time < span.to) drawLabel('timeline__hour', time, displayTime(time));
+  }
+  const levelCount = drawFlags(flagsOf(plan));
+
+  if (guide !== null) drawLine('guide', guide);
   if (dragTime !== null) {
-    line('drag', dragTime);
-    label('timeline__flag timeline__flag--drag', dragTime, clock(dragTime));
+    drawLine('drag', dragTime);
+    drawLabel('timeline__flag timeline__flag--drag', dragTime, displayTime(dragTime));
   }
   if (now !== null && now >= span.from && now <= span.to) {
-    line('now', now);
-    label('timeline__flag timeline__flag--now', now, t('timeline.now'));
+    drawLine('now', now);
+    drawLabel('timeline__flag timeline__flag--now', now, translate('timeline.now'));
   }
-  return { axis, grid, height: HOURS_HEIGHT + levels.length * FLAG_HEIGHT };
+  return { axis, grid, height: HOURS_HEIGHT + levelCount * FLAG_HEIGHT };
 }

@@ -1,46 +1,47 @@
-// Measuring labels and finding room for them.
-import { el } from '../dom.js';
+import { createElement } from '../dom.js';
 
 const FONT = '500 13px ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
-const pen = document.createElement('canvas').getContext('2d');
+const NOTE_GAP = 8;
 
-export function measure(text) {
-  pen.font = FONT;
-  return pen.measureText(text).width;
+const canvas = document.createElement('canvas').getContext('2d');
+
+export function measureText(text) {
+  canvas.font = FONT;
+  return canvas.measureText(text).width;
 }
 
-// Step names read slightly heavier than their times and durations.
-export function fillLabel(node, { lead, name, detail, locked }) {
-  if (locked) node.append(el('span', 'lock-icon'));
-  if (lead) node.append(el('span', 'detail', `${lead}\u00a0`));
-  node.append(name);
-  if (detail) node.append(el('span', 'detail', `\u00a0${detail}`));
+export function fillLabel(label, { lead, name, detail, isLocked }) {
+  if (isLocked) label.append(createElement('span', 'lock-icon'));
+  if (lead) label.append(createElement('span', 'detail', `${lead}\u00a0`));
+  label.append(name);
+  if (detail) label.append(createElement('span', 'detail', `\u00a0${detail}`));
 }
 
-// Overlapping actions in one dish stack instead of hiding each other.
-export function stackBars(steps) {
-  const ends = [];
-  const lanes = new Map();
-  for (const a of [...steps].sort((x, y) => x.start - y.start)) {
-    let lane = ends.findIndex((end) => end <= a.start);
-    if (lane < 0) lane = ends.length;
-    ends[lane] = a.end;
-    lanes.set(a.id, lane);
+export function findLane(lanes, isFree) {
+  const lane = lanes.findIndex(isFree);
+  return lane < 0 ? lanes.length : lane;
+}
+
+export function stackSteps(steps) {
+  const laneEnds = [];
+  const laneOf = new Map();
+  for (const step of [...steps].sort((left, right) => left.start - right.start)) {
+    const lane = findLane(laneEnds, (end) => end <= step.start);
+    laneEnds[lane] = step.end;
+    laneOf.set(step.id, lane);
   }
-  return { lanes, count: Math.max(1, ends.length) };
+  return { laneOf, laneCount: Math.max(1, laneEnds.length) };
 }
 
-// Labels that don't fit hang below the bar. Working right to left means a
-// label is only ever pushed below ones that start further right, so its
-// leader line never crosses their text.
-export function stackNotes(notes, width) {
-  const lanes = [];
-  for (const note of notes.sort((a, b) => b.x - a.x)) {
-    note.left = Math.max(0, Math.min(note.x, width - note.width));
-    let lane = lanes.findIndex((edge) => note.left + note.width + 8 <= edge);
-    if (lane < 0) lane = lanes.length;
-    lanes[lane] = note.left;
-    note.lane = lane;
-  }
-  return lanes.length;
+// Working right to left means a label is only ever pushed below ones that start
+// further right, so its leader line never crosses their text.
+export function stackNotes(notes, chartWidth) {
+  const laneStarts = [];
+  const placed = [...notes].sort((left, right) => right.anchor - left.anchor).map((note) => {
+    const left = Math.max(0, Math.min(note.anchor, chartWidth - note.width));
+    const lane = findLane(laneStarts, (start) => left + note.width + NOTE_GAP <= start);
+    laneStarts[lane] = left;
+    return { ...note, left, lane };
+  });
+  return { placed, laneCount: laneStarts.length };
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { locales } from '../src/i18n/index.js';
+import { setDuration } from '../src/plan/edits.js';
 import { parsePlan } from '../src/plan/schedule.js';
 import { tokenise } from '../src/syntax/lexer.js';
 import { parse } from '../src/syntax/parser.js';
@@ -17,9 +18,8 @@ test('the tree holds every part of a step with its place in the text', () => {
   const source = 'Feast\nPeas:\n  09:00 boil 5m #3 !a (stir @2m)';
   const [title, dish] = parse(source).nodes;
   const [step] = dish.lines[1].parts;
-  const written = (part) => source.slice(part.range.from, part.range.to);
   assert.deepEqual([title.text, dish.name, step.name], ['Feast', 'Peas', 'boil']);
-  assert.deepEqual([step, step.time, step.duration, step.colour, step.lock, step.reminders[0]].map(written),
+  assert.deepEqual([step, step.time, step.duration, step.colour, step.lock, step.reminders[0]].map(({ range }) => source.slice(range.from, range.to)),
     ['09:00 boil 5m #3 !a (stir @2m)', '09:00', '5m', '#3', '!a', 'stir @2m']);
 });
 
@@ -77,8 +77,7 @@ test('a second serving time points back to the first', () => {
   assert.deepEqual(errors.map(({ line, code, values }) => [line, code, values.first]), [[3, 'twoServes', 2]]);
 });
 
-test('resizing a step keeps the marks after a bare number of minutes', async () => {
-  const { setDuration } = await import('../src/plan/edits.js');
+test('resizing a step keeps the marks after a bare number of minutes', () => {
   const source = 'A: 09:00 roast 1h30 !kfm #3';
   assert.equal(setDuration(source, parsePlan(source), '0.0', 60), 'A: 09:00 roast 1h !kfm #3');
 });

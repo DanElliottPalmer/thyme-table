@@ -1,65 +1,87 @@
-// What the editor is showing and what is picked. Change it through these
-// functions, then call `refresh` to redraw.
-import { t } from '../i18n/index.js';
+import { translate } from '../i18n/index.js';
 import { allSteps } from '../plan/queries.js';
 import { parsePlan } from '../plan/schedule.js';
 
-const names = { step: t('plan.step'), serve: t('plan.serve') };
-let redraw = () => {};
+const DEFAULT_NAMES = { step: translate('plan.step'), serve: translate('plan.serve') };
 
 export const state = {
   text: '',
-  plan: parsePlan('', names),
-  // Ids of the picked steps.
-  selected: new Set(),
-  // Dishes picked by name, by index. Kept apart from steps so that a dish with
-  // no steps can be picked, and deleted, too.
-  picked: new Set(),
-  // The drag in progress, if any.
+  plan: parsePlan('', DEFAULT_NAMES),
+  selectedSteps: new Set(),
+  // Kept apart from steps so that a dish with no steps can be picked too.
+  selectedDishes: new Set(),
   drag: null,
 };
 
-export function onRefresh(callback) { redraw = callback; }
-export const refresh = () => redraw();
+let redraw = () => {};
+
+export function onRefresh(callback) {
+  redraw = callback;
+}
+
+export function refresh() {
+  redraw();
+}
+
+function idsOf(steps) {
+  return steps.map((step) => step.id);
+}
+
+function isWhollySelected(dishIndex) {
+  const dish = state.plan.dishes[dishIndex];
+  return dish !== undefined && dish.steps.every((step) => state.selectedSteps.has(step.id));
+}
+
+function dropPartlySelectedDishes() {
+  state.selectedDishes = new Set([...state.selectedDishes].filter(isWhollySelected));
+}
 
 export function show(text) {
   // Text boxes only keep plain line breaks, and positions have to match.
   state.text = text.replace(/\r\n?/g, '\n');
-  state.plan = parsePlan(state.text, names);
-  const { dishes } = state.plan;
-  const ids = new Set(allSteps(state.plan).map((a) => a.id));
-  state.selected = new Set([...state.selected].filter((id) => ids.has(id)));
-  state.picked = new Set([...state.picked].filter((i) => dishes[i]?.steps.every((a) => state.selected.has(a.id))));
+  state.plan = parsePlan(state.text, DEFAULT_NAMES);
+  const ids = new Set(idsOf(allSteps(state.plan)));
+  state.selectedSteps = new Set([...state.selectedSteps].filter((id) => ids.has(id)));
+  dropPartlySelectedDishes();
   refresh();
 }
 
-export function select(ids, dishes = []) {
-  state.selected = new Set(ids);
-  state.picked = new Set(dishes);
+export function select(stepIds, dishIndexes = []) {
+  state.selectedSteps = new Set(stepIds);
+  state.selectedDishes = new Set(dishIndexes);
 }
 
-export const hasSelection = () => state.selected.size > 0 || state.picked.size > 0;
+export function hasSelection() {
+  return state.selectedSteps.size > 0 || state.selectedDishes.size > 0;
+}
 
-export function pickStep(id, add) {
-  if (!add) select([id]);
-  else if (!state.selected.delete(id)) state.selected.add(id);
-  // A dish stops being picked once one of its steps isn't.
-  const { dishes } = state.plan;
-  state.picked = new Set([...state.picked].filter((i) => dishes[i].steps.every((a) => state.selected.has(a.id))));
+export function pickStep(id, keepOthers = false) {
+  if (!keepOthers) {
+    select([id]);
+  } else if (state.selectedSteps.has(id)) {
+    state.selectedSteps.delete(id);
+    dropPartlySelectedDishes();
+  } else {
+    state.selectedSteps.add(id);
+  }
   refresh();
 }
 
-export function pickDish(index, add) {
-  const { selected, picked } = state;
-  const ids = state.plan.dishes[index].steps.map((a) => a.id);
-  if (!add) select(ids, [index]);
-  else if (picked.has(index)) select([...selected].filter((id) => !ids.includes(id)), [...picked].filter((i) => i !== index));
-  else select([...selected, ...ids], [...picked, index]);
+export function pickDish(index, keepOthers = false) {
+  const { selectedSteps, selectedDishes } = state;
+  const ids = idsOf(state.plan.dishes[index].steps);
+  if (!keepOthers) {
+    select(ids, [index]);
+  } else if (selectedDishes.has(index)) {
+    select([...selectedSteps].filter((id) => !ids.includes(id)), [...selectedDishes].filter((other) => other !== index));
+  } else {
+    select([...selectedSteps, ...ids], [...selectedDishes, index]);
+  }
   refresh();
 }
 
 export function pickAll() {
-  select(allSteps(state.plan).map((a) => a.id), state.plan.dishes.keys());
+  select(idsOf(allSteps(state.plan)), state.plan.dishes.keys());
   refresh();
 }
 

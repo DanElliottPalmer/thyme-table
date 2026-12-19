@@ -1,33 +1,58 @@
-// What this browser remembers. Storage can be blocked, so reading falls back
-// to nothing and writing reports whether it worked.
-
 const PLAN = 'food-prep-schedule.plan-2';
 const TICKS = 'food-prep-schedule.done';
 const TEXT_OPEN = 'food-prep-schedule.text-open';
 const OWN_LINK = 'food-prep-schedule.own-link';
 
+// Browsers can block storage, and then even looking at it throws.
 function read(storage, key) {
-  try { return globalThis[storage].getItem(key); } catch { return null; }
+  try {
+    return globalThis[storage].getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 function write(storage, key, value) {
   try {
     globalThis[storage].setItem(key, value);
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
-export const readPlan = () => read('localStorage', PLAN);
-export const writePlan = (text) => write('localStorage', PLAN, text);
+export function readPlan() {
+  return read('localStorage', PLAN);
+}
+
+export function writePlan(text) {
+  return write('localStorage', PLAN, text);
+}
 
 export function readTicks() {
-  try { return new Set(JSON.parse(read('localStorage', TICKS)) ?? []); } catch { return new Set(); }
+  try {
+    return new Set(JSON.parse(read('localStorage', TICKS)) ?? []);
+  } catch {
+    return new Set();
+  }
 }
-export const writeTicks = (ticks) => write('localStorage', TICKS, JSON.stringify([...ticks]));
 
-export const readTextOpen = () => read('localStorage', TEXT_OPEN) !== 'no';
-export const writeTextOpen = (open) => write('localStorage', TEXT_OPEN, open ? 'yes' : 'no');
+export function writeTicks(ticks) {
+  return write('localStorage', TICKS, JSON.stringify([...ticks]));
+}
 
-// The last link this tab made for its own plan, to tell it from someone else's.
-export const readOwnLink = () => read('sessionStorage', OWN_LINK);
-export const writeOwnLink = (hash) => write('sessionStorage', OWN_LINK, hash);
+export function readTextOpen() {
+  return read('localStorage', TEXT_OPEN) !== 'no';
+}
+
+export function writeTextOpen(isOpen) {
+  return write('localStorage', TEXT_OPEN, isOpen ? 'yes' : 'no');
+}
+
+export function readOwnLink() {
+  return read('sessionStorage', OWN_LINK);
+}
+
+export function writeOwnLink(hash) {
+  return write('sessionStorage', OWN_LINK, hash);
+}

@@ -1,52 +1,68 @@
-// Picks the interface language and fills in its wording.
 import enGB from './en-GB.js';
 
-export const locales = { 'en-GB': enGB };
 const FALLBACK = 'en-GB';
+const MILLISECONDS_IN_MINUTE = 60 * 1000;
 
-// Exact match first ("en-GB"), then any region of the same language.
+export const locales = { 'en-GB': enGB };
+
+function languageOf(tag) {
+  return tag.split('-')[0].toLowerCase();
+}
+
 export function chooseLocale(wanted, available) {
   for (const tag of wanted) {
-    const language = tag.split('-')[0].toLowerCase();
-    const match = available.find((a) => a.toLowerCase() === tag.toLowerCase()) ??
-      available.find((a) => a.split('-')[0].toLowerCase() === language);
-    if (match) return match;
+    const exact = available.find((candidate) => candidate.toLowerCase() === tag.toLowerCase());
+    const sameLanguage = available.find((candidate) => languageOf(candidate) === languageOf(tag));
+    if (exact || sameLanguage) return exact ?? sameLanguage;
   }
   return FALLBACK;
 }
 
 export const locale = chooseLocale(globalThis.navigator?.languages ?? [], Object.keys(locales));
+
+// Times are minutes since midnight, so UTC keeps the local time zone out of it.
 const clockFormat = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
 
-export function t(key, values = {}) {
+export function translate(key, values = {}) {
   const message = locales[locale][key] ?? locales[FALLBACK][key] ?? key;
-  return message.replace(/\{(\w+)\}/g, (all, name) => (name in values ? String(values[name]) : all));
+  return message.replace(/\{(\w+)\}/g, (placeholder, name) => (name in values ? String(values[name]) : placeholder));
 }
 
-export const clock = (mins) => clockFormat.format(new Date(mins * 60000));
-export const lower = (text) => text.toLocaleLowerCase(locale);
+export function displayTime(time) {
+  return clockFormat.format(new Date(time * MILLISECONDS_IN_MINUTE));
+}
 
-export function duration(total) {
+export function displayDuration(total) {
   const hours = Math.floor(total / 60);
   const minutes = total % 60;
-  if (!hours) return t('duration.minutes', { minutes });
-  return t(minutes ? 'duration.both' : 'duration.hours', { hours, minutes });
+  if (!hours) return translate('duration.minutes', { minutes });
+  if (!minutes) return translate('duration.hours', { hours });
+  return translate('duration.both', { hours, minutes });
 }
 
-// Fills elements marked data-i18n, data-i18n-title or data-i18n-aria-label.
-export function applyWording(doc) {
-  doc.documentElement.lang = locale;
-  for (const node of doc.querySelectorAll('[data-i18n]')) {
-    node.replaceChildren(...t(node.dataset.i18n).split('**').map((text, i) => {
-      if (i % 2 === 0) return text;
-      const bold = doc.createElement('b');
-      bold.textContent = text;
-      return bold;
-    }));
+export function lowerCase(text) {
+  return text.toLocaleLowerCase(locale);
+}
+
+function boldStarred(text, page) {
+  return text.split('**').map((part, index) => {
+    const isStarred = index % 2 === 1;
+    if (!isStarred) return part;
+    const bold = page.createElement('b');
+    bold.textContent = part;
+    return bold;
+  });
+}
+
+export function applyWording(page) {
+  page.documentElement.lang = locale;
+  for (const element of page.querySelectorAll('[data-i18n]')) {
+    element.replaceChildren(...boldStarred(translate(element.dataset.i18n), page));
   }
-  for (const name of ['title', 'aria-label']) {
-    for (const node of doc.querySelectorAll(`[data-i18n-${name}]`)) {
-      node.setAttribute(name, t(node.getAttribute(`data-i18n-${name}`)));
+  for (const attribute of ['title', 'aria-label']) {
+    const keyAttribute = `data-i18n-${attribute}`;
+    for (const element of page.querySelectorAll(`[${keyAttribute}]`)) {
+      element.setAttribute(attribute, translate(element.getAttribute(keyAttribute)));
     }
   }
 }

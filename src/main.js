@@ -1,11 +1,10 @@
-// Starts the app and connects the toolbar, text box, timeline and printout.
 import { applyWording } from './i18n/index.js';
 import SAMPLE_PLAN from './sample.js';
 import { lock, unlock } from './ui/actions.js';
-import { $ } from './ui/dom.js';
+import { byId } from './ui/dom.js';
 import { enableDragging } from './ui/drag.js';
 import { drawEditor } from './ui/editor.js';
-import { clearHistory, redo, typed, undo } from './ui/history.js';
+import { clearHistory, commitTyping, redo, undo } from './ui/history.js';
 import { enableKeyboard } from './ui/keyboard.js';
 import { enableMenu } from './ui/menu.js';
 import { findPlan, keep, reportDamagedLink, save } from './ui/saving.js';
@@ -14,30 +13,42 @@ import { onRefresh, refresh, select, show, state } from './ui/state.js';
 import { enableViews, isPreviewing } from './ui/views.js';
 
 async function openPlan() {
-  const { text, damaged } = await findPlan();
+  const { text, isDamaged } = await findPlan();
   clearHistory();
   select([]);
   show(text ?? SAMPLE_PLAN);
-  if (damaged) reportDamagedLink(); else save();
+  if (isDamaged) reportDamagedLink();
+  else save();
+}
+
+function draw() {
+  drawEditor();
+  if (isPreviewing()) drawSheet(state.plan);
+}
+
+function redrawToFit() {
+  if (!state.drag) refresh();
+}
+
+function enableToolbar() {
+  const commands = { undo, redo, lock, unlock, keep };
+  for (const [id, command] of Object.entries(commands)) byId(id).addEventListener('click', command);
+  byId('print').addEventListener('click', () => window.print());
 }
 
 applyWording(document);
-onRefresh(() => {
-  drawEditor();
-  if (isPreviewing()) drawSheet(state.plan);
-});
+onRefresh(draw);
 
+enableToolbar();
 enableViews();
 enableDragging();
 enableKeyboard();
 enableMenu();
 enableTicks();
 
-$('plan-text').addEventListener('input', (event) => typed(event.target.value));
-for (const [id, command] of Object.entries({ undo, redo, lock, unlock, keep })) $(id).addEventListener('click', command);
-$('print').addEventListener('click', () => window.print());
+byId('plan-text').addEventListener('input', (event) => commitTyping(event.target.value));
 window.addEventListener('beforeprint', () => drawSheet(state.plan));
 window.addEventListener('hashchange', openPlan);
-new ResizeObserver(() => { if (!state.drag) refresh(); }).observe($('stage'));
+new ResizeObserver(redrawToFit).observe(byId('stage'));
 
 openPlan();

@@ -1,50 +1,70 @@
-// The things you can do to whatever is picked.
-import { t } from '../i18n/index.js';
+import { translate } from '../i18n/index.js';
 import { moveSteps, newLockName, removeItems, setColour, setDuration, setLock } from '../plan/edits.js';
 import { allSteps, findMove, roundTo, withLockedSteps } from '../plan/queries.js';
 import { announce, focusDish } from './dom.js';
 import { commit } from './history.js';
 import { select, state } from './state.js';
 
-// Picked steps, plus any locked to them.
-const pickedWithLocks = () => withLockedSteps(state.plan, state.selected);
+function selectedAndLockedIds() {
+  return withLockedSteps(state.plan, state.selectedSteps);
+}
 
-export const pickedSteps = () => allSteps(state.plan).filter((a) => state.selected.has(a.id));
-export const canLock = () => state.selected.size > 1;
-export const canUnlock = () => pickedSteps().some((a) => a.lock);
+export function selectedSteps() {
+  return allSteps(state.plan).filter((step) => state.selectedSteps.has(step.id));
+}
 
-// Null goes back to the plan's default. Leaves steps that are only locked to
-// the picked ones alone, since they move together but needn't match.
-export const colour = (number) => commit(setColour(state.text, state.plan, state.selected, number));
+export function canLock() {
+  return state.selectedSteps.size > 1;
+}
+
+export function canUnlock() {
+  return selectedSteps().some((step) => step.lock);
+}
 
 export function lock() {
-  commit(setLock(state.text, state.plan, pickedWithLocks(), newLockName(state.plan)));
+  commit(setLock(state.text, state.plan, selectedAndLockedIds(), newLockName(state.plan)));
 }
 
 export function unlock() {
-  commit(setLock(state.text, state.plan, pickedWithLocks(), null));
+  commit(setLock(state.text, state.plan, selectedAndLockedIds(), null));
 }
 
-export function nudge(direction, step) {
-  const ids = pickedWithLocks();
-  const { delta } = findMove(state.plan, ids, [...state.selected][0], direction * step, step);
+// Locked steps move together but needn't match, so this leaves them alone.
+export function colourSelected(number) {
+  commit(setColour(state.text, state.plan, state.selectedSteps, number));
+}
+
+export function useDefaultColour() {
+  commit(setColour(state.text, state.plan, state.selectedSteps, null));
+}
+
+export function moveSelected(direction, increment) {
+  const ids = selectedAndLockedIds();
+  const [firstId] = state.selectedSteps;
+  const { delta } = findMove(state.plan, ids, firstId, direction * increment, increment);
   commit(moveSteps(state.text, state.plan, ids, delta));
 }
 
-export function resize(direction, step) {
-  if (state.selected.size !== 1) return;
-  const [{ id, start, end }] = pickedSteps();
-  const to = Math.max(start + step, roundTo(end + direction * step, step));
-  commit(setDuration(state.text, state.plan, id, to - start));
+export function resizeSelected(direction, increment) {
+  if (state.selectedSteps.size !== 1) return;
+  const [{ id, start, end }] = selectedSteps();
+  const newEnd = Math.max(start + increment, roundTo(end + direction * increment, increment));
+  commit(setDuration(state.text, state.plan, id, newEnd - start));
+}
+
+function focusedDishIndex() {
+  const { id, dish } = document.activeElement?.dataset ?? {};
+  if (dish) return Number(dish);
+  return id ? Number(id.split('.')[0]) : 0;
 }
 
 export function removeSelected() {
-  const { id, dish } = document.activeElement?.dataset ?? {};
-  const index = Number(dish ?? id?.split('.')[0] ?? 0);
-  const text = removeItems(state.text, state.plan, state.picked, state.selected);
+  const index = focusedDishIndex();
+  const text = removeItems(state.text, state.plan, state.selectedDishes, state.selectedSteps);
   select([]);
   commit(text);
-  // Stay near what was deleted, so keyboard users keep their place.
+  // The focused button is gone, which would send keyboard users back to the
+  // top of the page.
   focusDish(Math.min(index, state.plan.dishes.length - 1));
-  announce(t('announce.deleted'));
+  announce(translate('announce.deleted'));
 }
