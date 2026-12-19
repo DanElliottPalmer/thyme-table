@@ -12,8 +12,10 @@
     <span id="save-state" role="status"></span>
     <button id="undo" type="button">Undo</button>
     <button id="redo" type="button">Redo</button>
+    <i class="divider"></i>
     <button id="lock" type="button">Lock together</button>
     <button id="unlock" type="button">Unlock</button>
+    <i class="divider"></i>
     <button id="preview" class="primary" type="button">Preview and print</button>
     <button id="edit" type="button" hidden>Back to editing</button>
     <button id="clear-ticks" type="button" hidden>Clear ticks</button>
@@ -40,7 +42,13 @@
     </section>
     <div class="board">
       <section id="stage" aria-label="Timeline"><div id="chart"></div></section>
-      <p class="hints">Drag to move, or drag the right edge to change the length. Hold Shift for 5-minute steps. Click a dish name to pick the whole dish, or Shift-click to pick several.</p>
+      <ul class="hints">
+        <li><b>Drag</b> to move</li>
+        <li><b>Drag right edge</b> to resize</li>
+        <li><b>Hold Shift</b> for 5-minute steps</li>
+        <li><b>Shift-click</b> to pick several</li>
+        <li><b>Click a dish</b> to pick it all</li>
+      </ul>
     </div>
   </main>
 

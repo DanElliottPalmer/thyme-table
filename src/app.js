@@ -199,14 +199,16 @@
     show(text);
   }
 
-  function setView(view) {
+  function setView(view, byKeyboard) {
     const previewing = view === 'sheet';
     $('edit-view').hidden = previewing;
     document.body.classList.toggle('previewing', previewing);
+    for (const divider of document.querySelectorAll('.divider')) divider.hidden = previewing;
     for (const id of ['undo', 'redo', 'lock', 'unlock', 'preview']) $(id).hidden = previewing;
     for (const id of ['edit', 'clear-ticks', 'print']) $(id).hidden = !previewing;
     if (previewing) Sheet.render(plan); else render();
-    $(previewing ? 'edit' : 'preview').focus();
+    // The button just used is now hidden, so keyboard users need a new focus.
+    if (byKeyboard) $(previewing ? 'edit' : 'preview').focus();
     window.scrollTo(0, 0);
   }
 
@@ -254,8 +256,8 @@
     save();
   });
   stage.addEventListener('pointerdown', startDrag);
-  $('preview').addEventListener('click', () => setView('sheet'));
-  $('edit').addEventListener('click', () => setView('edit'));
+  $('preview').addEventListener('click', (event) => setView('sheet', event.detail === 0));
+  $('edit').addEventListener('click', (event) => setView('edit', event.detail === 0));
   $('print').addEventListener('click', () => window.print());
   window.addEventListener('beforeprint', () => Sheet.render(plan));
   window.addEventListener('pointermove', moveDrag);

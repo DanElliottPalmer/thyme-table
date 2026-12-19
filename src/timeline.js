@@ -18,6 +18,14 @@
     return pen.measureText(text).width;
   }
 
+  // Step names read slightly heavier than their times and durations.
+  function fillLabel(node, { lead, name, detail, locked }) {
+    if (locked) node.append(el('span', 'lock'));
+    if (lead) node.append(el('span', 'quiet', `${lead}\u00a0`));
+    node.append(name);
+    if (detail) node.append(el('span', 'quiet', `\u00a0${detail}`));
+  }
+
   // Overlapping actions in one dish stack instead of hiding each other.
   function stackBars(actions) {
     const ends = [];
@@ -122,7 +130,11 @@
         const top = lanes.get(a.id) * LANE;
         const { key } = a;
         const label = sheet ? `${Plan.formatClock(a.start)} ${a.name}` : `${a.name} ${Plan.formatDuration(a.duration)}`;
+        const parts = sheet
+          ? { lead: Plan.formatClock(a.start), name: a.name }
+          : { name: a.name, detail: Plan.formatDuration(a.duration), locked: Boolean(a.tag) };
         const tickWidth = sheet ? 20 : 0;
+        const iconWidth = parts.locked ? 14 : 0;
         const bar = el('div', `bar ${a.kind}`);
         bar.dataset.id = a.id;
         bar.style.cssText = `left:${x(a.start)}px;top:${top}px;width:${barWidth}px;height:${BAR}px`;
@@ -135,16 +147,15 @@
           bar.setAttribute('aria-pressed', String(selected.has(a.id)));
           bar.classList.toggle('selected', selected.has(a.id));
           bar.classList.toggle('linked', linked.has(a.id) && !selected.has(a.id));
-          bar.classList.toggle('locked', Boolean(a.tag));
           bar.append(el('span', 'grip'));
         }
-        if (measure(label) + 18 + tickWidth <= barWidth) {
+        if (measure(label) + 18 + tickWidth + iconWidth <= barWidth) {
           const text = el('span', 'bar-label');
           if (sheet) text.append(tickBox(key, summary));
-          text.append(label);
+          fillLabel(text, parts);
           bar.append(text);
         } else {
-          notes.push({ x: x(a.start), top: top + BAR, text: label, key, width: measure(label) + 8 + tickWidth, kind: a.kind });
+          notes.push({ x: x(a.start), top: top + BAR, text: label, parts, key, width: measure(label) + 8 + tickWidth + iconWidth, kind: a.kind });
         }
         a.reminders.forEach((r, i) => {
           const at = a.start + r.offset;
@@ -152,7 +163,8 @@
           notch.style.left = `${r.offset * scale}px`;
           bar.append(notch);
           const text = sheet ? `${Plan.formatClock(at)} ${r.name}` : `${r.name} ${Plan.formatClock(at)}`;
-          notes.push({ x: x(at), top: top + BAR, text, key: `${key}/${i}`, width: measure(text) + 8 + tickWidth, kind: 'reminder' });
+          const noteParts = sheet ? { lead: Plan.formatClock(at), name: r.name } : { name: r.name, detail: Plan.formatClock(at) };
+          notes.push({ x: x(at), top: top + BAR, text, parts: noteParts, key: `${key}/${i}`, width: measure(text) + 8 + tickWidth, kind: 'reminder' });
         });
         track.append(bar);
       }
@@ -166,7 +178,7 @@
         const note = el('span', `note ${n.kind}`);
         note.style.cssText = `left:${n.left}px;top:${y}px`;
         if (sheet) note.append(tickBox(n.key, `${dish.name}: ${n.text}`));
-        note.append(n.text);
+        fillLabel(note, n.parts);
         track.append(leader, note);
       }
       if (!dish.actions.length) track.append(el('span', 'empty', 'No steps yet'));
