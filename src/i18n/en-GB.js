@@ -1,8 +1,15 @@
-export default {
+export const units = { hour: ['hrs'], minute: ['mins'] };
+
+export const messages = {
   'app.untitled': 'Dinner plan',
 
   'plan.step': 'Cook',
   'plan.serve': 'Serve',
+
+  'example.dish': 'Turkey',
+  'example.step': 'prep',
+  'example.reminder': 'stir',
+  'example.serve': 'serve',
 
   'toolbar.text.hide': 'Hide the plan text',
   'toolbar.text.show': 'Show the plan text',
@@ -103,7 +110,7 @@ export default {
   'duration.both': '{hours}h {minutes}m',
 
   'error.line': 'Line {line}: {message}',
-  'error.badTime': "“{text}” isn't a time of day. Try 09:30 or 2:15pm.",
+  'error.badTime': "“{text}” isn't a time of day. Use the 24-hour clock, like 09:30 or 14:15.",
   'error.needsDuration': '“{text}” needs to say how long it takes. Try “{fix}”.',
   'error.durationNeedsUnit': '“{text}” needs hours or minutes after the number. Try “{fix}”.',
   'error.zeroDuration': '“{text}” needs to take longer than 0.',

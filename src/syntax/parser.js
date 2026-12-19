@@ -2,7 +2,7 @@ import { COLOUR_NAMES } from '../plan/colour-names.js';
 import { parseColour } from '../plan/colours.js';
 import { tokenise } from './lexer.js';
 import { closestWord, withUnit } from './suggestions.js';
-import { parseClock, parseDuration } from './units.js';
+import { parseClock } from './units.js';
 
 function rangeOf(tokens) {
   return { from: tokens[0].from, to: tokens.at(-1).to };
@@ -73,7 +73,30 @@ function splitBrackets(tokens) {
   return { outside, brackets };
 }
 
-export function parse(source) {
+function minutesAfterHour(token, next) {
+  if (token.unit !== 'hour' || !next) return null;
+  if (next.unit === 'minute') return next.minutes;
+  // "1h30" leaves the minutes' unit out.
+  return /^\d+$/.test(next.text) ? Number(next.text) : null;
+}
+
+function joinDurations(tokens) {
+  const joined = [];
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    const next = tokens[index + 1];
+    const extra = minutesAfterHour(token, next);
+    if (extra === null) {
+      joined.push(token);
+    } else {
+      joined.push({ ...token, text: `${token.text} ${next.text}`, to: next.to, minutes: token.minutes + extra });
+      index += 1;
+    }
+  }
+  return joined;
+}
+
+export function parse(source, { unitWords, examples }) {
   const errors = [];
   const nodes = [];
   let dish = null;
@@ -94,16 +117,16 @@ export function parse(source) {
       return null;
     }
     if (!isMarked) {
-      const name = textOf(source, tokens.slice(0, -1)).replace(/\s+(at|after)$/i, '');
-      report(line, tokens, 'reminderNeedsMarker', { fix: `${name} @${offset.text}`.trim() });
+      const name = textOf(source, tokens.slice(0, -1));
+      report(line, tokens, 'reminderNeedsMarker', { fix: `${name} @${textOf(source, [offset])}`.trim() });
       return null;
     }
     const name = nameOf(source, tokens.slice(0, -2));
     if (!name) {
-      report(line, tokens, 'reminderNeedsName', { fix: `stir ${text}` });
+      report(line, tokens, 'reminderNeedsName', { fix: `${examples.reminder} ${text}` });
       return null;
     }
-    const minutes = parseDuration(offset.text);
+    const { minutes } = offset;
     if (minutes > duration) {
       report(line, tokens, 'reminderOutsideStep', { step: stepName, duration });
       return null;
@@ -158,13 +181,13 @@ export function parse(source) {
       report(line, tokens, fix ? 'durationNeedsUnit' : 'needsDuration', { fix: fix ?? `${text} 30m` });
       return unreadable;
     }
-    const minutes = parseDuration(length.text);
+    const { minutes } = length;
     if (minutes === 0) {
       report(line, tokens, 'zeroDuration');
       return unreadable;
     }
 
-    const name = nameOf(source, without(timed, clock, length)).replace(/\s+(duration|for)$/i, '');
+    const name = nameOf(source, without(timed, clock, length));
     return {
       type: 'step',
       name,
@@ -190,7 +213,7 @@ export function parse(source) {
     if (words.at(-1)?.type === 'colon') words.pop();
     const name = nameOf(source, words);
     if (!clock) {
-      report(line, line.tokens, 'serveNeedsTime', { fix: `> ${name || 'serve'} 14:00` });
+      report(line, line.tokens, 'serveNeedsTime', { fix: `> ${name || examples.serve} 14:00` });
       return;
     }
     const time = parseClock(clock.text);
@@ -262,12 +285,12 @@ export function parse(source) {
     const { tokens } = line;
     const text = textOf(source, tokens);
     if (!has(tokens, 'duration')) {
-      report(line, tokens, 'unknownLine', { dish: `${text}: prep 30m`, moment: `${text} 12:30` });
+      report(line, tokens, 'unknownLine', { dish: `${text}: ${examples.step} 30m`, moment: `${text} 12:30` });
       return;
     }
     const [first, ...rest] = tokens;
     const startsWithName = first.type === 'word' && rest[0].type === 'word';
-    const fix = startsWithName ? `${textOf(source, [first])}: ${textOf(source, rest)}` : `Turkey: ${text.replace(/^:\s*/, '')}`;
+    const fix = startsWithName ? `${textOf(source, [first])}: ${textOf(source, rest)}` : `${examples.dish}: ${text.replace(/^:\s*/, '')}`;
     report(line, tokens, 'needsDishName', { fix });
   }
 
@@ -299,7 +322,9 @@ export function parse(source) {
     else parseDish(line);
   }
 
-  const lines = tokenise(source).filter(({ tokens }) => tokens.length && tokens[0].type !== 'comment');
+  const lines = tokenise(source, unitWords)
+    .filter(({ tokens }) => tokens.length && tokens[0].type !== 'comment')
+    .map((line) => ({ ...line, tokens: joinDurations(line.tokens) }));
   lines.forEach((line, index) => parseLine(line, index === 0));
   return { type: 'plan', nodes, errors };
 }

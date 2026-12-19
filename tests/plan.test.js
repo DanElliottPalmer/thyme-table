@@ -2,36 +2,51 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { moveSteps, newLockName, removeItems, setColour, setDuration, setLock } from '../src/plan/edits.js';
 import { allSteps, findMove, runningOrder, timeWindow, withLockedSteps } from '../src/plan/queries.js';
-import { parsePlan } from '../src/plan/schedule.js';
-import { formatClock, parseDuration } from '../src/syntax/units.js';
+import { formatClock } from '../src/syntax/units.js';
+import { readPlan } from './read-plan.js';
 
 function times(text) {
-  return allSteps(parsePlan(text)).map(({ dish, name, start, end }) => `${dish} ${name} ${formatClock(start)}-${formatClock(end)}`);
+  return allSteps(readPlan(text)).map(({ dish, name, start, end }) => `${dish} ${name} ${formatClock(start)}-${formatClock(end)}`);
 }
 
 function describeErrors(plan) {
   return plan.errors.map((error) => `${error.line} ${error.code}`);
 }
 
+function readDuration(text) {
+  return allSteps(readPlan(`A: boil ${text}`))[0]?.duration ?? null;
+}
+
 test('durations in the ways people write them', () => {
-  for (const [text, minutes] of [['30m', 30], ['30 mins', 30], ['2h', 120], ['2 hours', 120], ['1h30', 90], ['1h 30m', 90], ['1.5 hours', 90], ['1 hour 15 minutes', 75]]) {
-    assert.equal(parseDuration(text), minutes, text);
-  }
-  assert.equal(parseDuration('soon'), null);
+  const cases = [['30m', 30], ['30 mins', 30], ['2h', 120], ['2 hours', 120], ['1h30', 90], ['1h 30m', 90], ['1.5 hours', 90], ['1,5 h', 90], ['1 hour 15 minutes', 75], ['2 hrs', 120]];
+  for (const [text, minutes] of cases) assert.equal(readDuration(text), minutes, text);
+  assert.equal(readDuration('soon'), null);
+});
+
+test('durations in other languages, with nothing written for them here', () => {
+  const cases = [['2 heures 30 minutes', 150], ['2 Stunden', 120], ['2 Std', 120], ['5 godzin', 300], ['3 godziny', 180], ['2 часа', 120],
+    ['45 минут', 45], ['2 ชั่วโมง', 120], ['30 นาที', 30], ['30分钟', 30], ['2 ώρες', 120], ['2 tuntia', 120], ['3 ساعات', 180]];
+  for (const [text, minutes] of cases) assert.equal(readDuration(text), minutes, text);
+});
+
+test('a unit has to be a whole word, unless the script has no spaces', () => {
+  for (const text of ['10 minced', '2 hot', '3 דקותיים']) assert.equal(readDuration(text), null, text);
+  const steps = allSteps(readPlan('A: 15分蒸す, 下ゆで15分, 10 minced pies 5m'));
+  assert.deepEqual(steps.map(({ name, duration }) => [name, duration]), [['蒸す', 15], ['下ゆで', 15], ['10 minced pies', 5]]);
 });
 
 test('untimed lines finish at serving time', () => {
-  assert.deepEqual(times('> serve 14:00\nturkey: prep duration 30 mins, cook duration 2 hours'),
+  assert.deepEqual(times('> serve 14:00\nturkey: prep 30 mins, cook 2 hours'),
     ['turkey Prep 11:30-12:00', 'turkey Cook 12:00-14:00']);
 });
 
 test('later steps follow on; leading ones meet the next fixed time', () => {
-  assert.deepEqual(times('A: peel 10m, 12:00 roast 1h, rest 5m, 1:30pm carve 10m'),
+  assert.deepEqual(times('A: peel 10m, 12:00 roast 1h, rest 5m, 13:30 carve 10m'),
     ['A Peel 11:50-12:00', 'A Roast 12:00-13:00', 'A Rest 13:00-13:05', 'A Carve 13:30-13:40']);
 });
 
 test('indented lines, title, reminders and locks', () => {
-  const plan = parsePlan('// note\nXmas\n> serve 13:00\n\nSpuds:\n  09:00 peel 20m !a\n  // note\n  roast 1h (toss @30m, shake @45m, foil off @-5m) !a');
+  const plan = readPlan('// note\nXmas\n> serve 13:00\n\nSpuds:\n  09:00 peel 20m !a\n  // note\n  roast 1h (toss @30m, shake @45m, foil off @-5m) !a');
   assert.deepEqual(plan.errors, []);
   assert.equal(plan.title, 'Xmas');
   const roast = plan.dishes[0].steps[1];
@@ -41,42 +56,42 @@ test('indented lines, title, reminders and locks', () => {
 });
 
 test('extra lines across the plan', () => {
-  const plan = parsePlan('> serve 14:00\ntest 10:00\nguests arrive 12:30pm\n13:00 open the wine\nserve starters: 13:30\nPeas: boil 5m');
+  const plan = readPlan('> serve 14:00\ntest 10:00\nguests arrive 12:30\n13:00 open the wine\nserve starters: 13:30\nPeas: boil 5m');
   assert.deepEqual(plan.errors, []);
   assert.equal(plan.serveAt, 840);
   assert.deepEqual(plan.moments.map((moment) => `${moment.name} ${formatClock(moment.time)}`),
     ['Test 10:00', 'Guests arrive 12:30', 'Open the wine 13:00', 'Serve starters 13:30']);
   assert.equal(plan.dishes.length, 1);
   assert.deepEqual(timeWindow(plan, 0), { from: 600, to: 840 });
-  assert.deepEqual(describeErrors(parsePlan('lunch 25:00\n> serve later\n09:00 prep 30m\n> eat 13:00\n> eat 14:00\nhello')), ['1 badTime', '2 serveNeedsTime', '3 needsDishName', '5 twoServes', '6 unknownLine']);
+  assert.deepEqual(describeErrors(readPlan('lunch 25:00\n> serve later\n09:00 prep 30m\n> eat 13:00\n> eat 14:00\nhello')), ['1 badTime', '2 serveNeedsTime', '3 needsDishName', '5 twoServes', '6 unknownLine']);
 });
 
 test('mistakes are reported by line and do not stop the rest', () => {
-  const plan = parsePlan('Turkey: roast\nhello\nPeas: 25:00 boil 5m\nHam: bake 1h (glaze @2h, baste @-2h)\nSauce: stir 5m (taste)');
+  const plan = readPlan('Turkey: roast\nhello\nPeas: 25:00 boil 5m\nHam: bake 1h (glaze @2h, baste @-2h)\nSauce: stir 5m (taste)');
   assert.deepEqual(plan.errors.map((error) => error.line), [1, 2, 3, 4, 4, 5]);
   assert.equal(plan.dishes.at(-1).steps.length, 1);
 });
 
 test('moving one step leaves its neighbours and the wording alone', () => {
   const text = '> serve 14:00\nTurkey:  prep 30 mins,   roast 2 hours (baste @1h)  , rest 30m';
-  const plan = parsePlan(text);
+  const plan = readPlan(text);
   const moved = moveSteps(text, plan, new Set(['0.1']), 10);
   assert.equal(moved, '> serve 14:00\nTurkey:  11:00 prep 30 mins,   11:40 roast 2 hours (baste @1h)  , 13:30 rest 30m');
 });
 
 test('every single or grouped move lands exactly where asked', () => {
   const text = '> serve 14:00\nA: prep 30m, 12:00 roast 1h, rest 5m\nB: peel 10m, boil 20m, 13:00 fry 5m, dry 5m';
-  const plan = parsePlan(text);
+  const plan = readPlan(text);
   const all = allSteps(plan);
   for (let mask = 1; mask < 1 << all.length; mask += 1) {
     const ids = new Set(all.filter((step, index) => mask & (1 << index)).map((step) => step.id));
-    const after = allSteps(parsePlan(moveSteps(text, plan, ids, -35)));
+    const after = allSteps(readPlan(moveSteps(text, plan, ids, -35)));
     assert.deepEqual(after.map((step) => step.start), all.map((step) => step.start + (ids.has(step.id) ? -35 : 0)));
   }
 });
 
 function remove(text, dishes, ids) {
-  return removeItems(text, parsePlan(text), new Set(dishes), new Set(ids));
+  return removeItems(text, readPlan(text), new Set(dishes), new Set(ids));
 }
 
 test('deleting a dish takes its lines and one gap', () => {
@@ -99,10 +114,10 @@ test('deleting steps leaves tidy text, and no steps means no dish', () => {
 
 test('steps left behind never move, whatever is deleted', () => {
   const text = '> serve 14:00\nA: prep 30m, 12:00 roast 1h, rest 5m, carve 5m\nB: peel 10m, boil 20m\n  13:00 fry 5m, dry 5m';
-  const all = allSteps(parsePlan(text));
+  const all = allSteps(readPlan(text));
   for (let mask = 0; mask < 1 << all.length; mask += 1) {
     const ids = all.filter((step, index) => mask & (1 << index)).map((step) => step.id);
-    const after = parsePlan(remove(text, [], ids));
+    const after = readPlan(remove(text, [], ids));
     assert.deepEqual(after.errors, []);
     assert.deepEqual(allSteps(after).map((step) => [step.dish, step.name, step.start]),
       all.filter((step) => !ids.includes(step.id)).map((step) => [step.dish, step.name, step.start]));
@@ -111,24 +126,24 @@ test('steps left behind never move, whatever is deleted', () => {
 
 test('resizing holds the start and pushes what follows', () => {
   const text = '> serve 14:00\nA: prep 30m, roast 1h';
-  assert.deepEqual(times(setDuration(text, parsePlan(text), '0.0', 45)), ['A Prep 12:30-13:15', 'A Roast 13:15-14:15']);
+  assert.deepEqual(times(setDuration(text, readPlan(text), '0.0', 45)), ['A Prep 12:30-13:15', 'A Roast 13:15-14:15']);
 });
 
 test('locking and unlocking round-trips the text', () => {
   const text = 'A: prep 30m, roast 1h (turn @5m)\nB: boil 10m';
   const ids = new Set(['0.1', '1.0']);
-  const locked = setLock(text, parsePlan(text), ids, 'kfm');
+  const locked = setLock(text, readPlan(text), ids, 'kfm');
   assert.equal(locked, 'A: prep 30m, roast 1h (turn @5m) !kfm\nB: boil 10m !kfm');
-  assert.equal(setLock(locked, parsePlan(locked), ids, null), text);
+  assert.equal(setLock(locked, readPlan(locked), ids, null), text);
 });
 
 test('new locks get three random letters, or more once those run out', () => {
-  assert.match(newLockName(parsePlan('')), /^[a-z]{3}$/);
-  assert.equal(newLockName(parsePlan('A: boil 5m !bbb'), () => 0), 'bbbb');
+  assert.match(newLockName(readPlan('')), /^[a-z]{3}$/);
+  assert.equal(newLockName(readPlan('A: boil 5m !bbb'), () => 0), 'bbbb');
 });
 
 test('moves by the minute or to five-minute marks, and stays in the day', () => {
-  const plan = parsePlan('A: 10:00 roast 33m\nB: 12:02 boil 10m');
+  const plan = readPlan('A: 10:00 roast 33m\nB: 12:02 boil 10m');
   const ids = new Set(['1.0']);
   assert.deepEqual(findMove(plan, ids, '1.0', 1.2, 1), { delta: 1, guide: null });
   assert.deepEqual(findMove(plan, ids, '1.0', 6, 5), { delta: 8, guide: null });
@@ -137,30 +152,30 @@ test('moves by the minute or to five-minute marks, and stays in the day', () => 
 });
 
 test('running order is sorted and only announces ends nothing follows', () => {
-  const plan = parsePlan('> serve 14:00\nA: 12:00 roast 1h (toss @30m), rest 10m\nB: 12:10 boil 10m');
+  const plan = readPlan('> serve 14:00\nA: 12:00 roast 1h (toss @30m), rest 10m\nB: 12:10 boil 10m');
   assert.deepEqual(runningOrder(plan).map((event) => [formatClock(event.time), event.type, event.step].filter(Boolean).join(' ')),
     ['12:00 start Roast', '12:10 start Boil', '12:20 end Boil', '12:30 reminder Toss', '13:00 start Rest', '13:10 end Rest', '14:00 serve']);
 });
 
 test('only the first line can be a title', () => {
-  assert.equal(parsePlan('\n// note\nFeast\nPeas: boil 5m').title, 'Feast');
-  for (const text of ['guests arrive 12:30', 'Peas: boil 5m', '> eat 14:00', '#default1']) assert.equal(parsePlan(`${text}\n`).title, '');
+  assert.equal(readPlan('\n// note\nFeast\nPeas: boil 5m').title, 'Feast');
+  for (const text of ['guests arrive 12:30', 'Peas: boil 5m', '> eat 14:00', '#default1']) assert.equal(readPlan(`${text}\n`).title, '');
 });
 
 test('the serving line can use any word', () => {
-  for (const [line, name] of [['> lunch 13:00', 'Lunch'], ['>13:00 à table', 'À table'], ['> 13:00', 'Serve'], ['> serve: 1:00pm', 'Serve']]) {
-    const plan = parsePlan(line);
+  for (const [line, name] of [['> lunch 13:00', 'Lunch'], ['>13:00 à table', 'À table'], ['> 13:00', 'Serve'], ['> serve: 13:00', 'Serve']]) {
+    const plan = readPlan(line);
     assert.deepEqual([plan.serveAt, plan.errors], [780, []], line);
     assert.equal(plan.serveName, name);
   }
 });
 
 test('colours: numbers, the default and the palette', () => {
-  const plan = parsePlan('#default2\n#3 = Tomato\n#4=#0aF\nA: prep 5m #3, fry 5m !x #4 (stir @1m), rest 5m');
+  const plan = readPlan('#default2\n#3 = Tomato\n#4=#0aF\nA: prep 5m #3, fry 5m !x #4 (stir @1m), rest 5m');
   assert.deepEqual(plan.errors, []);
   assert.deepEqual(plan.dishes[0].steps.map((step) => [step.name, step.colour, step.lock]), [['Prep', 3, null], ['Fry', 4, 'x'], ['Rest', 2, null]]);
-  assert.deepEqual([plan.palette[3], plan.palette[4], plan.palette[0]], ['#ff6347', '#00aaff', parsePlan('').palette[0]]);
-  const bad = parsePlan('#default12\n#3 = blurple\n#12 = red\n#4 = #12345\nA: boil 5m #red, fry 5m #12, dry 5m #');
+  assert.deepEqual([plan.palette[3], plan.palette[4], plan.palette[0]], ['#ff6347', '#00aaff', readPlan('').palette[0]]);
+  const bad = readPlan('#default12\n#3 = blurple\n#12 = red\n#4 = #12345\nA: boil 5m #red, fry 5m #12, dry 5m #');
   assert.deepEqual(describeErrors(bad),
     ['1 badDefault', '2 misspeltColour', '3 badColour', '4 unknownColour', '5 colourNeedsNumber', '5 badColour', '5 badColour']);
   assert.deepEqual(bad.dishes[0].steps.map((step) => [step.name, step.colour]), [['Boil', 1], ['Fry', 1], ['Dry', 1]]);
@@ -168,12 +183,12 @@ test('colours: numbers, the default and the palette', () => {
 
 test('reminders from the end stay put when a step is resized', () => {
   const text = 'A: 09:00 roast 3h (baste @1h, foil off @-30m)';
-  const plan = parsePlan(setDuration(text, parsePlan(text), '0.0', 210));
+  const plan = readPlan(setDuration(text, readPlan(text), '0.0', 210));
   assert.deepEqual(plan.dishes[0].steps[0].reminders.map((reminder) => reminder.offset), [60, 180]);
 });
 
 function summarise(text) {
-  const { errors, title, serveAt, serveName, moments, dishes } = parsePlan(text);
+  const { errors, title, serveAt, serveName, moments, dishes } = readPlan(text);
   const steps = dishes.flatMap((dish) => dish.steps);
   return [errors, title, serveAt, serveName, moments.map(({ name, time }) => [name, time]),
     steps.map((step) => [step.dish, step.name, step.start, step.duration, step.colour, step.lock, step.reminders])];
@@ -185,13 +200,13 @@ test('Japanese, with or without full-width symbols and spaces', () => {
     [['じゃがいも', '下ゆで', 735, 15, 3, null, []], ['じゃがいも', 'ロースト', 750, 75, 1, 'あ', [{ name: '混ぜる', offset: 30 }, { name: '外す', offset: 65 }]]]]);
   const wide = 'ごちそう！\n＞食事１４：００\n来客１２：３０\nじゃがいも：１２：１５　下ゆで１５分間＃３、ロースト１時間１５分（混ぜる＠３０分、外す＠−１０分）！あ';
   assert.deepEqual(summarise(wide), summarise(plain));
-  const [first] = allSteps(parsePlan(wide));
+  const [first] = allSteps(readPlan(wide));
   assert.equal(wide.slice(first.node.duration.range.from, first.node.duration.range.to), '１５分間');
-  assert.equal(allSteps(parsePlan(moveSteps(wide, parsePlan(wide), new Set(['0.0']), 5)))[0].start, 740);
+  assert.equal(allSteps(readPlan(moveSteps(wide, readPlan(wide), new Set(['0.0']), 5)))[0].start, 740);
 });
 
 test('Hebrew', () => {
-  const plan = parsePlan('ארוחת חג\n> ארוחה 14:00\nתפוחי אדמה: 12:15 בישול 15 דקות #3, צלייה 2 שעות ו-30 דקות (לערבב @30 דק׳) !kfm');
+  const plan = readPlan('ארוחת חג\n> ארוחה 14:00\nתפוחי אדמה: 12:15 בישול 15 דקות #3, צלייה 2 שעות 30 דקות (לערבב @30 דק׳) !kfm');
   assert.deepEqual(plan.errors, []);
   assert.deepEqual([plan.title, plan.serveName, plan.dishes[0].name], ['ארוחת חג', 'ארוחה', 'תפוחי אדמה']);
   assert.deepEqual(plan.dishes[0].steps.map((step) => [step.name, step.duration, step.lock]), [['בישול', 15, null], ['צלייה', 150, 'kfm']]);
@@ -199,7 +214,7 @@ test('Hebrew', () => {
 });
 
 function colour(text, ids, number) {
-  return setColour(text, parsePlan(text), new Set(ids), number);
+  return setColour(text, readPlan(text), new Set(ids), number);
 }
 
 test('setting and clearing colours changes nothing else', () => {

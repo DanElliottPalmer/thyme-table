@@ -1,9 +1,13 @@
-import enGB from './en-GB.js';
+import * as enGB from './en-GB.js';
+import * as he from './he.js';
+import * as ja from './ja.js';
+import { buildUnitWords } from './unit-words.js';
 
 const FALLBACK = 'en-GB';
 const MILLISECONDS_IN_MINUTE = 60 * 1000;
 
-export const locales = { 'en-GB': enGB };
+export const locales = { 'en-GB': enGB.messages };
+export const unitWords = buildUnitWords([enGB.units, he.units, ja.units]);
 
 function languageOf(tag) {
   return tag.split('-')[0].toLowerCase();

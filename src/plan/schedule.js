@@ -4,7 +4,6 @@ import { PALETTE } from './colours.js';
 
 const DEFAULT_SERVE = 14 * 60;
 const DEFAULT_COLOUR = 1;
-const DEFAULT_NAMES = { step: 'Cook', serve: 'Serve' };
 
 function capitalise(text) {
   return text.charAt(0).toUpperCase() + text.slice(1);
@@ -80,8 +79,8 @@ function scheduleErrors(dishes) {
   }));
 }
 
-export function parsePlan(source, names = DEFAULT_NAMES) {
-  const { nodes, errors } = parse(source);
+export function parsePlan(source, { unitWords, examples, names }) {
+  const { nodes, errors } = parse(source, { unitWords, examples });
 
   function nodesOf(type) {
     return nodes.filter((node) => node.type === type);
