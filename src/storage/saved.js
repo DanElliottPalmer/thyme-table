@@ -1,10 +1,7 @@
 // What this browser remembers. Storage can be blocked, so reading falls back
 // to nothing and writing reports whether it worked.
-import { upgrade } from '../plan/legacy.js';
 
 const PLAN = 'food-prep-schedule.plan-2';
-// Plans saved in the first syntax. Read once, then kept as a backup.
-const OLD_PLAN = 'food-prep-schedule.plan';
 const TICKS = 'food-prep-schedule.done';
 const TEXT_OPEN = 'food-prep-schedule.text-open';
 const OWN_LINK = 'food-prep-schedule.own-link';
@@ -20,10 +17,7 @@ function write(storage, key, value) {
   } catch { return false; }
 }
 
-export function readPlan() {
-  const old = read('localStorage', OLD_PLAN);
-  return read('localStorage', PLAN) ?? (old === null ? null : upgrade(old));
-}
+export const readPlan = () => read('localStorage', PLAN);
 export const writePlan = (text) => write('localStorage', PLAN, text);
 
 export function readTicks() {

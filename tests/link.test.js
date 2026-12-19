@@ -23,8 +23,3 @@ test('other fragments are ignored and damaged links are refused', async () => {
   await assert.rejects(decodeLink(hash.slice(0, -40)));
   await assert.rejects(decodeLink('#p=%%%'));
 });
-
-test('links in the first syntax are converted', async () => {
-  const hash = await encodeLink('# Xmas\nserve 13:00\nPeas: boil 5m (stir at 2m) #a');
-  assert.equal(await decodeLink(hash.replace('#p=', '#plan=')), 'Xmas\n> serve 13:00\nPeas: boil 5m (stir @2m) !a');
-});

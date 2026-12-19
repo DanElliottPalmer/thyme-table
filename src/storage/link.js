@@ -1,10 +1,6 @@
 // Packs the plan text into a URL fragment: deflated, then URL-safe base64.
 // Browsers never send the fragment to a server.
-import { upgrade } from '../plan/legacy.js';
-
 const PREFIX = '#p=';
-// Links made before the plan syntax changed. They are converted on opening.
-const OLD_PREFIX = '#plan=';
 
 async function pipe(bytes, stream) {
   const piped = new Blob([bytes]).stream().pipeThrough(stream);
@@ -19,10 +15,8 @@ export async function encodeLink(text) {
 
 // Resolves to null when there is no plan in the link; throws if it is damaged.
 export async function decodeLink(hash) {
-  const prefix = [PREFIX, OLD_PREFIX].find((p) => hash.startsWith(p));
-  if (!prefix) return null;
-  const binary = atob(hash.slice(prefix.length).replace(/-/g, '+').replace(/_/g, '/'));
+  if (!hash.startsWith(PREFIX)) return null;
+  const binary = atob(hash.slice(PREFIX.length).replace(/-/g, '+').replace(/_/g, '/'));
   const bytes = await pipe(Uint8Array.from(binary, (c) => c.charCodeAt(0)), new DecompressionStream('deflate-raw'));
-  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  return prefix === OLD_PREFIX ? upgrade(text) : text;
+  return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
 }
