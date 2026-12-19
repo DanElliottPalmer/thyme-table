@@ -12,6 +12,7 @@ export default {
   'toolbar.text.hide': 'Hide the plan text',
   'toolbar.text.show': 'Show the plan text',
   'toolbar.shortcut': '{label} ({keys})',
+  'toolbar.keep': 'Save to your plans',
   'toolbar.undo': 'Undo',
   'toolbar.redo': 'Redo',
   'toolbar.lock': 'Lock together',
@@ -26,6 +27,8 @@ export default {
   'plans.delete': 'Delete this plan',
   'plans.confirmDelete': 'Delete “{title}”? You can\'t undo this.',
 
+  'status.shared': 'Shared with you, not saved yet',
+  'status.damagedLink': 'That link is damaged, so this is your own plan',
   'status.notSaved': 'Not saved: this browser is blocking storage',
 
   'editor.region': 'Plan text',

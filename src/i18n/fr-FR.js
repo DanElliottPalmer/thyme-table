@@ -14,6 +14,7 @@ export default {
   'toolbar.text.hide': 'Masquer le texte du plan',
   'toolbar.text.show': 'Afficher le texte du plan',
   'toolbar.shortcut': '{label} ({keys})',
+  'toolbar.keep': 'Enregistrer dans vos plans',
   'toolbar.undo': 'Annuler',
   'toolbar.redo': 'Rétablir',
   'toolbar.lock': 'Lier',
@@ -28,6 +29,8 @@ export default {
   'plans.delete': 'Supprimer ce plan',
   'plans.confirmDelete': 'Supprimer « {title} » ? Cette action est irréversible.',
 
+  'status.shared': 'Partagé avec vous, pas encore enregistré',
+  'status.damagedLink': 'Ce lien est endommagé, voici donc votre propre plan',
   'status.notSaved': 'Non enregistré : ce navigateur bloque le stockage',
 
   'editor.region': 'Texte du plan',

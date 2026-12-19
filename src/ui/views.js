@@ -39,13 +39,13 @@ export function isShowingSchedule() {
   return !byId('schedule').hidden;
 }
 
-function setPreviewing(previewing, event) {
+function setPreviewing(previewing, event = null) {
   document.body.classList.toggle('app--previewing', previewing);
   drawLayout();
   refresh();
   // A click made with the keyboard has no click count. The button just used is
   // now hidden, so keyboard users need a new focus.
-  const usedKeyboard = event.detail === 0;
+  const usedKeyboard = event?.detail === 0;
   if (usedKeyboard) byId(previewing ? 'edit' : 'preview').focus();
   window.scrollTo(0, 0);
 }
@@ -90,6 +90,11 @@ function highlight(from, to) {
 function openText() {
   if (isPhone()) showOnPhone(true);
   else showText(true);
+}
+
+// Phones have no preview, and open on the schedule anyway.
+export function startPreviewing() {
+  if (!isPhone()) setPreviewing(true);
 }
 
 export function startWriting() {

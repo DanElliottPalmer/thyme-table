@@ -7,8 +7,9 @@ import { enableKeyboard } from './ui/keyboard.js';
 import { enableLanguages } from './ui/language.js';
 import { enableMenu } from './ui/menu.js';
 import { drawPanel, enablePanel } from './ui/panel.js';
-import { openLastPlan } from './ui/plans.js';
+import { openFirstPlan } from './ui/plans.js';
 import { enablePlansMenu } from './ui/plans-menu.js';
+import { save } from './ui/saving.js';
 import { drawSheet, enableSheetClock } from './ui/sheet.js';
 import { onRefresh, refresh, state } from './ui/state.js';
 import { drawSchedule, enableSchedule } from './ui/schedule.js';
@@ -29,7 +30,7 @@ function redrawToFit() {
 }
 
 function enableToolbar() {
-  const commands = { undo, redo, lock, unlock };
+  const commands = { undo, redo, lock, unlock, keep: save };
   for (const [id, command] of Object.entries(commands)) byId(id).addEventListener('click', command);
   for (const id of ['clear-ticks', 'schedule-clear']) byId(id).addEventListener('click', clearTicks);
   for (const id of ['print', 'schedule-print']) byId(id).addEventListener('click', () => window.print());
@@ -54,4 +55,4 @@ byId('plan-text').addEventListener('input', (event) => commitTyping(event.target
 window.addEventListener('beforeprint', () => drawSheet(state.plan));
 new ResizeObserver(redrawToFit).observe(byId('stage'));
 
-await openLastPlan();
+await openFirstPlan();
