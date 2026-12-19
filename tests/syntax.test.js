@@ -23,6 +23,17 @@ test('the tree holds every part of a step with its place in the text', () => {
     ['09:00 boil 5m #3 !a (stir @2m)', '09:00', '5m', '#3', '!a', 'stir @2m']);
 });
 
+test('a line of dashes starts a day, however a phone writes it', () => {
+  for (const dashes of ['---', '-----', '—', '—-', '——', '–--', '−−−', '－－－']) {
+    const { nodes, errors } = parse(`Bread\n${dashes} Feed day: one\nStarter: 09:00 feed 10m\n${dashes}`, language.examples);
+    assert.deepEqual(errors, [], dashes);
+    assert.deepEqual(nodes.map(({ type, name }) => [type, name]), [['title', undefined], ['day', 'Feed day: one'], ['dish', 'Starter'], ['day', '']], dashes);
+  }
+  const { nodes } = parse('A: boil 5m\n--- Friday\n  fry 5m', language.examples);
+  assert.equal(nodes[0].lines.length, 1);
+  assert.deepEqual(readPlan('- A: boil 5m').errors, []);
+});
+
 test('mistakes say what is wrong, where, and how to fix it', () => {
   const cases = [
     ['A: boil', 'needsDuration', 'boil', 'boil 30m'],

@@ -19,6 +19,8 @@ const DURATION = String.raw`${NUMBER}\s*(?:h(?:${EXTRA_MINUTES})?|m)(?!${SPACED_
 const LINE_START_RULES = [
   { type: 'comment', pattern: /\/\/.*/y },
   { type: 'serve', pattern: />/y },
+  // iPhones turn typed hyphens into long dashes.
+  { type: 'day', pattern: /—[-–—]*|[-–—]{3,}/y },
 ];
 
 // Order matters: "09:00" must be tried as a time before "09" becomes a word.

@@ -258,6 +258,13 @@ export function parse(source, examples) {
     }
   }
 
+  function parseDay(line) {
+    const name = nameOf(source, line.tokens.slice(1));
+    nodes.push({ type: 'day', name, line: line.number, range: rangeOf(line.tokens) });
+    // Indented lines can't carry on a dish from the day before.
+    dish = null;
+  }
+
   function parseMoment(line) {
     const { tokens } = line;
     const first = tokens[0];
@@ -322,6 +329,7 @@ export function parse(source, examples) {
     const isSetting = first.type === 'colour' && (!inDish || second?.type === 'equals' || /^#default/i.test(first.text));
 
     if (first.type === 'serve') parseServe(line);
+    else if (first.type === 'day') parseDay(line);
     else if (isSetting) parseSetting(line);
     else if (inDish) addSteps(line, tokens);
     else if (parseMoment(line)) return;
