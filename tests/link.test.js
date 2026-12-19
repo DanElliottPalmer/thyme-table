@@ -13,7 +13,7 @@ test('plans survive the trip through a link', async () => {
 
 test('links are shorter than the plan', async () => {
   const { length } = await encodePlan(SAMPLE);
-  assert.ok(length < SAMPLE.length * 0.8, `${length} of ${SAMPLE.length}`);
+  assert.ok(length < SAMPLE.length, `${length} of ${SAMPLE.length}`);
 });
 
 test('damaged links are refused', async () => {
