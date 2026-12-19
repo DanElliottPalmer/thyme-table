@@ -1,5 +1,6 @@
 (function () {
   const STORE = 'food-prep-schedule.plan';
+  const TEXT_STORE = 'food-prep-schedule.text-open';
   const NAME_WIDTH = 148;
   const MIN_HOUR = 104;
   const FINE = 1;
@@ -102,7 +103,17 @@
     commit(Plan.moveActions(shown, plan, ids, allowed));
   }
 
+  function showText(open) {
+    $('writing').hidden = !open;
+    const button = $('toggle-text');
+    button.setAttribute('aria-expanded', String(open));
+    button.title = `${open ? 'Hide' : 'Show'} the plan text (${/Mac/.test(navigator.platform) ? '⌘' : 'Ctrl+'}\\)`;
+    button.setAttribute('aria-label', `${open ? 'Hide' : 'Show'} the plan text`);
+    try { localStorage.setItem(TEXT_STORE, open ? 'yes' : 'no'); } catch { /* opens again next time */ }
+  }
+
   function revealText(id) {
+    showText(true);
     const action = Plan.allActions(plan).find((a) => a.id === id);
     editor.focus();
     editor.setSelectionRange(action.from, action.to);
@@ -204,6 +215,7 @@
     $('edit-view').hidden = previewing;
     document.body.classList.toggle('previewing', previewing);
     for (const divider of document.querySelectorAll('.divider')) divider.hidden = previewing;
+    $('toggle-text').hidden = previewing;
     for (const id of ['undo', 'redo', 'lock', 'unlock', 'preview']) $(id).hidden = previewing;
     for (const id of ['edit', 'clear-ticks', 'print']) $(id).hidden = !previewing;
     if (previewing) Sheet.render(plan); else render();
@@ -216,6 +228,11 @@
     if (document.body.classList.contains('previewing')) return;
     const command = event.metaKey || event.ctrlKey;
     const key = event.key.toLowerCase();
+    if (command && key === '\\') {
+      event.preventDefault();
+      showText($('writing').hidden);
+      return;
+    }
     if (command && key === 'z') {
       event.preventDefault();
       if (drag) return;
@@ -264,11 +281,15 @@
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);
   window.addEventListener('keydown', onKey);
+  $('toggle-text').addEventListener('click', () => showText($('writing').hidden));
   $('undo').addEventListener('click', undo);
   $('redo').addEventListener('click', redo);
   $('lock').addEventListener('click', lock);
   $('unlock').addEventListener('click', unlock);
 
+  let textOpen = true;
+  try { textOpen = localStorage.getItem(TEXT_STORE) !== 'no'; } catch { /* keep it open */ }
+  showText(textOpen);
   show(load() ?? window.SAMPLE_PLAN);
   new ResizeObserver(() => { if (!drag) render(); }).observe(stage);
 })();
