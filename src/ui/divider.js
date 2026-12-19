@@ -1,7 +1,6 @@
 import { readTextWidth, writeTextWidth } from '../storage/saved.js';
 import { byId } from './dom.js';
 
-const DEFAULT_WIDTH = 340;
 const FINE_PIXELS = 10;
 const COARSE_PIXELS = 50;
 
@@ -34,6 +33,12 @@ function setWidth(wanted) {
 
 function changeWidth(wanted) {
   setWidth(wanted);
+  writeTextWidth(currentWidth());
+}
+
+function resetWidth() {
+  byId('edit-view').style.removeProperty('--writing-width');
+  describeWidth();
   writeTextWidth(currentWidth());
 }
 
@@ -92,7 +97,7 @@ export function enableDivider() {
   divider.addEventListener('pointerdown', onPointerDown);
   divider.addEventListener('pointermove', onPointerMove);
   divider.addEventListener('lostpointercapture', onRelease);
-  divider.addEventListener('dblclick', () => changeWidth(DEFAULT_WIDTH));
+  divider.addEventListener('dblclick', resetWidth);
   divider.addEventListener('keydown', onKeyDown);
   divider.addEventListener('focus', describeWidth);
 }

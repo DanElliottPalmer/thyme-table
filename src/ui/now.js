@@ -1,6 +1,7 @@
 import { displayTime, translate } from '../i18n/index.js';
 import { dayOf } from '../plan/days.js';
 import { createElement } from './dom.js';
+import { toRem } from './text-size.js';
 
 function describeNow(now) {
   return translate('timeline.mark', { name: translate('timeline.now'), time: displayTime(now) });
@@ -22,7 +23,7 @@ export function drawNowOnTimeline(timeline, span, now) {
 
   const line = createElement('i', 'timeline__line timeline__line--now');
   const flag = createElement('span', 'timeline__flag timeline__flag--now', describeNow(now));
-  for (const mark of [line, flag]) mark.style.left = `${(now - span.from) * timeline.dataset.scale}px`;
+  for (const mark of [line, flag]) mark.style.left = toRem((now - span.from) * timeline.dataset.scale);
   timeline.querySelector('.timeline__grid').append(line);
   timeline.querySelector('.timeline__hours').append(flag);
 }

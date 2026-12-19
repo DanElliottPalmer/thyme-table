@@ -3,7 +3,7 @@
 /* Hidden while editing, but always what gets printed. */
 .sheet {
   display: none;
-  padding: 24px 0;
+  padding: 1.5rem 0;
 
   .app--measuring & { display: block; position: absolute; visibility: hidden; }
   .app--previewing & { background: var(--side); display: block; overflow-x: auto; position: static; visibility: visible; }
@@ -28,12 +28,12 @@
     & + & { break-before: page; }
   }
 }
-.sheet__heading { font-size: 22px; font-weight: 700; line-height: 1.2; margin: 0 0 8px; }
+.sheet__heading { font-size: 1.375rem; font-weight: 700; line-height: 1.2; margin: 0 0 .5rem; }
 
-.order { column-gap: 40px; columns: 2; font-variant-numeric: tabular-nums; list-style: none; margin: 0; padding: 0; }
+.order { column-gap: 2.5rem; columns: 2; font-variant-numeric: tabular-nums; list-style: none; margin: 0; padding: 0; }
 .order__item { border-bottom: 1px solid var(--line); break-inside: avoid; }
 .order__item--moment, .order__item--serve { background: var(--side); font-weight: 600; }
-.order__label { align-items: center; cursor: pointer; display: flex; font-size: 15px; padding: 4px 0; }
-.order__time { flex: 0 0 52px; font-weight: 600; }
+.order__label { align-items: center; cursor: pointer; display: flex; font-size: .9375rem; padding: .25rem 0; }
+.order__time { flex: 0 0 3.25rem; font-weight: 600; }
 .order__text { .order__item:has(:checked) & { color: var(--muted); text-decoration: line-through; } }
-.order__until { color: var(--muted); font-size: 13px; margin-left: auto; padding-left: 12px; white-space: nowrap; }
+.order__until { color: var(--muted); font-size: .8125rem; margin-left: auto; padding-left: .75rem; white-space: nowrap; }

@@ -4,12 +4,12 @@
   break-inside: avoid;
   color: var(--accent);
   display: flex;
-  font-size: 13px;
+  font-size: .8125rem;
   font-weight: 600;
-  gap: 8px;
-  padding: 3px 0;
+  gap: .5rem;
+  padding: .1875rem 0;
 
-  .schedule & { padding-inline: 16px; }
+  .schedule & { padding-inline: 1rem; }
   &::after { border-top: 2px solid; content: ""; flex: 1; }
   @media print { display: none; }
 }

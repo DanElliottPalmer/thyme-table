@@ -2,6 +2,7 @@ import { displayDuration, displayTime, translate } from '../../i18n/index.js';
 import { isFaint, tint } from '../../plan/colours.js';
 import { dayOf } from '../../plan/days.js';
 import { createElement, setFill } from '../dom.js';
+import { toRem } from '../text-size.js';
 import { fillLabel, measureText, stackNotes, stackSteps } from './labels.js';
 
 const BAR_HEIGHT = 34;
@@ -83,10 +84,10 @@ function createBar(step, top, { end, start, width }, summary, view) {
   bar.classList.toggle('bar--carries-on', end < step.end);
   bar.dataset.id = step.id;
   bar.dataset.day = view.day;
-  bar.style.left = `${toPixels(start)}px`;
-  bar.style.top = `${top}px`;
-  bar.style.width = `${width}px`;
-  bar.style.height = `${BAR_HEIGHT}px`;
+  bar.style.left = toRem(toPixels(start));
+  bar.style.top = toRem(top);
+  bar.style.width = toRem(width);
+  bar.style.height = toRem(BAR_HEIGHT);
   setFill(bar, fill);
   if (!isSheet) makeInteractive(bar, step, summary, view);
   if (end < step.end) bar.querySelector('.bar__grip')?.remove();
@@ -95,7 +96,7 @@ function createBar(step, top, { end, start, width }, summary, view) {
 
 function createNotch(offset, { pixelsPerMinute }) {
   const notch = createElement('span', 'bar__notch');
-  notch.style.left = `${offset * pixelsPerMinute}px`;
+  notch.style.left = toRem(offset * pixelsPerMinute);
   return notch;
 }
 
@@ -150,15 +151,15 @@ function drawStep(step, top, view) {
 function drawNote(note, barsHeight, view) {
   const top = barsHeight + note.lane * NOTE_HEIGHT;
   const leader = createElement('i', 'timeline__leader');
-  leader.style.left = `${note.anchor}px`;
-  leader.style.top = `${note.barBottom}px`;
-  leader.style.height = `${top + NOTE_HEIGHT - LEADER_GAP - note.barBottom}px`;
+  leader.style.left = toRem(note.anchor);
+  leader.style.top = toRem(note.barBottom);
+  leader.style.height = toRem(top + NOTE_HEIGHT - LEADER_GAP - note.barBottom);
 
   const label = createLabel(note.className, note, view);
   // Screen readers have already heard this from the bar itself.
   if (note.repeatsBar && !view.isSheet) label.setAttribute('aria-hidden', 'true');
-  label.style.left = `${note.left}px`;
-  label.style.top = `${top}px`;
+  label.style.left = toRem(note.left);
+  label.style.top = toRem(top);
   return [leader, label];
 }
 
@@ -182,7 +183,7 @@ function drawTrack(dish, view) {
 
   track.append(...drawn.map((step) => step.bar), ...notes.placed.flatMap((note) => drawNote(note, barsHeight, view)));
   if (!dish.steps.length) track.append(createElement('span', 'timeline__empty', translate('timeline.empty')));
-  track.style.height = `${barsHeight + notes.laneCount * NOTE_HEIGHT + LEADER_GAP}px`;
+  track.style.height = toRem(barsHeight + notes.laneCount * NOTE_HEIGHT + LEADER_GAP);
   return track;
 }
 

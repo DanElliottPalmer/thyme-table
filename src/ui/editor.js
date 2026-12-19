@@ -6,6 +6,7 @@ import { dayNames } from './day-names.js';
 import { canRedo, canUndo } from './history.js';
 import { isPhone } from './screen.js';
 import { state } from './state.js';
+import { textScale } from './text-size.js';
 import { drawTimeline } from './timeline/index.js';
 
 const NAME_WIDTH = 148;
@@ -71,7 +72,7 @@ function drawChart(plan) {
     selectedDishes,
     selectedSteps,
     span,
-    width: Math.max(byId('stage').clientWidth, NAME_WIDTH + (minutesAcross / 60) * MIN_HOUR_WIDTH),
+    width: Math.max(byId('stage').clientWidth / textScale(), NAME_WIDTH + (minutesAcross / 60) * MIN_HOUR_WIDTH),
   }));
   byId('chart').replaceChildren(...timelines);
   if (id) focusStep(id, focusedDay);

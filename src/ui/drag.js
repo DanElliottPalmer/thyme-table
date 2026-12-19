@@ -4,6 +4,7 @@ import { byId, focusStep } from './dom.js';
 import { MARGIN_MINUTES } from './editor.js';
 import { commit } from './history.js';
 import { clearSelection, hasSelection, pickDish, pickStep, select, show, state } from './state.js';
+import { textScale } from './text-size.js';
 import { highlightStep } from './views.js';
 
 export const FINE_MINUTES = 1;
@@ -27,7 +28,7 @@ function pressStep(bar, event) {
     id: bar.dataset.id,
     ids: new Set(),
     isResize: 'grip' in event.target.dataset,
-    pixelsPerMinute: Number(bar.closest('[data-scale]').dataset.scale),
+    pixelsPerMinute: Number(bar.closest('[data-scale]').dataset.scale) * textScale(),
     plan: state.plan,
     pointerId: event.pointerId,
     spans: state.plan.days.map((_, day) => timeWindow(state.plan, day, MARGIN_MINUTES)),

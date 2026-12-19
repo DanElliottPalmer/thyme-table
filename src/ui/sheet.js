@@ -5,13 +5,15 @@ import { dayNames } from './day-names.js';
 import { byId, createElement } from './dom.js';
 import { drawNowInList, drawNowOnTimeline } from './now.js';
 import { state } from './state.js';
+import { textScale } from './text-size.js';
 import { createTick } from './ticks.js';
 import { drawTimeline } from './timeline/index.js';
 import { isPreviewing } from './views.js';
 
-// A4 landscape at 96dpi, less 10mm margins, with room for the heading.
+// A4 landscape at 96dpi, less 10mm margins and a little to spare.
 const PAGE_WIDTH = 1045;
-const CONTENT_HEIGHT = 670;
+const PAGE_HEIGHT = 705;
+const HEADING_HEIGHT = 35;
 const NAME_WIDTH = 130;
 // Smaller than this is hard to read at arm's length, so run onto another page.
 const SMALLEST_ZOOM = 0.7;
@@ -28,7 +30,8 @@ function heightOf(element) {
 }
 
 function zoomToFitPage(element) {
-  return Math.min(1, CONTENT_HEIGHT / heightOf(element));
+  const room = PAGE_HEIGHT - HEADING_HEIGHT * textScale();
+  return Math.min(1, room / heightOf(element));
 }
 
 function addPage(heading, content) {
@@ -52,7 +55,7 @@ function drawChartAt(zoom, chart, day) {
     nameWidth: NAME_WIDTH,
     span: spans[day],
     ticks: state.ticks,
-    width: PAGE_WIDTH / zoom,
+    width: PAGE_WIDTH / zoom / textScale(),
   }));
 }
 

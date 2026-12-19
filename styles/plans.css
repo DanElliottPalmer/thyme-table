@@ -3,16 +3,16 @@
   color: inherit;
   inset: auto;
   margin: 0;
-  max-width: calc(100vw - 16px);
-  width: 300px;
+  max-width: calc(100vw - 1rem);
+  width: 18.75rem;
 }
-.plans__list { list-style: none; margin: 0; max-height: min(50vh, 320px); overflow: auto; padding: 0; &:empty + .menu__divider { display: none; } }
+.plans__list { list-style: none; margin: 0; max-height: min(50vh, 20rem); overflow: auto; padding: 0; &:empty + .menu__divider { display: none; } }
 .plans__item {
   align-items: center;
   display: flex;
-  gap: 12px;
+  gap: .75rem;
 
   &[aria-current="true"] { background: var(--picked); font-weight: 600; }
 }
 .plans__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plans__date { color: var(--muted); flex: none; font-size: 12px; font-weight: 400; }
+.plans__date { color: var(--muted); flex: none; font-size: .75rem; font-weight: 400; }

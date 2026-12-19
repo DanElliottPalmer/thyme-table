@@ -1,5 +1,6 @@
 import { rowsOnDay } from '../../plan/queries.js';
 import { createElement } from '../dom.js';
+import { toRem } from '../text-size.js';
 import { drawAxis } from './axis.js';
 import { drawRow } from './row.js';
 
@@ -26,9 +27,9 @@ export function drawTimeline(plan, day, options) {
   const view = { ...DEFAULTS, ...options, chartWidth, day, palette: plan.palette, pixelsPerMinute, toPixels };
   const { axis, grid, height } = drawAxis(plan, view);
   const timeline = createElement('div', view.isSheet ? 'timeline timeline--sheet' : 'timeline');
-  timeline.style.width = `${width}px`;
-  timeline.style.setProperty('--name-width', `${nameWidth}px`);
-  timeline.style.setProperty('--axis-height', `${height}px`);
+  timeline.style.width = toRem(width);
+  timeline.style.setProperty('--name-width', toRem(nameWidth));
+  timeline.style.setProperty('--axis-height', toRem(height));
   timeline.dataset.scale = pixelsPerMinute;
   timeline.append(axis, grid, ...rowsOnDay(plan, day).map((row) => drawRow(row, view)));
   if (view.heading) {

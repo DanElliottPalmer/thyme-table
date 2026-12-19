@@ -3,8 +3,8 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   box-shadow: 0 6px 20px rgb(15 15 15 / 14%);
-  font-size: 13px;
-  padding: 5px;
+  font-size: .8125rem;
+  padding: .3125rem;
   position: fixed;
   z-index: 20;
 }
@@ -16,7 +16,7 @@
   cursor: pointer;
   display: block;
   font: inherit;
-  padding: 5px 8px;
+  padding: .3125rem .5rem;
   text-align: start;
   width: 100%;
 
@@ -26,8 +26,8 @@
   &[aria-checked="true"]::after { content: "✓"; float: inline-end; }
 }
 .menu__item--danger:enabled { color: var(--error); }
-.menu__divider { border: 0; border-top: 1px solid var(--line); margin: 5px 3px; }
-.menu__swatches { display: flex; gap: 4px; padding: 4px; }
+.menu__divider { border: 0; border-top: 1px solid var(--line); margin: .3125rem .1875rem; }
+.menu__swatches { display: flex; gap: .25rem; padding: .25rem; }
 .menu__swatch {
   background: var(--fill);
   border: 0;
@@ -36,12 +36,12 @@
   cursor: pointer;
   flex: none;
   font: inherit;
-  font-size: 12px;
+  font-size: .75rem;
   font-weight: 500;
   forced-color-adjust: none;
-  height: 24px;
+  height: 1.5rem;
   padding: 0;
-  width: 24px;
+  width: 1.5rem;
 
   &:hover:enabled { filter: brightness(.94); }
   &:disabled { cursor: default; opacity: .4; }

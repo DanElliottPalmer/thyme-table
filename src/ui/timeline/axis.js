@@ -1,5 +1,6 @@
 import { displayTime, translate } from '../../i18n/index.js';
 import { createElement } from '../dom.js';
+import { toRem } from '../text-size.js';
 import { findLane, measureText } from './labels.js';
 import { timeMarks } from './marks.js';
 
@@ -29,14 +30,14 @@ export function drawAxis(plan, { chartWidth, dragTime, guide, heading, pixelsPer
 
   function drawLine(kind, time) {
     const line = createElement('i', `timeline__line timeline__line--${kind}`);
-    line.style.left = `${toPixels(time)}px`;
+    line.style.left = toRem(toPixels(time));
     grid.append(line);
   }
 
   function drawLabel(className, time, text) {
     const label = createElement('span', className, text);
     label.setAttribute('aria-hidden', 'true');
-    label.style.left = `${toPixels(time)}px`;
+    label.style.left = toRem(toPixels(time));
     hours.append(label);
   }
 
@@ -50,8 +51,8 @@ export function drawAxis(plan, { chartWidth, dragTime, guide, heading, pixelsPer
       levelEnds[level] = centre + halfWidth;
 
       const flag = createElement('span', `timeline__flag timeline__flag--${kind}`, text);
-      flag.style.left = `${centre}px`;
-      flag.style.bottom = `${HOURS_HEIGHT - FLAG_OVERLAP + level * FLAG_HEIGHT}px`;
+      flag.style.left = toRem(centre);
+      flag.style.bottom = toRem(HOURS_HEIGHT - FLAG_OVERLAP + level * FLAG_HEIGHT);
       hours.append(flag);
       drawLine(kind, time);
     }
