@@ -21,6 +21,23 @@ function write(storage, key, value) {
   }
 }
 
+function readCookie(name) {
+  try {
+    const cookie = document.cookie.split('; ').find((pair) => pair.startsWith(`${name}=`));
+    return cookie?.slice(name.length + 1) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCookie(name, value) {
+  try {
+    document.cookie = `${name}=${value}; max-age=${SECONDS_IN_YEAR}; samesite=lax`;
+  } catch {
+    // The choice still applies until the page is closed.
+  }
+}
+
 // Each tab keeps its own plan open, and a new tab starts on the last one used.
 export function readOpenPlanId() {
   return read('sessionStorage', OPEN_PLAN) ?? read('localStorage', OPEN_PLAN);
@@ -40,18 +57,9 @@ export function writeTextOpen(isOpen) {
 }
 
 export function readLanguage() {
-  try {
-    const cookie = document.cookie.split('; ').find((pair) => pair.startsWith(`${LANGUAGE}=`));
-    return cookie?.slice(LANGUAGE.length + 1) ?? null;
-  } catch {
-    return null;
-  }
+  return readCookie(LANGUAGE);
 }
 
 export function writeLanguage(language) {
-  try {
-    document.cookie = `${LANGUAGE}=${language}; max-age=${SECONDS_IN_YEAR}; samesite=lax`;
-  } catch {
-    // The choice still applies until the page is closed.
-  }
+  writeCookie(LANGUAGE, language);
 }
