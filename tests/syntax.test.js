@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { locales } from '../src/i18n/index.js';
 import { setDuration } from '../src/plan/edits.js';
 import { tokenise } from '../src/syntax/lexer.js';
@@ -86,6 +87,16 @@ test('mistakes say what is wrong, where, and how to fix it', () => {
     assert.equal(source.slice(range.from, range.to), where, source);
     assert.equal(values.fix, fix, source);
     for (const [, hole] of locales['en-GB'][`error.${code}`].matchAll(/\{(\w+)\}/g)) assert.ok(hole in values, `${code} needs ${hole}`);
+  }
+});
+
+test('every example in the documentation works', () => {
+  for (const file of ['README.md', 'SYNTAX.md']) {
+    const text = fs.readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
+    const blocks = [...text.matchAll(/^```(\w*)\n([^]*?)^```$/gm)];
+    const examples = blocks.filter(([, language]) => language === '').map(([, , example]) => example);
+    assert.ok(examples.length > 0, file);
+    for (const example of examples) assert.deepEqual(readPlan(example).errors, [], example);
   }
 });
 
