@@ -26,6 +26,9 @@ export default {
 
   'plans.label': 'Vos plans',
   'plans.new': 'Nouveau plan',
+  'plans.share': 'Copier le lien de partage',
+  'plans.share.done': 'Lien copié',
+  'plans.share.copy': 'Copiez ce lien pour partager le plan',
   'plans.delete': 'Supprimer ce plan',
   'plans.confirmDelete': 'Supprimer « {title} » ? Cette action est irréversible.',
 

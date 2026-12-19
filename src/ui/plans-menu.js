@@ -1,6 +1,7 @@
 import { displayDate, translate } from '../i18n/index.js';
-import { byId, createElement } from './dom.js';
+import { announce, byId, createElement } from './dom.js';
 import { deleteOpenPlan, findPlans, openSaved, startNew } from './plans.js';
+import { copyShareLink } from './sharing.js';
 import { state, titleOf } from './state.js';
 
 const GAP = 4;
@@ -24,6 +25,8 @@ function createItem(plan) {
 }
 
 async function drawMenu() {
+  byId('plans-share').textContent = translate('plans.share');
+  byId('plans-share').disabled = state.text.trim() === '';
   byId('plans-delete').disabled = state.planId === null;
   byId('plans-list').replaceChildren(...(await findPlans()).map(createItem));
 }
@@ -40,6 +43,12 @@ function onToggle(event) {
   drawMenu();
 }
 
+async function share() {
+  if (!await copyShareLink(state.text)) return;
+  byId('plans-share').textContent = translate('plans.share.done');
+  announce(translate('plans.share.done'));
+}
+
 function confirmDelete() {
   if (window.confirm(translate('plans.confirmDelete', { title: titleOf(state.text) }))) deleteOpenPlan();
 }
@@ -49,5 +58,6 @@ export function enablePlansMenu() {
   // Keeps Delete, Escape and the arrows from reaching the timeline.
   byId('plans').addEventListener('keydown', (event) => event.stopPropagation());
   byId('plans-new').addEventListener('click', () => closeAndRun(startNew));
+  byId('plans-share').addEventListener('click', share);
   byId('plans-delete').addEventListener('click', () => closeAndRun(confirmDelete));
 }

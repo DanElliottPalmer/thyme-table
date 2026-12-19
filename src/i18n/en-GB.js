@@ -24,6 +24,9 @@ export default {
 
   'plans.label': 'Your plans',
   'plans.new': 'New plan',
+  'plans.share': 'Copy share link',
+  'plans.share.done': 'Link copied',
+  'plans.share.copy': 'Copy this link to share the plan',
   'plans.delete': 'Delete this plan',
   'plans.confirmDelete': 'Delete “{title}”? You can\'t undo this.',
 

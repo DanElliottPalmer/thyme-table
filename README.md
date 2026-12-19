@@ -16,6 +16,11 @@ Click the title to open another plan, start a new one or delete the one you're
 in. Changes save by themselves, in this browser only. Each plan keeps its own
 ticks, and takes its name from its first line.
 
+**Copy share link** puts the whole plan in a `?share=` link. It opens on the
+preview, and is only added to the other person's plans if they change or save
+it. Anyone with the link can read the plan, and so can whoever hosts the page.
+A link made on `localhost` only opens on the same computer.
+
 ## Writing a plan
 
 ```
