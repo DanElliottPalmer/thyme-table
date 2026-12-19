@@ -1,0 +1,309 @@
+// The plan text is the single source of truth. This file turns it into timed
+// actions, and turns drags back into the smallest possible edits to the text,
+// so the user's own spacing and wording survive.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.Plan = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  const DAY = 24 * 60;
+  const GRID = 5;
+  const DEFAULT_SERVE = 14 * 60;
+
+  const DURATION = String.raw`(?:\d+(?:\.\d+)?\s*(?:hours?|hrs?|h)(?:\s*\d+\s*(?:minutes?|mins?|m)?)?|\d+\s*(?:minutes?|mins?|m))(?![\w])`;
+  const CLOCK = String.raw`\d{1,2}:\d{2}(?:\s*[ap]m)?(?!\w)`;
+
+  function parseDuration(text) {
+    const m = new RegExp(`^${DURATION}$`, 'i').test(text.trim()) &&
+      text.trim().match(/^(?:(\d+(?:\.\d+)?)\s*h[a-z]*)?\s*(?:(\d+)\s*[a-z]*)?$/i);
+    if (!m) return null;
+    return Math.round(Number(m[1] || 0) * 60) + Number(m[2] || 0);
+  }
+
+  function parseClock(text) {
+    const m = text.trim().match(/^(\d{1,2}):(\d{2})\s*([ap]m)?$/i);
+    if (!m) return null;
+    let hours = Number(m[1]);
+    const mins = Number(m[2]);
+    if (m[3]) {
+      if (hours < 1 || hours > 12) return null;
+      hours = (hours % 12) + (m[3].toLowerCase() === 'pm' ? 12 : 0);
+    }
+    return hours > 23 || mins > 59 ? null : hours * 60 + mins;
+  }
+
+  function formatClock(mins) {
+    const m = ((Math.round(mins) % DAY) + DAY) % DAY;
+    return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  }
+
+  function formatDuration(mins) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`;
+  }
+
+  const capitalise = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const blank = (s) => ' '.repeat(s.length);
+
+  function kindOf(name) {
+    if (/\b(rest|cool|chill|stand|dry|defrost|soak|marinate|prove)/i.test(name)) return 'rest';
+    if (/\b(prep|peel|chop|mix|make|trim|wrap|season|cut|slice|shred|carve|stuff|grate|lay|set|score|whisk|plate|wash)/i.test(name)) return 'prep';
+    return 'cook';
+  }
+
+  // Splits on commas that are not inside brackets, keeping each part's offset.
+  function splitParts(text, offset) {
+    const parts = [];
+    let depth = 0;
+    let from = 0;
+    for (let i = 0; i <= text.length; i++) {
+      const c = text[i];
+      if (c === '(') depth++;
+      if (c === ')') depth = Math.max(0, depth - 1);
+      if (i === text.length || (c === ',' && depth === 0)) {
+        const raw = text.slice(from, i);
+        const lead = raw.length - raw.trimStart().length;
+        if (raw.trim()) parts.push({ text: raw.trim(), from: offset + from + lead });
+        from = i + 1;
+      }
+    }
+    return parts;
+  }
+
+  function parseAction(part, fail) {
+    const action = { from: part.from, to: part.from + part.text.length, reminders: [], tag: null, time: null };
+    const at = (m) => ({ from: part.from + m.index, to: part.from + m.index + m[0].length });
+    let rest = part.text;
+
+    const brackets = [];
+    rest = rest.replace(/\(([^)]*)\)?/g, (all, inner) => { brackets.push(inner); return blank(all); });
+
+    const tag = rest.match(/(?<!\S)#([\w-]+)/);
+    if (tag) {
+      action.tag = tag[1].toLowerCase();
+      action.tagRange = at(tag);
+      rest = rest.replace(tag[0], blank(tag[0]));
+    }
+
+    const clock = rest.match(new RegExp(`^${CLOCK}`, 'i'));
+    if (clock) {
+      action.time = parseClock(clock[0]);
+      if (action.time === null) return fail(`“${clock[0]}” isn't a time I understand. Try 09:30 or 2:15pm.`);
+      action.timeRange = at(clock);
+      rest = rest.replace(clock[0], blank(clock[0]));
+    }
+
+    const found = [...rest.matchAll(new RegExp(`(?<![\\w.:])${DURATION}`, 'gi'))].pop();
+    if (!found) return fail(`“${part.text}” needs a duration, like 30m or 1h 15m.`);
+    action.duration = parseDuration(found[0]);
+    if (!action.duration) return fail(`“${part.text}” needs a duration longer than 0.`);
+    action.durationRange = at(found);
+    rest = rest.slice(0, found.index) + blank(found[0]) + rest.slice(found.index + found[0].length);
+
+    const name = rest.replace(/\s+/g, ' ').trim().replace(/\s+(duration|for)$/i, '');
+    action.name = capitalise(name || 'cook');
+    action.kind = kindOf(action.name);
+
+    for (const note of brackets.join(',').split(',').map((s) => s.trim()).filter(Boolean)) {
+      const m = note.match(new RegExp(`^(.+?)\\s+(?:at|after)\\s+(${DURATION})$`, 'i'));
+      if (!m) { fail(`“${note}” needs a moment, like “toss at 30m”.`); continue; }
+      const offset = parseDuration(m[2]);
+      if (offset > action.duration) { fail(`“${note}” falls after ${action.name.toLowerCase()} has finished.`); continue; }
+      action.reminders.push({ name: capitalise(m[1]), offset });
+    }
+    action.reminders.sort((a, b) => a.offset - b.offset);
+    return action;
+  }
+
+  // An action with no time starts when the one before it ends. If the first
+  // actions have no time, they finish at the next fixed time, or at serving.
+  function resolveStarts(actions, serveAt) {
+    const firstTimed = actions.findIndex((a) => a.time !== null);
+    const lead = firstTimed < 0 ? actions : actions.slice(0, firstTimed);
+    const leadEnd = firstTimed < 0 ? serveAt : actions[firstTimed].time;
+    let clock = leadEnd - lead.reduce((sum, a) => sum + a.duration, 0);
+    return actions.map((a) => {
+      const start = a.time !== null ? a.time : clock;
+      clock = start + a.duration;
+      return start;
+    });
+  }
+
+  function parsePlan(text) {
+    const plan = { title: '', serveAt: DEFAULT_SERVE, dishes: [], errors: [] };
+    let dish = null;
+    let offset = 0;
+
+    text.split('\n').forEach((line, i) => {
+      const lineFrom = offset;
+      offset += line.length + 1;
+      const trimmed = line.trim();
+      const fail = (message) => { plan.errors.push({ line: i + 1, message }); return null; };
+      if (!trimmed) return;
+      if (trimmed.startsWith('#')) {
+        if (!plan.title) plan.title = trimmed.replace(/^#+\s*/, '');
+        return;
+      }
+      const serve = trimmed.match(/^serve(?:\s+at|:)?\s+(\S.*)$/i);
+      if (serve) {
+        const time = parseClock(serve[1]);
+        if (time === null) fail(`“${serve[1]}” isn't a time I understand. Try “serve 14:00”.`);
+        else plan.serveAt = time;
+        return;
+      }
+
+      let body = line;
+      let bodyFrom = lineFrom;
+      if (!/^\s/.test(line) || !dish) {
+        const colon = line.indexOf(':');
+        if (colon < 1 || /^\s*\d{1,2}:\d{2}/.test(line)) {
+          fail(`Start the line with a dish name and a colon, like “Turkey: ${trimmed}”.`);
+          return;
+        }
+        dish = { name: line.slice(0, colon).trim(), line: i + 1, from: lineFrom, actions: [] };
+        plan.dishes.push(dish);
+        body = line.slice(colon + 1);
+        bodyFrom = lineFrom + colon + 1;
+      }
+      for (const part of splitParts(body, bodyFrom)) {
+        const action = parseAction(part, fail);
+        if (action) dish.actions.push({ ...action, line: i + 1 });
+      }
+    });
+
+    plan.dishes.forEach((d, di) => {
+      const starts = resolveStarts(d.actions, plan.serveAt);
+      d.actions.forEach((a, ai) => {
+        a.id = `${di}.${ai}`;
+        a.dish = d.name;
+        a.start = starts[ai];
+        a.end = a.start + a.duration;
+        if (a.start < 0 || a.end > DAY) {
+          plan.errors.push({ line: a.line, message: `${d.name}: ${a.name.toLowerCase()} runs past midnight. Plans cover a single day.` });
+        }
+      });
+    });
+    plan.errors.sort((a, b) => a.line - b.line);
+    return plan;
+  }
+
+  const allActions = (plan) => plan.dishes.flatMap((d) => d.actions);
+
+  function splice(text, edits) {
+    return [...edits].sort((a, b) => b.from - a.from)
+      .reduce((out, e) => out.slice(0, e.from) + e.text + out.slice(e.to), text);
+  }
+
+  // Everything that should move when these ids are dragged, including locks.
+  function movingSet(plan, ids) {
+    const tags = new Set(allActions(plan).filter((a) => ids.has(a.id) && a.tag).map((a) => a.tag));
+    return new Set(allActions(plan).filter((a) => ids.has(a.id) || tags.has(a.tag)).map((a) => a.id));
+  }
+
+  function moveActions(text, plan, ids, delta) {
+    if (!delta) return text;
+    const edits = [];
+    for (const dish of plan.dishes) {
+      if (!dish.actions.some((a) => ids.has(a.id))) continue;
+      const wanted = dish.actions.map((a) => a.start + (ids.has(a.id) ? delta : 0));
+      // Write a time only where the text would otherwise resolve differently.
+      const next = dish.actions.map((a, i) => ({ duration: a.duration, time: a.time === null ? null : wanted[i] }));
+      // Pinning one action can shift the untimed ones before it, so re-check.
+      const firstWrong = () => resolveStarts(next, plan.serveAt).findIndex((start, i) => start !== wanted[i]);
+      for (let i = firstWrong(); i >= 0; i = firstWrong()) next[i].time = wanted[i];
+      dish.actions.forEach((a, i) => {
+        if (next[i].time === a.time) return;
+        const time = formatClock(next[i].time);
+        edits.push(a.timeRange ? { ...a.timeRange, text: time } : { from: a.from, to: a.from, text: `${time} ` });
+      });
+    }
+    return splice(text, edits);
+  }
+
+  function setDuration(text, plan, id, duration) {
+    const dish = plan.dishes.find((d) => d.actions.some((a) => a.id === id));
+    const action = dish.actions.find((a) => a.id === id);
+    if (duration === action.duration) return text;
+    const edits = [{ ...action.durationRange, text: formatDuration(duration) }];
+    // Pin a line that was counting back from serving, so its start stays put.
+    const first = dish.actions[0];
+    if (first.time === null) edits.push({ from: first.from, to: first.from, text: `${formatClock(first.start)} ` });
+    return splice(text, edits);
+  }
+
+  function setTag(text, plan, ids, tag) {
+    const edits = [];
+    for (const a of allActions(plan)) {
+      if (!ids.has(a.id)) continue;
+      if (a.tagRange) {
+        edits.push(tag ? { ...a.tagRange, text: `#${tag}` } : { from: a.tagRange.from - (a.tagRange.from > a.from ? 1 : 0), to: a.tagRange.to, text: '' });
+      } else if (tag) {
+        edits.push({ from: a.to, to: a.to, text: ` #${tag}` });
+      }
+    }
+    return splice(text, edits);
+  }
+
+  function nextTag(plan) {
+    const used = new Set(allActions(plan).map((a) => a.tag));
+    let n = 1;
+    while (used.has(`lock${n}`)) n++;
+    return `lock${n}`;
+  }
+
+  // Snap to nearby block edges first, then to the 5-minute grid.
+  function snapMove(plan, ids, anchorId, raw, threshold) {
+    const moving = allActions(plan).filter((a) => ids.has(a.id));
+    const still = allActions(plan).filter((a) => !ids.has(a.id));
+    const targets = [plan.serveAt, ...still.flatMap((a) => [a.start, a.end])];
+    const edges = moving.flatMap((a) => [a.start, a.end]);
+    const anchor = moving.find((a) => a.id === anchorId);
+
+    let delta = Math.round((anchor.start + raw) / GRID) * GRID - anchor.start;
+    let best = threshold;
+    for (const target of targets) {
+      for (const edge of edges) {
+        const gap = Math.abs(target - edge - raw);
+        if (gap < best) { best = gap; delta = target - edge; }
+      }
+    }
+    const low = -Math.min(...moving.map((a) => a.start));
+    const high = DAY - 1 - Math.max(...moving.map((a) => a.end));
+    delta = Math.max(low, Math.min(high, delta));
+    const guide = targets.find((t) => edges.some((e) => e + delta === t));
+    return { delta, guide: guide === undefined ? null : guide };
+  }
+
+  function runningOrder(plan) {
+    const events = [];
+    for (const dish of plan.dishes) {
+      for (const a of dish.actions) {
+        const key = `${dish.name}/${a.name}/${a.id}`;
+        events.push({ key, time: a.start, type: 'start', kind: a.kind, dish: dish.name, text: a.name, detail: `${formatDuration(a.duration)}, until ${formatClock(a.end)}` });
+        a.reminders.forEach((r, i) => events.push({ key: `${key}/${i}`, time: a.start + r.offset, type: 'reminder', kind: a.kind, dish: dish.name, text: r.name, detail: '' }));
+        // The next step already says "stop this one" when it follows directly.
+        if (a.kind === 'cook' && !dish.actions.some((b) => b.start === a.end)) {
+          events.push({ key: `${key}/end`, time: a.end, type: 'end', kind: a.kind, dish: dish.name, text: `${a.name} done`, detail: '' });
+        }
+      }
+    }
+    events.push({ key: 'serve', time: plan.serveAt, type: 'serve', dish: 'Serve', text: '', detail: '' });
+    return events.sort((x, y) => x.time - y.time);
+  }
+
+  function timeWindow(plan, padding) {
+    const actions = allActions(plan);
+    const from = Math.min(plan.serveAt - 60, ...actions.map((a) => a.start));
+    const to = Math.max(plan.serveAt, ...actions.map((a) => a.end));
+    return {
+      from: Math.max(0, Math.floor((from - padding) / 60) * 60),
+      to: Math.min(DAY, Math.ceil((to + padding) / 60) * 60),
+    };
+  }
+
+  return {
+    GRID, parseDuration, parseClock, formatClock, formatDuration, parsePlan, allActions, movingSet,
+    moveActions, setDuration, setTag, nextTag, snapMove, runningOrder, timeWindow,
+  };
+});
