@@ -87,9 +87,20 @@
     </section>
     <div id="divider" class="editor__divider" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="writing" data-i18n-aria-label="editor.divider" data-i18n-title="editor.divider.hint"></div>
     <div id="board" class="editor__board">
-      <section id="stage" class="editor__stage" data-i18n-aria-label="timeline.region"><div id="chart" class="days"></div></section>
+      <section id="stage" class="editor__stage" data-i18n-aria-label="timeline.region">
+        <div id="chart" class="days"></div>
+        <div class="starter" hidden>
+          <h2 class="starter__title" data-i18n="starter.title"></h2>
+          <p class="starter__text" data-i18n="starter.text"></p>
+          <pre class="starter__example" dir="auto" data-i18n="starter.example"></pre>
+          <div class="starter__actions">
+            <button class="starter__button starter__button--use" type="button" data-i18n="starter.use"></button>
+            <button class="starter__button starter__button--write" type="button" data-i18n="starter.write"></button>
+          </div>
+        </div>
+      </section>
       <footer class="editor__footer">
-        <ul class="hints">
+        <ul id="hints" class="hints">
           <li class="hints__item" data-i18n="hint.move"></li>
           <li class="hints__item" data-i18n="hint.resize"></li>
           <li class="hints__item" data-i18n="hint.coarse"></li>
@@ -105,6 +116,15 @@
     <section id="schedule" class="schedule" tabindex="-1" data-i18n-aria-label="sheet.order" hidden>
       <button id="schedule-errors" class="schedule__errors" type="button" data-i18n="schedule.errors" hidden></button>
       <div id="schedule-days"></div>
+      <div class="starter" hidden>
+        <h2 class="starter__title" data-i18n="starter.title"></h2>
+        <p class="starter__text" data-i18n="starter.text"></p>
+        <pre class="starter__example" dir="auto" data-i18n="starter.example"></pre>
+        <div class="starter__actions">
+          <button class="starter__button starter__button--use" type="button" data-i18n="starter.use"></button>
+          <button class="starter__button starter__button--write" type="button" data-i18n="starter.write"></button>
+        </div>
+      </div>
       <div class="schedule__tools">
         <button id="schedule-clear" class="toolbar__button" type="button" data-i18n="toolbar.clearTicks"></button>
         <button id="schedule-print" class="toolbar__button" type="button" data-i18n="toolbar.print"></button>

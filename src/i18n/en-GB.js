@@ -42,6 +42,12 @@ export default {
 
   'language.label': 'Language',
 
+  'starter.title': 'What are you making?',
+  'starter.text': 'Write each dish and how long its steps take. The start times are worked out for you, back from when you eat.',
+  'starter.example': 'Sunday lunch\n> lunch 13:00\n\nChicken: prep 15m, roast 1h 30m, rest 15m\nPotatoes: peel 15m, roast 1h',
+  'starter.use': 'Start with this',
+  'starter.write': 'Write your own',
+
   'help.title': 'How to write it',
   'help.sequence.example': 'Turkey: prep 30m, cook 2h',
   'help.sequence': 'Steps run one after another and finish at serving time.',

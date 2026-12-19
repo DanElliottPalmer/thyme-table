@@ -76,3 +76,12 @@ test('examples in the help are valid plans in every language', () => {
     }
   }
 });
+
+test('the example for an empty plan is a valid plan in every language', () => {
+  for (const [name, messages] of Object.entries(I18n.locales)) {
+    const plan = readPlan(messages['starter.example']);
+    assert.deepEqual(plan.errors, [], name);
+    assert.equal(plan.dishes.length, 2, name);
+    assert.equal(plan.serveAt, 13 * 60, name);
+  }
+});

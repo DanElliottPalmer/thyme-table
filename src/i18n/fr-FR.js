@@ -44,6 +44,12 @@ export default {
 
   'language.label': 'Langue',
 
+  'starter.title': "Qu'allez-vous préparer ?",
+  'starter.text': "Écrivez chaque plat et la durée de ses étapes. Les heures de début sont calculées pour vous, à partir de l'heure du repas.",
+  'starter.example': 'Repas du dimanche\n> déjeuner 13:00\n\nPoulet: préparer 15m, rôtir 1h 30m, reposer 15m\nPommes de terre: éplucher 15m, rôtir 1h',
+  'starter.use': 'Partir de cet exemple',
+  'starter.write': 'Écrire le mien',
+
   'help.title': 'Comment écrire un plan',
   'help.sequence.example': 'Dinde: préparer 30m, cuire 2h',
   'help.sequence': "Les étapes s'enchaînent et se terminent à l'heure du service.",

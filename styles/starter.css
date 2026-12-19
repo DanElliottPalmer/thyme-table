@@ -1,0 +1,29 @@
+/* Shown in place of the timeline until a plan has a dish. */
+.starter { max-width: 440px; margin: clamp(24px, 12vh, 120px) auto; padding: 0 20px; }
+.starter__title { margin: 0 0 6px; font-size: 22px; line-height: 1.3; }
+.starter__text { margin: 0 0 16px; color: var(--muted); }
+.starter__example {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--side);
+  font: 13px/1.6 var(--mono);
+  white-space: pre-wrap;
+}
+.starter__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.starter__button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover { background: var(--hover); }
+  .app--phone & { min-height: 44px; }
+}
+.starter__button--use { border-color: var(--accent); background: var(--accent); color: #fff; &:hover { background: color-mix(in srgb, var(--accent), black 12%); } }

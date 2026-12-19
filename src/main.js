@@ -14,11 +14,13 @@ import { save } from './ui/saving.js';
 import { drawSheet, enableSheetClock } from './ui/sheet.js';
 import { onRefresh, refresh, state } from './ui/state.js';
 import { drawSchedule, enableSchedule } from './ui/schedule.js';
+import { drawStarter, enableStarter } from './ui/starter.js';
 import { clearTicks, enableTicks } from './ui/ticks.js';
 import { enableTyping } from './ui/typing.js';
 import { enableViews, isPreviewing, isShowingSchedule } from './ui/views.js';
 
 function draw() {
+  drawStarter();
   drawEditor();
   // The panel takes room from the schedule, which has to keep a step in view.
   drawPanel();
@@ -51,6 +53,7 @@ enableTicks();
 enableSheetClock();
 enableSchedule();
 enablePanel();
+enableStarter();
 enableTyping();
 
 byId('plan-text').addEventListener('input', (event) => commitTyping(event.target.value));
