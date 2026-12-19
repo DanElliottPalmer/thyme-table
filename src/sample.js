@@ -1,4 +1,6 @@
-export default `Smoky potatoes & eggs
+export default `Huevos rotos
+// Adapted from Huevos Rotos (Broken Eggs) by Ali Slagle, NYT Cooking
+// https://cooking.nytimes.com/recipes/1020055-huevos-rotos-broken-eggs
 #default1
 > dinner 19:00
 

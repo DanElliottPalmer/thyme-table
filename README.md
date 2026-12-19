@@ -4,7 +4,11 @@ Plan a big meal as text, see it as a timeline, and print it to cross off.
 
 **[Open Thyme table](https://danelliottpalmer.github.io/thyme-table/)**
 
-![A potato and egg dinner, written as text on the left and drawn on the right as a timeline that ends with dinner at 19:00](docs/screenshot.png)
+![A dinner of huevos rotos, written as text on the left and drawn on the right as a timeline that ends with dinner at 19:00](docs/screenshot.png)
+
+The example is adapted from
+[Huevos Rotos (Broken Eggs)](https://cooking.nytimes.com/recipes/1020055-huevos-rotos-broken-eggs)
+by [Ali Slagle](https://cooking.nytimes.com/author/ali-slagle), NYT Cooking.
 
 - Write each dish on a line, and the timeline updates as you type.
 - Drag steps to move them, or lock some together so they move as one.
