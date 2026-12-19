@@ -133,3 +133,9 @@ export function timeWindow(plan, day, margin) {
     to: Math.min(dayEnd, Math.ceil((to + margin) / 30) * 30),
   };
 }
+
+// Every day is drawn to the scale of the longest one, so that a step looks the
+// same length whichever day it is on.
+export function longestWindow(windows) {
+  return Math.max(...windows.map(({ from, to }) => to - from));
+}

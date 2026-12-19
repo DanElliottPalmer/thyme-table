@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { moveSteps, removeItems, setDuration } from '../src/plan/edits.js';
-import { allSteps, findMove, rowsOnDay, runningOrder, timeWindow, withMovingSteps } from '../src/plan/queries.js';
+import { allSteps, findMove, longestWindow, rowsOnDay, runningOrder, timeWindow, withMovingSteps } from '../src/plan/queries.js';
 import { formatClock } from '../src/syntax/units.js';
 import { readPlan } from './read-plan.js';
 
@@ -120,4 +120,10 @@ test('deleting a day\'s steps leaves every other step where it was', () => {
     assert.deepEqual(after.errors, []);
     assert.deepEqual(allSteps(after).map(({ start }) => start), allSteps(plan).filter(({ id }) => id !== step.id).map(({ start }) => start), step.name);
   }
+});
+
+test('days share the scale of the longest one', () => {
+  const plan = readPlan('---\nDough: 18:00 mix 30m\n---\n> lunch 13:00\nDough: 08:00 shape 30m, 12:00 bake 1h');
+  const windows = plan.days.map((_, day) => timeWindow(plan, day, 0));
+  assert.equal(longestWindow(windows), 5 * 60);
 });

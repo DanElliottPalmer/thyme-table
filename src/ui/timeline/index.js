@@ -15,9 +15,9 @@ const DEFAULTS = {
 };
 
 export function drawTimeline(plan, day, options) {
-  const { width, nameWidth, span } = options;
+  const { width, nameWidth, span, minutesAcross } = options;
   const chartWidth = width - nameWidth;
-  const pixelsPerMinute = chartWidth / (span.to - span.from);
+  const pixelsPerMinute = chartWidth / minutesAcross;
 
   function toPixels(time) {
     return (time - span.from) * pixelsPerMinute;

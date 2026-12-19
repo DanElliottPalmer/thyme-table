@@ -1,5 +1,5 @@
 import { displayDuration, displayTime, lowerCase, translate } from '../i18n/index.js';
-import { runningOrder, timeWindow } from '../plan/queries.js';
+import { longestWindow, runningOrder, timeWindow } from '../plan/queries.js';
 import { nowInPlan, onClockChange } from './clock.js';
 import { dayNames } from './day-names.js';
 import { byId, createElement } from './dom.js';
@@ -39,12 +39,18 @@ function addPage(heading, content) {
   byId('sheet-view').append(page);
 }
 
+function dayWindows() {
+  return currentPlan.days.map((_, day) => timeWindow(currentPlan, day, 0));
+}
+
 function drawChartAt(zoom, chart, day) {
+  const spans = dayWindows();
   chart.style.zoom = zoom;
   chart.replaceChildren(drawTimeline(currentPlan, day, {
     width: PAGE_WIDTH / zoom,
     nameWidth: NAME_WIDTH,
-    span: timeWindow(currentPlan, day, 0),
+    span: spans[day],
+    minutesAcross: longestWindow(spans),
     isSheet: true,
     ticks: state.ticks,
   }));
@@ -98,8 +104,8 @@ function drawNow() {
   const now = nowInPlan(currentPlan);
   const charts = byId('sheet-view').querySelectorAll('.timeline');
   const lists = byId('sheet-view').querySelectorAll('.order');
-  currentPlan.days.forEach((_, day) => {
-    drawNowOnTimeline(charts[day], timeWindow(currentPlan, day, 0), now);
+  dayWindows().forEach((span, day) => {
+    drawNowOnTimeline(charts[day], span, now);
     drawNowInList(lists[day], day, now);
   });
 }
