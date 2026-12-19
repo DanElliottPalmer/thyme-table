@@ -1,5 +1,4 @@
-const PLAN = 'food-prep-schedule.plan-2';
-const TICKS = 'food-prep-schedule.done';
+const OPEN_PLAN = 'food-prep-schedule.open-plan';
 const TEXT_OPEN = 'food-prep-schedule.text-open';
 const LANGUAGE = 'food-prep-schedule.language';
 const SECONDS_IN_YEAR = 365 * 24 * 60 * 60;
@@ -22,24 +21,14 @@ function write(storage, key, value) {
   }
 }
 
-export function readPlan() {
-  return read('localStorage', PLAN);
+// Each tab keeps its own plan open, and a new tab starts on the last one used.
+export function readOpenPlanId() {
+  return read('sessionStorage', OPEN_PLAN) ?? read('localStorage', OPEN_PLAN);
 }
 
-export function writePlan(text) {
-  return write('localStorage', PLAN, text);
-}
-
-export function readTicks() {
-  try {
-    return new Set(JSON.parse(read('localStorage', TICKS)) ?? []);
-  } catch {
-    return new Set();
-  }
-}
-
-export function writeTicks(ticks) {
-  return write('localStorage', TICKS, JSON.stringify([...ticks]));
+export function writeOpenPlanId(id) {
+  write('sessionStorage', OPEN_PLAN, id);
+  write('localStorage', OPEN_PLAN, id);
 }
 
 export function readTextOpen() {

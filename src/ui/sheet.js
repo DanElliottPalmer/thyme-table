@@ -2,7 +2,8 @@ import { displayDuration, displayTime, lowerCase, translate } from '../i18n/inde
 import { runningOrder, timeWindow } from '../plan/queries.js';
 import { minutesNow, onClockChange } from './clock.js';
 import { byId, createElement } from './dom.js';
-import { createTick, ticks } from './ticks.js';
+import { state } from './state.js';
+import { createTick } from './ticks.js';
 import { drawTimeline } from './timeline/index.js';
 import { isPreviewing } from './views.js';
 
@@ -35,7 +36,7 @@ function drawChartAt(zoom) {
     nameWidth: NAME_WIDTH,
     span: timeWindow(currentPlan, 0),
     isSheet: true,
-    ticks,
+    ticks: state.ticks,
     now: minutesNow(),
   });
 }

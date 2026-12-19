@@ -1,5 +1,3 @@
-import SAMPLE_PLAN from './sample.js';
-import { readPlan } from './storage/saved.js';
 import { lock, unlock } from './ui/actions.js';
 import { byId } from './ui/dom.js';
 import { enableDragging } from './ui/drag.js';
@@ -8,19 +6,14 @@ import { commitTyping, redo, undo } from './ui/history.js';
 import { enableKeyboard } from './ui/keyboard.js';
 import { enableLanguages } from './ui/language.js';
 import { enableMenu } from './ui/menu.js';
-import { save } from './ui/saving.js';
 import { drawPanel, enablePanel } from './ui/panel.js';
+import { openLastPlan } from './ui/plans.js';
 import { drawSheet, enableSheetClock } from './ui/sheet.js';
-import { onRefresh, refresh, show, state } from './ui/state.js';
+import { onRefresh, refresh, state } from './ui/state.js';
 import { drawSchedule, enableSchedule, scrollToNow } from './ui/schedule.js';
 import { clearTicks, enableTicks } from './ui/ticks.js';
 import { enableTyping } from './ui/typing.js';
 import { enableViews, isPreviewing, isShowingSchedule } from './ui/views.js';
-
-function openPlan() {
-  show(readPlan() ?? SAMPLE_PLAN);
-  save();
-}
 
 function draw() {
   drawEditor();
@@ -59,5 +52,5 @@ byId('plan-text').addEventListener('input', (event) => commitTyping(event.target
 window.addEventListener('beforeprint', () => drawSheet(state.plan));
 new ResizeObserver(redrawToFit).observe(byId('stage'));
 
-openPlan();
+await openLastPlan();
 if (isShowingSchedule()) scrollToNow();

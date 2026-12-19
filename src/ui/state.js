@@ -17,6 +17,9 @@ function readPlan(text) {
 export const state = {
   text: '',
   plan: readPlan(''),
+  // Null until the plan is first saved.
+  planId: null,
+  ticks: new Set(),
   selectedSteps: new Set(),
   // Kept apart from steps so that a dish with no steps can be picked too.
   selectedDishes: new Set(),
