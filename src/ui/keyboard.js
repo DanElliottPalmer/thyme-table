@@ -1,9 +1,9 @@
-import { nudge, removeSelected } from './actions.js';
+import { nudge, removeSelected, resize } from './actions.js';
 import { $ } from './dom.js';
 import { COARSE, FINE, cancelDrag } from './drag.js';
 import { redo, undo } from './history.js';
 import { openMenu } from './menu.js';
-import { clearSelection, hasSelection, pickAll, pickDish, pickStep, state } from './state.js';
+import { clearSelection, hasSelection, pickAll, state } from './state.js';
 import { isPreviewing, toggleText } from './views.js';
 
 // What a key does, or undefined to leave it to the browser.
@@ -27,15 +27,10 @@ function commandFor(event) {
     case 'escape': return clearSelection;
     case 'delete':
     case 'backspace': return hasSelection() ? removeSelected : undefined;
-    case 'enter':
-    case ' ':
-      if (id) return () => pickStep(id, shift);
-      if (dish) return () => pickDish(Number(dish), shift);
-      return undefined;
     case 'arrowleft':
     case 'arrowright':
       if (!state.selected.size) return undefined;
-      return () => nudge(key === 'arrowleft' ? -1 : 1, shift ? COARSE : FINE);
+      return () => (event.altKey ? resize : nudge)(key === 'arrowleft' ? -1 : 1, shift ? COARSE : FINE);
     default: return undefined;
   }
 }

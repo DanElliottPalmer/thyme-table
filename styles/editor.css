@@ -37,7 +37,7 @@
   color: inherit;
   font: 13px/1.55 var(--mono);
 
-  &:focus { outline: none; background: var(--paper); box-shadow: 0 0 0 1px var(--edge); }
+  &:focus { background: var(--paper); }
 }
 .writing__errors { margin: 0; padding: 0; list-style: none; color: var(--error); font-size: 13px; }
 
@@ -46,7 +46,7 @@
 .help__example { margin-top: 8px; font: 12px var(--mono); }
 .help__meaning { margin: 0; color: var(--muted); }
 .help__swatches { display: flex; gap: 3px; margin-top: 4px; }
-.help__swatch { flex: 1; height: 20px; border-radius: 3px; background: var(--fill); color: var(--text); font: 500 12px/20px var(--mono); text-align: center; }
+.help__swatch { forced-color-adjust: none; flex: 1; height: 20px; border-radius: 3px; background: var(--fill); color: var(--text); font: 500 12px/20px var(--mono); text-align: center; }
 
 .hints {
   display: flex;

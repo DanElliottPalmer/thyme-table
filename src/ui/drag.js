@@ -1,8 +1,8 @@
 // Picking, moving and resizing steps with the pointer.
 import { moveActions, setDuration } from '../plan/edit.js';
 import { allActions, movingSet, snapMove, snapTime, timeWindow } from '../plan/query.js';
-import { $ } from './dom.js';
-import { MARGIN, focusStep } from './editor.js';
+import { $, focusStep } from './dom.js';
+import { MARGIN } from './editor.js';
 import { commit } from './history.js';
 import { clearSelection, hasSelection, pickDish, pickStep, select, show, state } from './state.js';
 import { revealText } from './views.js';
@@ -103,6 +103,14 @@ function end(event) {
 
 export function enableDragging() {
   $('stage').addEventListener('pointerdown', start);
+  // Screen readers and voice control press things without a pointer, which
+  // shows as a click with no click count.
+  $('stage').addEventListener('click', (event) => {
+    const target = event.target.closest('[data-id], [data-dish]');
+    if (!target || event.detail !== 0) return;
+    const { id, dish } = target.dataset;
+    if (id) pickStep(id, event.shiftKey); else pickDish(Number(dish), event.shiftKey);
+  });
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);

@@ -36,6 +36,7 @@
   border-radius: 4px;
   background: var(--fill);
   color: var(--text);
+  forced-color-adjust: none;
   font: inherit;
   font-size: 12px;
   font-weight: 500;

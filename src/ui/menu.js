@@ -2,8 +2,7 @@
 import { t } from '../i18n/index.js';
 import { isFaint } from '../plan/colours.js';
 import { canLock, canUnlock, colour, lock, pickedSteps, removeSelected, unlock } from './actions.js';
-import { $, el, setFill } from './dom.js';
-import { focusDish, focusStep } from './editor.js';
+import { $, el, focusDish, focusStep, setFill } from './dom.js';
 import { hasSelection, pickDish, pickStep, state } from './state.js';
 
 const EDGE = 8;
@@ -59,6 +58,8 @@ function build() {
   const remove = button(t('menu.delete'), removeSelected, hasSelection());
 
   const colours = el('div', 'menu__swatches');
+  colours.setAttribute('role', 'group');
+  colours.setAttribute('aria-label', t('menu.colours'));
   colours.append(...swatches);
   $('menu').replaceChildren(colours, preset, el('hr', 'menu__divider'), ...locking, el('hr', 'menu__divider'), remove);
   rows = [swatches, [preset], ...locking.map((node) => [node]), [remove]]

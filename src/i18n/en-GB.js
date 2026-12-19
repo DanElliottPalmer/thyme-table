@@ -59,6 +59,18 @@ export default {
   'help.title.line': 'The first line is the title.',
   'help.indent': 'For long lines, you can put each step on its own indented line under the dish.',
 
+  'keys.title': 'Keyboard shortcuts',
+  'keys.pick.example': 'Enter or Space',
+  'keys.pick': 'Pick a step or dish. Hold Shift to pick several.',
+  'keys.move.example': '← →',
+  'keys.move': 'Move what\'s picked by a minute, or five with Shift.',
+  'keys.resize.example': 'Alt + ← →',
+  'keys.resize': 'Make the picked step shorter or longer.',
+  'keys.menu.example': 'Shift + F10',
+  'keys.menu': 'Open the menu for colours and more.',
+  'keys.delete.example': 'Delete',
+  'keys.delete': 'Remove what\'s picked.',
+
   'hint.move': '**Drag** to move',
   'hint.resize': '**Drag right edge** to resize',
   'hint.coarse': '**Hold Shift** for 5-minute steps',
@@ -71,6 +83,11 @@ export default {
   'menu.colour': 'Colour {number}',
   'menu.default': 'Default colour',
   'menu.delete': 'Delete',
+  'menu.colours': 'Colour',
+
+  'announce.deleted': 'Deleted',
+  'announce.undone': 'Undone',
+  'announce.redone': 'Redone',
 
   'timeline.region': 'Timeline',
   'timeline.now': 'Now',

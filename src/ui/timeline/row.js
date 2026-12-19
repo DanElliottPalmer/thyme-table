@@ -36,8 +36,7 @@ function summarise(a) {
 
 function makeInteractive(bar, a, summary, { selected, linked }) {
   bar.title = summary;
-  bar.tabIndex = 0;
-  bar.setAttribute('role', 'button');
+  bar.type = 'button';
   bar.setAttribute('aria-label', summary);
   bar.setAttribute('aria-pressed', String(selected.has(a.id)));
   bar.classList.toggle('bar--linked', linked.has(a.id) && !selected.has(a.id));
@@ -52,7 +51,7 @@ function drawBar(a, top, view) {
   const width = Math.max(4, a.duration * scale - 2);
   const fill = sheet ? tint(palette[a.colour]) : palette[a.colour];
   const summary = summarise(a);
-  const bar = el('div', isFaint(fill) ? 'bar bar--faint' : 'bar');
+  const bar = el(sheet ? 'div' : 'button', isFaint(fill) ? 'bar bar--faint' : 'bar');
   bar.dataset.id = a.id;
   bar.style.cssText = `left:${x(a.start)}px;top:${top}px;width:${width}px;height:${BAR}px`;
   setFill(bar, fill);
@@ -62,12 +61,12 @@ function drawBar(a, top, view) {
   const parts = { ...labelParts(a.name, a.start, duration(a.duration), sheet), locked: !sheet && Boolean(a.tag) };
   const labelWidth = widthOf(parts, sheet);
   if (labelWidth + 18 <= width) {
-    const label = el('span', 'bar__label');
+    const label = el(sheet ? 'label' : 'span', 'bar__label');
     if (sheet) label.append(tickBox(a.key, summary, done));
     fillLabel(label, parts);
     bar.append(label);
   } else {
-    notes.push({ className: 'note', x: x(a.start), top: top + BAR, parts, key: a.key, summary, width: labelWidth + 8 });
+    notes.push({ className: 'note', repeats: true, x: x(a.start), top: top + BAR, parts, key: a.key, summary, width: labelWidth + 8 });
   }
 
   a.reminders.forEach(({ name, offset }, i) => {
@@ -93,7 +92,9 @@ function drawNote(note, barsHeight, { sheet, done }) {
   const top = barsHeight + note.lane * NOTE;
   const leader = el('i', 'timeline__leader');
   leader.style.cssText = `left:${note.x}px;top:${note.top}px;height:${top + NOTE - 4 - note.top}px`;
-  const label = el('span', note.className);
+  const label = el(sheet ? 'label' : 'span', note.className);
+  // In the editor the bar itself already says this.
+  if (note.repeats && !sheet) label.setAttribute('aria-hidden', 'true');
   label.style.cssText = `left:${note.left}px;top:${top}px`;
   if (sheet) label.append(tickBox(note.key, note.summary, done));
   fillLabel(label, note.parts);
@@ -101,19 +102,20 @@ function drawNote(note, barsHeight, { sheet, done }) {
 }
 
 function drawName(dish, index, { sheet, picked }) {
-  const name = el('div', 'timeline__name', dish.name);
+  const name = el(sheet ? 'div' : 'button', 'timeline__name', dish.name);
   name.dir = 'auto';
   if (sheet) return name;
   name.dataset.dish = index;
-  name.tabIndex = 0;
+  name.type = 'button';
   name.title = t('timeline.selectDish', { dish: dish.name });
-  name.setAttribute('role', 'button');
   name.setAttribute('aria-pressed', String(picked.has(index)));
   return name;
 }
 
 export function drawRow(dish, index, view) {
   const row = el('div', 'timeline__row');
+  row.setAttribute('role', 'group');
+  row.setAttribute('aria-label', dish.name);
   const track = el('div', 'timeline__track');
   const { lanes, count } = stackBars(dish.actions);
   const barsHeight = count * LANE;

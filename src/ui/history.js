@@ -1,4 +1,6 @@
 // Every change to the plan goes through here, so it can be undone and saved.
+import { t } from '../i18n/index.js';
+import { announce } from './dom.js';
 import { save } from './saving.js';
 import { select, show, state } from './state.js';
 
@@ -38,7 +40,7 @@ export function typed(text) {
   save();
 }
 
-function travel(from, to) {
+function travel(from, to, message) {
   if (!from.length) return;
   to.push(state.text);
   lastTyped = 0;
@@ -46,7 +48,8 @@ function travel(from, to) {
   select([]);
   show(from.pop());
   save();
+  announce(message);
 }
 
-export const undo = () => travel(undoStack, redoStack);
-export const redo = () => travel(redoStack, undoStack);
+export const undo = () => travel(undoStack, redoStack, t('announce.undone'));
+export const redo = () => travel(redoStack, undoStack, t('announce.redone'));

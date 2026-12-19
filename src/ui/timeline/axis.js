@@ -19,6 +19,7 @@ export function drawAxis(plan, { span, x, chart, guide, dragTime, now }) {
   };
   const label = (className, mins, text) => {
     const node = el('span', className, text);
+    node.setAttribute('aria-hidden', 'true');
     node.style.left = `${x(mins)}px`;
     hours.append(node);
   };

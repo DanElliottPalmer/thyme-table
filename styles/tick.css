@@ -7,6 +7,7 @@
   border: 1.5px solid var(--ink);
   border-radius: 3px;
   background: #fff;
+  forced-color-adjust: none;
   cursor: pointer;
 
   &:checked {

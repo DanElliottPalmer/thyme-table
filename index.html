@@ -33,7 +33,7 @@
   <main id="edit-view" class="editor">
     <section id="writing" class="writing" data-i18n-aria-label="editor.region">
       <label class="writing__label" for="plan-text" data-i18n="editor.label"></label>
-      <textarea id="plan-text" class="writing__text" dir="auto" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <textarea id="plan-text" class="writing__text" dir="auto" aria-describedby="errors" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <ul id="errors" class="writing__errors" aria-live="polite"></ul>
       <details class="help">
         <summary class="help__title" data-i18n="help.title"></summary>
@@ -53,6 +53,16 @@
         <p data-i18n="help.title.line"></p>
         <p data-i18n="help.indent"></p>
       </details>
+      <details class="help">
+        <summary class="help__title" data-i18n="keys.title"></summary>
+        <dl>
+          <dt class="help__example" data-i18n="keys.pick.example"></dt><dd class="help__meaning" data-i18n="keys.pick"></dd>
+          <dt class="help__example" data-i18n="keys.move.example"></dt><dd class="help__meaning" data-i18n="keys.move"></dd>
+          <dt class="help__example" data-i18n="keys.resize.example"></dt><dd class="help__meaning" data-i18n="keys.resize"></dd>
+          <dt class="help__example" data-i18n="keys.menu.example"></dt><dd class="help__meaning" data-i18n="keys.menu"></dd>
+          <dt class="help__example" data-i18n="keys.delete.example"></dt><dd class="help__meaning" data-i18n="keys.delete"></dd>
+        </dl>
+      </details>
     </section>
     <div class="editor__board">
       <section id="stage" class="editor__stage" data-i18n-aria-label="timeline.region"><div id="chart"></div></section>
@@ -69,6 +79,8 @@
   </main>
 
   <div id="menu" class="menu" role="menu" data-i18n-aria-label="menu.label" hidden></div>
+
+  <p id="announcer" class="announcer" role="status"></p>
 
   <main id="sheet-view" class="sheet">
     <article class="sheet__page">
