@@ -1,7 +1,17 @@
+import { formatClock, parseClock } from './units.js';
+
 // "boil 10" was probably meant to be "boil 10m".
 export function withUnit(text) {
   const fixed = text.replace(/(^|[\s@-])(\p{Nd}+)(?=\s*(?:[#!(]|$))/u, '$1$2m');
   return fixed === text ? null : fixed;
+}
+
+// "14h00" and "12.15" are how French and Finnish write times.
+export function withColon(text) {
+  const parts = text.match(/^(\d{1,2})[h.](\d{2})$/i);
+  if (!parts) return null;
+  const time = parseClock(`${parts[1]}:${parts[2]}`);
+  return time === null ? null : formatClock(time);
 }
 
 // Counts the letters to add, drop or change to turn one word into another.

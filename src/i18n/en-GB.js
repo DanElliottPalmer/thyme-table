@@ -111,6 +111,7 @@ export default {
 
   'error.line': 'Line {line}: {message}',
   'error.badTime': "“{text}” isn't a time of day. Use the 24-hour clock, like 09:30 or 14:15.",
+  'error.timeNeedsColon': '“{text}” looks like a time, which needs a colon. Try “{fix}”.',
   'error.needsDuration': '“{text}” needs to say how long it takes. Try “{fix}”.',
   'error.durationNeedsUnit': '“{text}” needs h or m after the number. Try “{fix}”.',
   'error.durationNeedsSymbol': '“{text}” needs to say how long it takes with h and m, like 1h 30m.',

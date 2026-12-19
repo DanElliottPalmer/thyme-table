@@ -242,3 +242,8 @@ test('digits from every script the browser can write', () => {
   });
   assert.ok(tested.includes('arab') && tested.includes('deva') && tested.length > 20, `${tested.length} scripts`);
 });
+
+test('durations that look a little like times are left alone', () => {
+  const steps = allSteps(readPlan('A: 1h30 roast, 1.5h rest, 2h dough 10m, 1h30'));
+  assert.deepEqual(steps.map(({ name, duration }) => [name, duration]), [['Roast', 90], ['Rest', 90], ['2h dough', 10], ['Cook', 90]]);
+});

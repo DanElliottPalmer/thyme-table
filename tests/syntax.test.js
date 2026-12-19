@@ -31,6 +31,14 @@ test('mistakes say what is wrong, where, and how to fix it', () => {
     ['A: boil 15 minutes', 'durationNeedsSymbol', 'boil 15 minutes'],
     ['A: 下ゆで15分', 'durationNeedsSymbol', '下ゆで15分'],
     ['A: boil 0m', 'zeroDuration', 'boil 0m'],
+    ['A: 14h00 boil 15m', 'timeNeedsColon', '14h00', '14:00'],
+    ['A: 9h30 boil 15m', 'timeNeedsColon', '9h30', '09:30'],
+    ['A: 12.15 boil 15m', 'timeNeedsColon', '12.15', '12:15'],
+    ['A: ١٢.١٥ boil 15m', 'timeNeedsColon', '١٢.١٥', '12:15'],
+    ['> lunch 14h00', 'timeNeedsColon', '14h00', '14:00'],
+    ['Feast\nguests arrive 14h00', 'timeNeedsColon', '14h00', '14:00'],
+    ['Feast\nguests arrive 9.30', 'timeNeedsColon', '9.30', '09:30'],
+    ['Feast\nTurkey roast 1h30', 'needsDishName', 'Turkey roast 1h30', 'Turkey: roast 1h30'],
     ['A: 25:00 boil 5m', 'badTime', '25:00'],
     ['A: 2:15pm boil 5m', 'badTime', '2:15pm'],
     ['A: roast 1h (toss 30m)', 'reminderNeedsMarker', 'toss 30m', 'toss @30m'],
@@ -66,7 +74,7 @@ test('mistakes say what is wrong, where, and how to fix it', () => {
 });
 
 test('every suggested fix works', () => {
-  const broken = ['A: boil', 'A: boil 10', 'A: roast 1h (toss 30m)', 'A: roast 1h (toss @30)', 'A: roast 1h (@30m)', 'A: roast 1h (toss @30m', '> lunch', 'Feast\nTurkey roast 3h', 'Feast\n09:00 roast 3h', '# buy milk'];
+  const broken = ['A: 14h00 boil 15m', '> lunch 12.15', 'Feast\nguests arrive 14h00', 'A: boil', 'A: boil 10', 'A: roast 1h (toss 30m)', 'A: roast 1h (toss @30)', 'A: roast 1h (@30m)', 'A: roast 1h (toss @30m', '> lunch', 'Feast\nTurkey roast 3h', 'Feast\n09:00 roast 3h', '# buy milk'];
   for (const source of broken) {
     const [{ range, values }] = readPlan(source).errors;
     const fixed = source.slice(0, range.from) + values.fix + source.slice(range.to);

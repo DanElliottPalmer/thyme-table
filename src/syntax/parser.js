@@ -1,7 +1,7 @@
 import { COLOUR_NAMES } from '../plan/colour-names.js';
 import { parseColour } from '../plan/colours.js';
 import { tokenise } from './lexer.js';
-import { closestWord, withUnit } from './suggestions.js';
+import { closestWord, withColon, withUnit } from './suggestions.js';
 import { parseClock, parseDuration } from './units.js';
 
 function rangeOf(tokens) {
@@ -37,6 +37,18 @@ function has(tokens, type) {
 
 function without(tokens, ...removed) {
   return tokens.filter((token) => !removed.includes(token));
+}
+
+// "1h30 roast" starts with how long it takes, but in "14h00 roast 2h" the
+// duration comes later, so the first part must be meant as a time.
+function startsWithMistypedTime([first, ...rest]) {
+  if (!first || withColon(first.text) === null) return false;
+  return first.type !== 'duration' || has(rest, 'duration');
+}
+
+// "Turkey roast 1h30" ends with a duration, but nobody roasts for "14h00".
+function isMistypedTime(token) {
+  return withColon(token.text) !== null && (token.type !== 'duration' || /^\d{2}/.test(token.text));
 }
 
 function splitSteps(tokens) {
@@ -151,6 +163,11 @@ export function parse(source, examples) {
       return unreadable;
     }
 
+    if (startsWithMistypedTime(timed)) {
+      report(line, [timed[0]], 'timeNeedsColon', { fix: withColon(timed[0].text) });
+      return unreadable;
+    }
+
     const length = timed.findLast((token) => token.type === 'duration');
     if (!length) {
       const text = textOf(source, tokens);
@@ -188,10 +205,15 @@ export function parse(source, examples) {
 
   function parseServe(line) {
     const rest = line.tokens.slice(1);
+    const mistyped = rest.find((token) => withColon(token.text) !== null);
     const clock = rest.find((token) => token.type === 'clock');
     const words = without(rest, clock);
     if (words.at(-1)?.type === 'colon') words.pop();
     const name = nameOf(source, words);
+    if (!clock && mistyped) {
+      report(line, [mistyped], 'timeNeedsColon', { fix: withColon(mistyped.text) });
+      return;
+    }
     if (!clock) {
       report(line, line.tokens, 'serveNeedsTime', { fix: `> ${name || examples.serve} 14:00` });
       return;
@@ -264,6 +286,11 @@ export function parse(source, examples) {
   function reportMissingDish(line) {
     const { tokens } = line;
     const text = textOf(source, tokens);
+    const mistyped = [tokens[0], tokens.at(-1)].find(isMistypedTime);
+    if (mistyped) {
+      report(line, [mistyped], 'timeNeedsColon', { fix: withColon(mistyped.text) });
+      return;
+    }
     if (!has(tokens, 'duration')) {
       report(line, tokens, 'unknownLine', { dish: `${text}: ${examples.step} 30m`, moment: `${text} 12:30` });
       return;
