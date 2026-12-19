@@ -12,8 +12,6 @@ export default {
   'toolbar.text.hide': 'Hide the plan text',
   'toolbar.text.show': 'Show the plan text',
   'toolbar.shortcut': '{label} ({keys})',
-  'toolbar.keep': 'Save as my plan',
-  'toolbar.keep.help': 'Replaces the plan saved in this browser. Until then, changes are kept in the link only.',
   'toolbar.undo': 'Undo',
   'toolbar.redo': 'Redo',
   'toolbar.lock': 'Lock together',
@@ -23,10 +21,7 @@ export default {
   'toolbar.clearTicks': 'Clear ticks',
   'toolbar.print': 'Print',
 
-  'status.borrowed': 'Opened from a link',
   'status.notSaved': 'Not saved: this browser is blocking storage',
-  'status.noLinks': "This browser can't make links",
-  'status.damagedLink': 'That link is damaged. Showing your own plan',
 
   'editor.region': 'Plan text',
   'editor.label': 'Plan',

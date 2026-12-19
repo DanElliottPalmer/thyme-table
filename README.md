@@ -53,7 +53,7 @@ the rest of the plan is in.
   makes every change, `actions.js` is what you can do to picked steps, and
   `timeline/` draws the chart. Phones get `schedule.js`, a list in time order,
   and `panel.js` to change a step, instead.
-- `src/storage/` keeps plans in the browser and in links.
+- `src/storage/` keeps the plan in the browser.
 - `src/i18n/` has the interface wording, one file per language. The page follows
   the browser until someone picks a language, which a cookie remembers. To add one, copy
   `en-GB.js`, translate the values and list it in `index.js`. `{name}` is filled

@@ -42,7 +42,7 @@
 
     .toolbar { flex-wrap: wrap; padding: 2px 8px; }
     .toolbar__title { flex: 1; font-size: 16px; }
-    .toolbar__status, .toolbar__button--keep { order: 1; }
+    .toolbar__status { order: 1; }
     .toolbar__status:empty { margin: 0; }
     .toolbar__button { min-height: 44px; }
 

@@ -1,7 +1,6 @@
 const PLAN = 'food-prep-schedule.plan-2';
 const TICKS = 'food-prep-schedule.done';
 const TEXT_OPEN = 'food-prep-schedule.text-open';
-const OWN_LINK = 'food-prep-schedule.own-link';
 const LANGUAGE = 'food-prep-schedule.language';
 const SECONDS_IN_YEAR = 365 * 24 * 60 * 60;
 
@@ -49,14 +48,6 @@ export function readTextOpen() {
 
 export function writeTextOpen(isOpen) {
   return write('localStorage', TEXT_OPEN, isOpen ? 'yes' : 'no');
-}
-
-export function readOwnLink() {
-  return read('sessionStorage', OWN_LINK);
-}
-
-export function writeOwnLink(hash) {
-  return write('sessionStorage', OWN_LINK, hash);
 }
 
 export function readLanguage() {

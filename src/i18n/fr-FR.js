@@ -14,8 +14,6 @@ export default {
   'toolbar.text.hide': 'Masquer le texte du plan',
   'toolbar.text.show': 'Afficher le texte du plan',
   'toolbar.shortcut': '{label} ({keys})',
-  'toolbar.keep': 'Enregistrer comme mon plan',
-  'toolbar.keep.help': "Remplace le plan enregistré dans ce navigateur. D'ici là, les modifications restent uniquement dans le lien.",
   'toolbar.undo': 'Annuler',
   'toolbar.redo': 'Rétablir',
   'toolbar.lock': 'Lier',
@@ -25,10 +23,7 @@ export default {
   'toolbar.clearTicks': 'Tout décocher',
   'toolbar.print': 'Imprimer',
 
-  'status.borrowed': "Ouvert à partir d'un lien",
   'status.notSaved': 'Non enregistré : ce navigateur bloque le stockage',
-  'status.noLinks': 'Ce navigateur ne peut pas créer de liens',
-  'status.damagedLink': 'Ce lien est endommagé. Voici votre propre plan',
 
   'editor.region': 'Texte du plan',
   'editor.label': 'Plan',
