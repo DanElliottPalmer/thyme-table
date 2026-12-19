@@ -98,7 +98,7 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 .timeline-sheet .axis { position: relative; }
 .timeline-sheet .row { break-inside: avoid; }
 .timeline-sheet .track { margin: 6px 0 2px; }
-.timeline-sheet .corner, .timeline-sheet .name { margin-bottom: 0; border-width: 0; background: none; }
+.timeline-sheet .corner, .timeline-sheet .name { border-right: 0; }
 .timeline-sheet .name { padding: 13px 10px 4px 0; }
 .timeline-sheet .bar-label { padding: 0 6px; pointer-events: auto; }
 .timeline-sheet .note { pointer-events: auto; }
@@ -123,6 +123,8 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
   #sheet-view, .previewing #sheet-view { display: block; padding: 0; overflow: visible; background: none; }
   .page { width: auto; min-height: 0; margin: 0; padding: 0; border: 0; }
   .page + .page { break-before: page; }
+  /* Nothing scrolls on paper, and a background here would hide row lines. */
+  .timeline-sheet .name { margin-bottom: 0; border: 0; background: none; }
 }
 
 @media (max-width: 760px) {
