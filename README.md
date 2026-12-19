@@ -1,6 +1,8 @@
 # Thyme table
 
-Plan a big meal as text, see it as a timeline, and print it to cross off.
+Plan every meal, step-by-step, and never get in a stew.
+
+Write a plan as text, see it as a timeline, and print it to cross off.
 
 **[Open Thyme table](https://danelliottpalmer.github.io/thyme-table/)**
 
