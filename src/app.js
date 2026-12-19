@@ -2,7 +2,8 @@
   const STORE = 'food-prep-schedule.plan';
   const NAME_WIDTH = 148;
   const MIN_HOUR = 104;
-  const SNAP_PX = 8;
+  const FINE = 1;
+  const COARSE = 5;
   const DRAG_PX = 4;
   const TYPING_PAUSE = 800;
   const DOUBLE_CLICK = 400;
@@ -33,7 +34,7 @@
   }
 
   function render() {
-    const focusedId = document.activeElement?.dataset?.id;
+    const { id: focusedId, dish: focusedDish } = document.activeElement?.dataset ?? {};
     plan = Plan.parsePlan(editor.value);
     const ids = new Set(Plan.allActions(plan).map((a) => a.id));
     selected = new Set([...selected].filter((id) => ids.has(id)));
@@ -46,9 +47,10 @@
     const span = drag ? drag.span : Plan.timeWindow(plan, 30);
     const width = Math.max(stage.clientWidth, NAME_WIDTH + ((span.to - span.from) / 60) * MIN_HOUR);
     Timeline.draw($('chart'), plan, {
-      width, nameWidth: NAME_WIDTH, span, selected, linked: Plan.movingSet(plan, selected), guide: drag ? drag.guide : null,
+      width, nameWidth: NAME_WIDTH, span, selected, linked: Plan.movingSet(plan, selected), guide: drag ? drag.guide : null, dragTime: drag ? drag.time : null,
     });
     if (focusedId) focusBar(focusedId);
+    if (focusedDish) $('chart').querySelector(`[data-dish="${focusedDish}"]`)?.focus({ preventScroll: true });
 
     $('undo').disabled = !undoStack.length;
     $('redo').disabled = !redoStack.length;
@@ -94,9 +96,9 @@
     commit(Plan.setTag(shown, plan, Plan.movingSet(plan, selected), null));
   }
 
-  function nudge(delta) {
+  function nudge(direction, step) {
     const ids = Plan.movingSet(plan, selected);
-    const { delta: allowed } = Plan.snapMove(plan, ids, [...selected][0], delta, 0);
+    const { delta: allowed } = Plan.snapMove(plan, ids, [...selected][0], direction * step, step);
     commit(Plan.moveActions(shown, plan, ids, allowed));
   }
 
@@ -108,9 +110,17 @@
 
   // Dragging
 
+  function pickDish(name, add) {
+    const ids = plan.dishes[name.dataset.dish].actions.map((a) => a.id);
+    selected = new Set(add ? [...selected, ...ids] : ids);
+    render();
+  }
+
   function startDrag(event) {
-    const bar = event.target.closest('.bar');
     if (event.button !== 0) return;
+    const name = event.target.closest('.name');
+    if (name) { event.preventDefault(); pickDish(name, event.shiftKey); return; }
+    const bar = event.target.closest('.bar');
     if (!bar) {
       if (!event.shiftKey && selected.size) { selected = new Set(); render(); }
       return;
@@ -130,6 +140,7 @@
       text: shown,
       moved: false,
       guide: null,
+      time: null,
     };
     focusBar(id);
   }
@@ -138,10 +149,7 @@
     drag.moved = true;
     document.body.classList.add(drag.resize ? 'resizing' : 'moving');
     if (drag.resize) selected = new Set([drag.id]);
-    else if (!selected.has(drag.id)) {
-      const dish = plan.dishes.find((d) => d.actions.some((a) => a.id === drag.id));
-      selected = new Set(drag.shift ? dish.actions.map((a) => a.id) : [drag.id]);
-    }
+    else if (!selected.has(drag.id)) selected = new Set([drag.id]);
     drag.ids = Plan.movingSet(plan, selected);
   }
 
@@ -153,13 +161,15 @@
       beginMove();
     }
     const raw = distance / drag.scale;
+    const step = event.shiftKey ? COARSE : FINE;
+    const action = Plan.allActions(drag.plan).find((a) => a.id === drag.id);
     if (drag.resize) {
-      const action = Plan.allActions(drag.plan).find((a) => a.id === drag.id);
-      const end = Math.round((action.end + raw) / Plan.GRID) * Plan.GRID;
-      show(Plan.setDuration(drag.text, drag.plan, drag.id, Math.max(Plan.GRID, end - action.start)));
+      drag.time = Math.max(action.start + step, Plan.snapTime(action.end + raw, step));
+      show(Plan.setDuration(drag.text, drag.plan, drag.id, drag.time - action.start));
     } else {
-      const { delta, guide } = Plan.snapMove(drag.plan, drag.ids, drag.id, raw, SNAP_PX / drag.scale);
+      const { delta, guide } = Plan.snapMove(drag.plan, drag.ids, drag.id, raw, step);
       drag.guide = guide;
+      drag.time = action.start + delta;
       show(Plan.moveActions(drag.text, drag.plan, drag.ids, delta));
     }
   }
@@ -226,9 +236,12 @@
       else if (selected.has(id)) selected.delete(id);
       else selected.add(id);
       render();
+    } else if ((key === 'enter' || key === ' ') && event.target.dataset?.dish) {
+      event.preventDefault();
+      pickDish(event.target, event.shiftKey);
     } else if ((key === 'arrowleft' || key === 'arrowright') && selected.size && !command) {
       event.preventDefault();
-      nudge(key === 'arrowleft' ? -Plan.GRID : Plan.GRID);
+      nudge(key === 'arrowleft' ? -1 : 1, event.shiftKey ? COARSE : FINE);
     }
   }
 

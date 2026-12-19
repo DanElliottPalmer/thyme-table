@@ -47,7 +47,7 @@
   }
 
   function draw(container, plan, options) {
-    const { width, nameWidth, span, sheet = false, selected = new Set(), linked = new Set(), guide = null, done = new Set(), now = null } = options;
+    const { width, nameWidth, span, sheet = false, selected = new Set(), linked = new Set(), guide = null, dragTime = null, done = new Set(), now = null } = options;
     const chart = width - nameWidth;
     const scale = chart / (span.to - span.from);
     const x = (mins) => (mins - span.from) * scale;
@@ -80,6 +80,7 @@
     };
     marker('serve-line', plan.serveAt, `Serve ${Plan.formatClock(plan.serveAt)}`);
     if (guide !== null) marker('guide-line', guide);
+    if (dragTime !== null) marker('drag-line', dragTime, Plan.formatClock(dragTime));
     if (now !== null && now >= span.from && now <= span.to) marker('now-line', now, 'Now');
     root.append(axis, grid);
 
@@ -152,7 +153,14 @@
       }
       if (!dish.actions.length) track.append(el('span', 'empty', 'No steps yet'));
       track.style.height = `${barsHeight + noteLanes * NOTE + 4}px`;
-      row.append(el('div', 'name', dish.name), track);
+      const name = el('div', 'name', dish.name);
+      if (!sheet) {
+        name.dataset.dish = plan.dishes.indexOf(dish);
+        name.tabIndex = 0;
+        name.setAttribute('role', 'button');
+        name.title = `Select every step of ${dish.name}`;
+      }
+      row.append(name, track);
       root.append(row);
     }
     container.replaceChildren(root);

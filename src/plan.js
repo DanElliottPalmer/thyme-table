@@ -7,7 +7,6 @@
   else root.Plan = api;
 })(typeof self !== 'undefined' ? self : this, function () {
   const DAY = 24 * 60;
-  const GRID = 5;
   const DEFAULT_SERVE = 14 * 60;
 
   const DURATION = String.raw`(?:\d+(?:\.\d+)?\s*(?:hours?|hrs?|h)(?:\s*\d+\s*(?:minutes?|mins?|m)?)?|\d+\s*(?:minutes?|mins?|m))(?![\w])`;
@@ -256,26 +255,19 @@
     return `lock${n}`;
   }
 
-  // Snap to nearby block edges first, then to the 5-minute grid.
-  function snapMove(plan, ids, anchorId, raw, threshold) {
+  // Nearest whole step of the clock, so 5-minute steps land on :00, :05, :10.
+  const snapTime = (time, step) => Math.round(time / step) * step;
+
+  // Moves in whole steps and reports any edge the moved actions line up with.
+  function snapMove(plan, ids, anchorId, raw, step) {
     const moving = allActions(plan).filter((a) => ids.has(a.id));
     const still = allActions(plan).filter((a) => !ids.has(a.id));
     const targets = [plan.serveAt, ...still.flatMap((a) => [a.start, a.end])];
-    const edges = moving.flatMap((a) => [a.start, a.end]);
     const anchor = moving.find((a) => a.id === anchorId);
-
-    let delta = Math.round((anchor.start + raw) / GRID) * GRID - anchor.start;
-    let best = threshold;
-    for (const target of targets) {
-      for (const edge of edges) {
-        const gap = Math.abs(target - edge - raw);
-        if (gap < best) { best = gap; delta = target - edge; }
-      }
-    }
     const low = -Math.min(...moving.map((a) => a.start));
     const high = DAY - 1 - Math.max(...moving.map((a) => a.end));
-    delta = Math.max(low, Math.min(high, delta));
-    const guide = targets.find((t) => edges.some((e) => e + delta === t));
+    const delta = Math.max(low, Math.min(high, snapTime(anchor.start + raw, step) - anchor.start));
+    const guide = targets.find((t) => moving.some((a) => a.start + delta === t || a.end + delta === t));
     return { delta, guide: guide === undefined ? null : guide };
   }
 
@@ -307,7 +299,7 @@
   }
 
   return {
-    GRID, parseDuration, parseClock, formatClock, formatDuration, parsePlan, allActions, movingSet,
-    moveActions, setDuration, setTag, nextTag, snapMove, runningOrder, timeWindow,
+    parseDuration, parseClock, formatClock, formatDuration, parsePlan, allActions, movingSet,
+    moveActions, setDuration, setTag, nextTag, snapTime, snapMove, runningOrder, timeWindow,
   };
 });

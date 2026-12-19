@@ -52,6 +52,7 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 .grid i { position: absolute; top: 48px; bottom: 0; border-left: 1px solid var(--line); }
 .grid .half { border-left-style: dotted; }
 .grid b { position: absolute; top: 48px; bottom: 0; border-left: 2px solid var(--pine); }
+.grid .drag-line { border-left: 1px solid var(--berry); }
 .grid .guide-line { border-left: 2px dashed var(--berry); }
 .axis .flag { bottom: 25px; transform: translateX(-50%); padding: 1px 7px; border-radius: 3px; background: var(--pine); color: #fff; font-size: 12px; white-space: nowrap; }
 .row { position: relative; display: flex; border-bottom: 1px solid var(--line); padding: 8px 0 4px; }
@@ -60,6 +61,7 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 .empty { color: var(--muted); line-height: 34px; padding-left: 8px; }
 
 .bar { position: absolute; z-index: 1; border-radius: 3px; color: var(--ink); }
+[role="button"].name { cursor: pointer; }
 [role="button"].bar { cursor: grab; touch-action: none; user-select: none; }
 .bar.selected { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); z-index: 2; }
 .bar.linked { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--muted); z-index: 2; }
@@ -93,7 +95,7 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; }
 .timeline-sheet .bar.cook { background: #fbdcd6; }
 .timeline-sheet .bar.rest { background: #e3f0f7; }
 .grid .now-line { border-color: var(--berry); }
-.axis .now-line { background: var(--berry); bottom: 2px; }
+.axis .now-line, .axis .drag-line { background: var(--berry); bottom: 2px; }
 .tick { appearance: none; flex: none; width: 14px; height: 14px; margin: 0 6px 0 0; border: 1.5px solid var(--ink); border-radius: 2px; background: #fff; cursor: pointer; }
 .tick:checked { background: var(--ink) linear-gradient(45deg, transparent 43%, #fff 43% 57%, transparent 57%); }
 #sheet-order { margin: 0; padding: 0; list-style: none; columns: 2; column-gap: 40px; font-variant-numeric: tabular-nums; }

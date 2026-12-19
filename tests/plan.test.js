@@ -69,12 +69,13 @@ test('locking and unlocking round-trips the text', () => {
   assert.equal(P.setTag(locked, P.parsePlan(locked), ids, null), text);
 });
 
-test('snapping prefers a nearby edge, then five minutes, and stays in the day', () => {
-  const p = P.parsePlan('A: 10:00 roast 33m\nB: 12:00 boil 10m');
+test('moves by the minute or to five-minute marks, and stays in the day', () => {
+  const p = P.parsePlan('A: 10:00 roast 33m\nB: 12:02 boil 10m');
   const ids = new Set(['1.0']);
-  assert.deepEqual(P.snapMove(p, ids, '1.0', -86, 4), { delta: -87, guide: 633 });
-  assert.deepEqual(P.snapMove(p, ids, '1.0', 12, 4), { delta: 10, guide: null });
-  assert.equal(P.snapMove(p, ids, '1.0', -9999, 4).delta, -720);
+  assert.deepEqual(P.snapMove(p, ids, '1.0', 1.2, 1), { delta: 1, guide: null });
+  assert.deepEqual(P.snapMove(p, ids, '1.0', 6, 5), { delta: 8, guide: null });
+  assert.deepEqual(P.snapMove(p, ids, '1.0', -89, 1), { delta: -89, guide: 633 });
+  assert.equal(P.snapMove(p, ids, '1.0', -9999, 5).delta, -722);
 });
 
 test('running order is sorted and only announces ends nothing follows', () => {
