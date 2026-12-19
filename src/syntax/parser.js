@@ -2,7 +2,7 @@ import { COLOUR_NAMES } from '../plan/colour-names.js';
 import { parseColour } from '../plan/colours.js';
 import { tokenise } from './lexer.js';
 import { closestWord, withUnit } from './suggestions.js';
-import { parseClock } from './units.js';
+import { parseClock, parseDuration } from './units.js';
 
 function rangeOf(tokens) {
   return { from: tokens[0].from, to: tokens.at(-1).to };
@@ -73,30 +73,7 @@ function splitBrackets(tokens) {
   return { outside, brackets };
 }
 
-function minutesAfterHour(token, next) {
-  if (token.unit !== 'hour' || !next) return null;
-  if (next.unit === 'minute') return next.minutes;
-  // "1h30" leaves the minutes' unit out.
-  return /^\d+$/.test(next.text) ? Number(next.text) : null;
-}
-
-function joinDurations(tokens) {
-  const joined = [];
-  for (let index = 0; index < tokens.length; index += 1) {
-    const token = tokens[index];
-    const next = tokens[index + 1];
-    const extra = minutesAfterHour(token, next);
-    if (extra === null) {
-      joined.push(token);
-    } else {
-      joined.push({ ...token, text: `${token.text} ${next.text}`, to: next.to, minutes: token.minutes + extra });
-      index += 1;
-    }
-  }
-  return joined;
-}
-
-export function parse(source, { unitWords, examples }) {
+export function parse(source, examples) {
   const errors = [];
   const nodes = [];
   let dish = null;
@@ -126,7 +103,7 @@ export function parse(source, { unitWords, examples }) {
       report(line, tokens, 'reminderNeedsName', { fix: `${examples.reminder} ${text}` });
       return null;
     }
-    const { minutes } = offset;
+    const minutes = parseDuration(offset.text);
     if (minutes > duration) {
       report(line, tokens, 'reminderOutsideStep', { step: stepName, duration });
       return null;
@@ -178,10 +155,13 @@ export function parse(source, { unitWords, examples }) {
     if (!length) {
       const text = textOf(source, tokens);
       const fix = withUnit(text);
-      report(line, tokens, fix ? 'durationNeedsUnit' : 'needsDuration', { fix: fix ?? `${text} 30m` });
+      const hasNumber = /\d/.test(outside.filter((token) => token.type === 'word').map((token) => token.text).join(' '));
+      if (fix) report(line, tokens, 'durationNeedsUnit', { fix });
+      else if (hasNumber) report(line, tokens, 'durationNeedsSymbol');
+      else report(line, tokens, 'needsDuration', { fix: `${text} 30m` });
       return unreadable;
     }
-    const { minutes } = length;
+    const minutes = parseDuration(length.text);
     if (minutes === 0) {
       report(line, tokens, 'zeroDuration');
       return unreadable;
@@ -322,9 +302,7 @@ export function parse(source, { unitWords, examples }) {
     else parseDish(line);
   }
 
-  const lines = tokenise(source, unitWords)
-    .filter(({ tokens }) => tokens.length && tokens[0].type !== 'comment')
-    .map((line) => ({ ...line, tokens: joinDurations(line.tokens) }));
+  const lines = tokenise(source).filter(({ tokens }) => tokens.length && tokens[0].type !== 'comment');
   lines.forEach((line, index) => parseLine(line, index === 0));
   return { type: 'plan', nodes, errors };
 }

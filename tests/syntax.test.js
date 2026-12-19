@@ -8,15 +8,15 @@ import { language, readPlan } from './read-plan.js';
 
 test('the lexer names each piece of a line and where it is', () => {
   const source = 'Turkey: 09:00 roast 1h 15m (foil off @-30m) #3 !kfm';
-  const [{ tokens }] = tokenise(source, language.unitWords);
+  const [{ tokens }] = tokenise(source);
   assert.deepEqual(tokens.map((token) => token.type),
-    ['word', 'colon', 'clock', 'word', 'duration', 'duration', 'open', 'word', 'word', 'beforeEnd', 'duration', 'close', 'colour', 'lock']);
+    ['word', 'colon', 'clock', 'word', 'duration', 'open', 'word', 'word', 'beforeEnd', 'duration', 'close', 'colour', 'lock']);
   for (const token of tokens) assert.equal(source.slice(token.from, token.to), token.text);
 });
 
 test('the tree holds every part of a step with its place in the text', () => {
   const source = 'Feast\nPeas:\n  09:00 boil 5m #3 !a (stir @2m)';
-  const [title, dish] = parse(source, language).nodes;
+  const [title, dish] = parse(source, language.examples).nodes;
   const [step] = dish.lines[1].parts;
   assert.deepEqual([title.text, dish.name, step.name], ['Feast', 'Peas', 'boil']);
   assert.deepEqual([step, step.time, step.duration, step.colour, step.lock, step.reminders[0]].map(({ range }) => source.slice(range.from, range.to)),
@@ -28,6 +28,8 @@ test('mistakes say what is wrong, where, and how to fix it', () => {
     ['A: boil', 'needsDuration', 'boil', 'boil 30m'],
     ['A: boil 10', 'durationNeedsUnit', 'boil 10', 'boil 10m'],
     ['A: 09:00 boil 10 #3', 'durationNeedsUnit', '09:00 boil 10 #3', '09:00 boil 10m #3'],
+    ['A: boil 15 minutes', 'durationNeedsSymbol', 'boil 15 minutes'],
+    ['A: 下ゆで15分', 'durationNeedsSymbol', '下ゆで15分'],
     ['A: boil 0m', 'zeroDuration', 'boil 0m'],
     ['A: 25:00 boil 5m', 'badTime', '25:00'],
     ['A: 2:15pm boil 5m', 'badTime', '2:15pm'],

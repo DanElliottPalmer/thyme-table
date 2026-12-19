@@ -1,5 +1,4 @@
 export const MINUTES_IN_DAY = 24 * 60;
-export const MINUTES_IN = { hour: 60, minute: 1 };
 
 export function parseClock(text) {
   const parts = text.match(/^(\d{1,2}):(\d{2})$/);
@@ -7,6 +6,11 @@ export function parseClock(text) {
   const hours = Number(parts[1]);
   const minutes = Number(parts[2]);
   return hours > 23 || minutes > 59 ? null : hours * 60 + minutes;
+}
+
+export function parseDuration(text) {
+  const [, hours = '0', minutes = '0'] = text.replace(',', '.').match(/^(?:([\d.]+)\s*h)?\s*(?:([\d.]+)\s*m?)?$/i);
+  return Math.round(Number(hours) * 60 + Number(minutes));
 }
 
 export function formatClock(time) {

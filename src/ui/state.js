@@ -1,10 +1,9 @@
-import { translate, unitWords } from '../i18n/index.js';
+import { translate } from '../i18n/index.js';
 import { allSteps } from '../plan/queries.js';
 import { parsePlan } from '../plan/schedule.js';
 
 function readPlan(text) {
   return parsePlan(text, {
-    unitWords,
     names: { step: translate('plan.step'), serve: translate('plan.serve') },
     examples: {
       dish: translate('example.dish'),

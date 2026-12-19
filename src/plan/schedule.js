@@ -79,8 +79,8 @@ function scheduleErrors(dishes) {
   }));
 }
 
-export function parsePlan(source, { unitWords, examples, names }) {
-  const { nodes, errors } = parse(source, { unitWords, examples });
+export function parsePlan(source, { examples, names }) {
+  const { nodes, errors } = parse(source, examples);
 
   function nodesOf(type) {
     return nodes.filter((node) => node.type === type);

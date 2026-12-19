@@ -1,14 +1,10 @@
-import * as enGB from './en-GB.js';
-import * as frFR from './fr-FR.js';
-import * as he from './he.js';
-import * as ja from './ja.js';
-import { buildUnitWords } from './unit-words.js';
+import enGB from './en-GB.js';
+import frFR from './fr-FR.js';
 
 const FALLBACK = 'en-GB';
 const MILLISECONDS_IN_MINUTE = 60 * 1000;
 
-export const locales = { 'en-GB': enGB.messages, 'fr-FR': frFR.messages };
-export const unitWords = buildUnitWords([enGB.units, he.units, ja.units]);
+export const locales = { 'en-GB': enGB, 'fr-FR': frFR };
 
 function languageOf(tag) {
   return tag.split('-')[0].toLowerCase();

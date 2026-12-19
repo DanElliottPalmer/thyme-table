@@ -39,8 +39,8 @@ Potatoes: 12:15 parboil 15m !kfm, roast 1h (toss @30m) !kfm
 | `#3 = gold` | Changes a colour, by CSS name or hex code |
 | `// text` | A note the plan ignores |
 
-Durations can use `h` and `m`, or the words for hours and minutes in most
-languages: `2 heures`, `30分`. Times use the 24-hour clock.
+Durations use `h` and `m`, and times use the 24-hour clock, whatever language
+the rest of the plan is in.
 
 ## Where things are
 
@@ -57,7 +57,4 @@ languages: `2 heures`, `30分`. Times use the 24-hour clock.
   the browser until someone picks a language, which a cookie remembers. To add one, copy
   `en-GB.js`, translate the values and list it in `index.js`. `{name}` is filled
   in by the app, and `**stars**` make text bold.
-  Words for hours and minutes come from the browser. A file's `units` adds any
-  it lacks, and a file can have those alone. Plans accept every language's words
-  at once, so they read the same on anyone's computer.
 - `styles/` is the CSS, in BEM, with states taken from attributes and pseudo-classes.

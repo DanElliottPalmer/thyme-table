@@ -1,6 +1,6 @@
 // French puts a space before : ? and », and these are all non-breaking so that
 // the mark never starts a new line.
-export const messages = {
+export default {
   'app.untitled': 'Menu du repas',
 
   'plan.step': 'Cuire',
@@ -114,7 +114,8 @@ export const messages = {
   'error.line': 'Ligne {line} : {message}',
   'error.badTime': "« {text} » n'est pas une heure valable. Écrivez-la comme 09:30 ou 14:15.",
   'error.needsDuration': '« {text} » doit indiquer une durée. Essayez « {fix} ».',
-  'error.durationNeedsUnit': '« {text} » : il manque les heures ou les minutes après le nombre. Essayez « {fix} ».',
+  'error.durationNeedsUnit': '« {text} » : il manque h ou m après le nombre. Essayez « {fix} ».',
+  'error.durationNeedsSymbol': '« {text} » doit indiquer une durée avec h et m, comme 1h 30m.',
   'error.zeroDuration': '« {text} » doit durer plus de 0.',
   'error.reminderNeedsMoment': '« {text} » doit indiquer quand. Essayez « {fix} ».',
   'error.reminderNeedsMarker': 'Il manque un @ à « {text} ». Essayez « {fix} ».',

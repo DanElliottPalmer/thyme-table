@@ -1,6 +1,4 @@
-export const units = { hour: ['hrs'], minute: ['mins'] };
-
-export const messages = {
+export default {
   'app.untitled': 'Dinner plan',
 
   'plan.step': 'Cook',
@@ -114,7 +112,8 @@ export const messages = {
   'error.line': 'Line {line}: {message}',
   'error.badTime': "“{text}” isn't a time of day. Use the 24-hour clock, like 09:30 or 14:15.",
   'error.needsDuration': '“{text}” needs to say how long it takes. Try “{fix}”.',
-  'error.durationNeedsUnit': '“{text}” needs hours or minutes after the number. Try “{fix}”.',
+  'error.durationNeedsUnit': '“{text}” needs h or m after the number. Try “{fix}”.',
+  'error.durationNeedsSymbol': '“{text}” needs to say how long it takes with h and m, like 1h 30m.',
   'error.zeroDuration': '“{text}” needs to take longer than 0.',
   'error.reminderNeedsMoment': '“{text}” needs to say when. Try “{fix}”.',
   'error.reminderNeedsMarker': '“{text}” is missing an @. Try “{fix}”.',
