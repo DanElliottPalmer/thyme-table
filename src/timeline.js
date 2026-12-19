@@ -58,6 +58,8 @@
     root.dataset.scale = scale;
 
     const axis = el('div', 'axis');
+    const hours = el('div', 'hours');
+    axis.append(el('div', 'corner'), hours);
     const grid = el('div', 'grid');
     for (let t = span.from; t <= span.to; t += 30) {
       const line = el('i', t % 60 ? 'half' : 'hour');
@@ -66,7 +68,7 @@
       if (t % 60 === 0 && t < span.to) {
         const label = el('span', '', Plan.formatClock(t));
         label.style.left = `${x(t)}px`;
-        axis.append(label);
+        hours.append(label);
       }
     }
     const marker = (className, mins, text) => {
@@ -76,7 +78,7 @@
       if (!text) return;
       const label = el('span', `flag ${className}`, text);
       label.style.left = `${x(mins)}px`;
-      axis.append(label);
+      hours.append(label);
     };
     // Labels for nearby times go on separate levels above the hours.
     const flags = [...plan.moments.map((m) => ({ ...m, className: 'moment-line' })), { name: 'Serve', time: plan.serveAt, className: 'serve-line' }]
@@ -92,7 +94,7 @@
       marker(flag.className, flag.time);
       const label = el('span', `flag ${flag.className}`, flag.text);
       label.style.cssText = `left:${centre}px;bottom:${26 + level * 20}px`;
-      axis.append(label);
+      hours.append(label);
     }
     root.style.setProperty('--axis-height', `${28 + levels.length * 20}px`);
     if (guide !== null) marker('guide-line', guide);
