@@ -11,7 +11,7 @@
     <button id="toggle-text" class="icon" type="button" aria-controls="writing" aria-expanded="true">
       <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6 2.5v11" stroke="currentColor" stroke-width="1.3"/></svg>
     </button>
-    <h1 id="title"></h1>
+    <h1 id="title" dir="auto"></h1>
     <span id="save-state" role="status"></span>
     <button id="keep" class="primary" type="button" data-i18n-title="toolbar.keep.help" data-i18n="toolbar.keep" hidden></button>
     <button id="undo" type="button" data-i18n="toolbar.undo"></button>
@@ -29,7 +29,7 @@
   <main id="edit-view">
     <section id="writing" class="writing" data-i18n-aria-label="editor.region">
       <label for="plan-text" data-i18n="editor.label"></label>
-      <textarea id="plan-text" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <textarea id="plan-text" dir="auto" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <ul id="errors" aria-live="polite"></ul>
       <details>
         <summary data-i18n="help.title"></summary>
@@ -65,7 +65,7 @@
 
   <main id="sheet-view">
     <article class="page">
-      <h2 id="sheet-title"></h2>
+      <h2 id="sheet-title" dir="auto"></h2>
       <div id="sheet-chart"></div>
     </article>
     <article class="page">

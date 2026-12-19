@@ -10,14 +10,27 @@
   const DEFAULT_SERVE = 14 * 60;
   const DEFAULT_COLOUR = 1;
 
-  const DURATION = String.raw`(?:\d+(?:\.\d+)?\s*(?:hours?|hrs?|h)(?:\s*\d+\s*(?:minutes?|mins?|m)?)?|\d+\s*(?:minutes?|mins?|m))(?![\w])`;
+  // Every language's units always work, so a shared plan reads the same for all.
+  const HOURS = String.raw`(?:hours?|hrs?|h|時間|שעות|שעה|שע['׳])`;
+  const MINUTES = String.raw`(?:minutes?|mins?|m|分間|分|דקות|דקה|דק['׳])`;
+  const duration = (hours, extra, minutes) => String.raw`(?:(${hours}\d+(?:\.\d+)?)\s*${HOURS}(?:\s*(?:ו[-־]?\s*)?(${extra}\d+)\s*${MINUTES}?)?|(${minutes}\d+)\s*${MINUTES})(?![\w\u0590-\u05ff])`;
+  const DURATION = duration('?:', '?:', '?:');
+  const DURATION_PARTS = new RegExp(`^${duration('?<hours>', '?<extra>', '?<minutes>')}$`, 'i');
   const CLOCK = String.raw`\d{1,2}:\d{2}(?:\s*[ap]m)?(?!\w)`;
+  // Languages written without spaces can run a time straight into a word.
+  const UNSPACED = String.raw`[^\x00-\x7f]`;
+
+  // Swaps the full-width symbols and digits that East Asian keyboards type for
+  // the plain ones. Always one for one, so positions in the text still match.
+  function plainSymbols(text) {
+    return text.replace(/[！-～、−\u3000]/g, (c) => (
+      { '、': ',', '−': '-', '\u3000': ' ' }[c] ?? String.fromCharCode(c.charCodeAt(0) - 0xfee0)
+    ));
+  }
 
   function parseDuration(text) {
-    const m = new RegExp(`^${DURATION}$`, 'i').test(text.trim()) &&
-      text.trim().match(/^(?:(\d+(?:\.\d+)?)\s*h[a-z]*)?\s*(?:(\d+)\s*[a-z]*)?$/i);
-    if (!m) return null;
-    return Math.round(Number(m[1] || 0) * 60) + Number(m[2] || 0);
+    const parts = text.trim().match(DURATION_PARTS)?.groups;
+    return parts ? Math.round(Number(parts.hours ?? 0) * 60) + Number(parts.extra ?? parts.minutes ?? 0) : null;
   }
 
   function parseClock(text) {
@@ -133,9 +146,9 @@
 
   // A line across the whole plan, like "guests arrive 12:30" or "12:30 guests arrive".
   function parseMoment(text) {
-    const last = text.match(new RegExp(`^([^:]+?)(?:\\s*:)?\\s+(${CLOCK})$`, 'i'));
+    const last = text.match(new RegExp(`^([^:]+?)(?:\\s*:\\s*|\\s+|(?<=${UNSPACED}))(${CLOCK})$`, 'i'));
     if (last) return { name: last[1], clock: last[2] };
-    const first = text.match(new RegExp(`^(${CLOCK})\\s+(.+)$`, 'i'));
+    const first = text.match(new RegExp(`^(${CLOCK})(?:\\s+|(?=${UNSPACED}))(.+)$`, 'i'));
     if (first && !new RegExp(DURATION, 'i').test(first[2])) return { name: first[2], clock: first[1] };
     return null;
   }
@@ -157,11 +170,12 @@
   }
 
   // `names` are the words for things the plan leaves unnamed.
-  function parsePlan(text, names = { step: 'Cook', serve: 'Serve' }) {
+  function parsePlan(source, names = { step: 'Cook', serve: 'Serve' }) {
     const plan = {
       title: '', serveAt: DEFAULT_SERVE, serveName: names.serve, defaultColour: DEFAULT_COLOUR, palette: [...Colours.PALETTE],
       moments: [], dishes: [], errors: [],
     };
+    const text = plainSymbols(source);
     let dish = null;
     let served = false;
     let started = false;
@@ -209,14 +223,14 @@
         }
         const colon = line.indexOf(':');
         if (first && colon < 0) {
-          plan.title = trimmed;
+          plan.title = source.slice(lineFrom, lineFrom + line.length).trim();
           return;
         }
         if (colon < 1 || /^\s*\d{1,2}:\d{2}/.test(line)) {
           fail('noDish', { text: trimmed });
           return;
         }
-        dish = { name: line.slice(0, colon).trim(), line: i + 1, lines: [], parts: [], actions: [] };
+        dish = { name: source.slice(lineFrom, lineFrom + colon).trim(), line: i + 1, lines: [], parts: [], actions: [] };
         plan.dishes.push(dish);
         body = line.slice(colon + 1);
         bodyFrom = lineFrom + colon + 1;

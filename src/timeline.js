@@ -190,6 +190,7 @@
       if (!dish.actions.length) track.append(el('span', 'empty', I18n.t('timeline.empty')));
       track.style.height = `${barsHeight + noteLanes * NOTE + 4}px`;
       const name = el('div', 'name', dish.name);
+      name.dir = 'auto';
       if (!sheet) {
         name.dataset.dish = plan.dishes.indexOf(dish);
         name.tabIndex = 0;

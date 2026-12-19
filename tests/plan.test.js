@@ -160,3 +160,27 @@ test('reminders from the end stay put when a step is resized', () => {
   const p = P.parsePlan(P.setDuration(text, P.parsePlan(text), '0.0', 210));
   assert.deepEqual(p.dishes[0].actions[0].reminders.map((r) => r.offset), [60, 180]);
 });
+
+test('Japanese, with or without full-width symbols and spaces', () => {
+  const read = (text) => {
+    const p = P.parsePlan(text);
+    return [p.errors, p.title, p.serveAt, p.serveName, p.moments.map((m) => [m.name, m.time]),
+      P.allActions(p).map((a) => [a.dish, a.name, a.start, a.duration, a.colour, a.tag, a.reminders])];
+  };
+  const plain = 'ごちそう！\n> 食事 14:00\n来客 12:30\nじゃがいも: 12:15 下ゆで 15分 #3, ロースト 1時間15分 (混ぜる @30分, 外す @-10分) !あ';
+  assert.deepEqual(read(plain), [[], 'ごちそう！', 840, '食事', [['来客', 750]],
+    [['じゃがいも', '下ゆで', 735, 15, 3, null, []], ['じゃがいも', 'ロースト', 750, 75, 1, 'あ', [{ name: '混ぜる', offset: 30 }, { name: '外す', offset: 65 }]]]]);
+  const wide = 'ごちそう！\n＞食事１４：００\n来客１２：３０\nじゃがいも：１２：１５　下ゆで１５分間＃３、ロースト１時間１５分（混ぜる＠３０分、外す＠−１０分）！あ';
+  assert.deepEqual(read(wide), read(plain));
+  const [first] = P.allActions(P.parsePlan(wide));
+  assert.equal(wide.slice(first.durationRange.from, first.durationRange.to), '１５分間');
+  assert.equal(P.allActions(P.parsePlan(P.moveActions(wide, P.parsePlan(wide), new Set(['0.0']), 5)))[0].start, 740);
+});
+
+test('Hebrew', () => {
+  const p = P.parsePlan('ארוחת חג\n> ארוחה 14:00\nתפוחי אדמה: 12:15 בישול 15 דקות #3, צלייה 2 שעות ו-30 דקות (לערבב @30 דק׳) !kfm');
+  assert.deepEqual(p.errors, []);
+  assert.deepEqual([p.title, p.serveName, p.dishes[0].name], ['ארוחת חג', 'ארוחה', 'תפוחי אדמה']);
+  assert.deepEqual(p.dishes[0].actions.map((a) => [a.name, a.duration, a.tag]), [['בישול', 15, null], ['צלייה', 150, 'kfm']]);
+  assert.deepEqual(p.dishes[0].actions[1].reminders, [{ name: 'לערבב', offset: 30 }]);
+});
