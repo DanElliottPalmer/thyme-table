@@ -1,0 +1,49 @@
+# Food prep schedule
+
+Plan a big meal as text, see it as a timeline, and print it to cross off.
+
+```sh
+npm start   # then open http://localhost:8437
+npm test
+```
+
+There is nothing to install or build. It needs Node for the tests and Python 3
+for the local server, because browsers won't load modules straight from disk.
+
+## Writing a plan
+
+```
+Christmas dinner
+#default1
+#3 = gold
+> serve 14:00
+guests arrive 12:30
+// defrost the turkey
+
+Turkey: 09:00 prep 30m #3, roast 3h (baste @1h, foil off @-30m), rest 1h #6
+Potatoes: 12:15 parboil 15m !kfm, roast 1h (toss @30m) !kfm
+```
+
+| Write | Meaning |
+| --- | --- |
+| First line | The title, if it has no time or colon |
+| `> serve 14:00` | When you eat. Steps without a time count back from here |
+| `guests arrive 12:30` | A line across the plan |
+| `Dish: step, step` | A dish. Steps can also go on indented lines below it |
+| `09:00 roast 3h` | A step, with an optional start time |
+| `(baste @1h)` | A reminder, counted from the start of the step |
+| `(foil off @-30m)` | A reminder, counted back from its end |
+| `!kfm` | Steps with the same name are locked and move together |
+| `#3` | A colour from 0 to 9 |
+| `#default1` | The colour for steps without a number |
+| `#3 = gold` | Changes a colour, by CSS name or hex code |
+| `// text` | A note the plan ignores |
+
+## Where things are
+
+- `src/plan/` reads and edits plan text. It knows nothing about the page.
+- `src/ui/` is the page: `state.js` holds what is shown and picked, `history.js`
+  makes every change, `actions.js` is what you can do to picked steps, and
+  `timeline/` draws the chart.
+- `src/storage/` keeps plans in the browser and in links.
+- `src/i18n/` has the interface wording, one file per language.

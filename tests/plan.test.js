@@ -1,6 +1,11 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const P = require('../src/plan.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as Edit from '../src/plan/edit.js';
+import { parsePlan } from '../src/plan/parse.js';
+import * as Query from '../src/plan/query.js';
+import * as Units from '../src/plan/units.js';
+
+const P = { ...Edit, ...Query, ...Units, parsePlan };
 
 const times = (text) => P.allActions(P.parsePlan(text)).map((a) => `${a.dish} ${a.name} ${P.formatClock(a.start)}-${P.formatClock(a.end)}`);
 

@@ -1,20 +1,20 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-require('../src/locales/en-GB.js');
-const I18n = require('../src/i18n.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as I18n from '../src/i18n/index.js';
 
-const root = path.join(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const english = globalThis.Locales['en-GB'];
+const root = new URL('../', import.meta.url);
+const read = (file) => fs.readFileSync(new URL(file, root), 'utf8');
+const readAll = (folder) => fs.readdirSync(new URL(folder, root), { recursive: true })
+  .filter((file) => file.endsWith('.js')).map((file) => read(`${folder}${file}`)).join('\n');
+const english = I18n.locales['en-GB'];
 
 test('every message used exists, and every message is used', () => {
   const html = read('index.html');
-  const code = ['app', 'sheet', 'timeline', 'i18n'].map((f) => read(`src/${f}.js`)).join('\n');
+  const code = readAll('src/ui/') + read('src/i18n/index.js');
   const used = new Set([...html.matchAll(/data-i18n(?:-[\w-]+)?="([^"]+)"/g)].map((m) => m[1]));
   for (const [, key] of code.matchAll(/'((?:app|plan|toolbar|status|timeline|sheet|duration|error)\.[\w.]+)'/g)) used.add(key);
-  const parser = read('src/plan.js');
+  const parser = readAll('src/plan/');
   for (const [, code2] of parser.matchAll(/fail\('(\w+)'|code: '(\w+)'/g)) if (code2) used.add(`error.${code2}`);
   for (const [, code2] of parser.matchAll(/code: '(\w+)'/g)) used.add(`error.${code2}`);
   assert.deepEqual([...used].sort(), Object.keys(english).sort());
@@ -22,7 +22,7 @@ test('every message used exists, and every message is used', () => {
 
 test('every language has the same messages and placeholders as British English', () => {
   const holes = (text) => (text.match(/\{\w+\}/g) ?? []).sort();
-  for (const [name, messages] of Object.entries(globalThis.Locales)) {
+  for (const [name, messages] of Object.entries(I18n.locales)) {
     assert.deepEqual(Object.keys(messages).sort(), Object.keys(english).sort(), name);
     for (const key of Object.keys(english)) assert.deepEqual(holes(messages[key]), holes(english[key]), `${name} ${key}`);
   }
@@ -30,10 +30,10 @@ test('every language has the same messages and placeholders as British English',
 
 test('choosing a language', () => {
   const available = ['en-GB', 'fr-FR', 'pt-BR'];
-  assert.equal(I18n.choose(['fr-FR', 'en-GB'], available), 'fr-FR');
-  assert.equal(I18n.choose(['pt'], available), 'pt-BR');
-  assert.equal(I18n.choose(['ja-JP', 'fr-CA'], available), 'fr-FR');
-  assert.equal(I18n.choose(['ja-JP'], available), 'en-GB');
+  assert.equal(I18n.chooseLocale(['fr-FR', 'en-GB'], available), 'fr-FR');
+  assert.equal(I18n.chooseLocale(['pt'], available), 'pt-BR');
+  assert.equal(I18n.chooseLocale(['ja-JP', 'fr-CA'], available), 'fr-FR');
+  assert.equal(I18n.chooseLocale(['ja-JP'], available), 'en-GB');
 });
 
 test('times, durations and filled-in wording', () => {

@@ -74,15 +74,13 @@
     </article>
   </main>
 
-  <script src="src/locales/en-GB.js"></script>
-  <script src="src/i18n.js"></script>
-  <script src="src/colours.js"></script>
-  <script src="src/plan.js"></script>
-  <script src="src/legacy.js"></script>
-  <script src="src/share.js"></script>
-  <script src="src/sample.js"></script>
-  <script src="src/timeline.js"></script>
-  <script src="src/sheet.js"></script>
-  <script src="src/app.js"></script>
+  <!-- Browsers won't load modules from a file opened straight off the disk. -->
+  <script>
+    if (location.protocol === 'file:') {
+      document.body.textContent = 'This page needs a local server. In its folder, run "npm start", then open http://localhost:8437';
+      document.body.style.padding = '24px';
+    }
+  </script>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

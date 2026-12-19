@@ -1,6 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const { upgrade } = require('../src/legacy.js');
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { upgrade } from '../src/plan/legacy.js';
 
 test('plans in the first syntax are rewritten', () => {
   assert.equal(upgrade(`# Christmas dinner

@@ -1,4 +1,4 @@
-window.SAMPLE_PLAN = `Christmas dinner
+export default `Christmas dinner
 #default1
 > serve 14:00
 guests arrive 12:30
