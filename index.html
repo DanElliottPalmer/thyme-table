@@ -14,6 +14,10 @@
     <button id="redo" type="button">Redo</button>
     <button id="lock" type="button">Lock together</button>
     <button id="unlock" type="button">Unlock</button>
+    <button id="preview" class="primary" type="button">Preview and print</button>
+    <button id="edit" type="button" hidden>Back to editing</button>
+    <button id="clear-ticks" type="button" hidden>Clear ticks</button>
+    <button id="print" class="primary" type="button" hidden>Print</button>
   </header>
 
   <main id="edit-view">
@@ -39,9 +43,21 @@
     </div>
   </main>
 
+  <main id="sheet-view">
+    <article class="page">
+      <h2 id="sheet-title"></h2>
+      <div id="sheet-chart"></div>
+    </article>
+    <article class="page">
+      <h2>Running order</h2>
+      <ol id="sheet-order"></ol>
+    </article>
+  </main>
+
   <script src="src/plan.js"></script>
   <script src="src/sample.js"></script>
   <script src="src/timeline.js"></script>
+  <script src="src/sheet.js"></script>
   <script src="src/app.js"></script>
 </body>
 </html>

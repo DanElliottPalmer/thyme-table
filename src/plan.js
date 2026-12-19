@@ -174,9 +174,13 @@
 
     plan.dishes.forEach((d, di) => {
       const starts = resolveStarts(d.actions, plan.serveAt);
+      const seen = {};
       d.actions.forEach((a, ai) => {
         a.id = `${di}.${ai}`;
         a.dish = d.name;
+        // Names the step for ticking off, so ticks survive other dishes changing.
+        seen[a.name] = (seen[a.name] || 0) + 1;
+        a.key = `${d.name}/${a.name}/${seen[a.name]}`;
         a.start = starts[ai];
         a.end = a.start + a.duration;
         if (a.start < 0 || a.end > DAY) {
@@ -279,7 +283,7 @@
     const events = [];
     for (const dish of plan.dishes) {
       for (const a of dish.actions) {
-        const key = `${dish.name}/${a.name}/${a.id}`;
+        const { key } = a;
         events.push({ key, time: a.start, type: 'start', kind: a.kind, dish: dish.name, text: a.name, detail: `${formatDuration(a.duration)}, until ${formatClock(a.end)}` });
         a.reminders.forEach((r, i) => events.push({ key: `${key}/${i}`, time: a.start + r.offset, type: 'reminder', kind: a.kind, dish: dish.name, text: r.name, detail: '' }));
         // The next step already says "stop this one" when it follows directly.

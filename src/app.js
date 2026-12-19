@@ -189,7 +189,19 @@
     show(text);
   }
 
+  function setView(view) {
+    const previewing = view === 'sheet';
+    $('edit-view').hidden = previewing;
+    document.body.classList.toggle('previewing', previewing);
+    for (const id of ['undo', 'redo', 'lock', 'unlock', 'preview']) $(id).hidden = previewing;
+    for (const id of ['edit', 'clear-ticks', 'print']) $(id).hidden = !previewing;
+    if (previewing) Sheet.render(plan); else render();
+    $(previewing ? 'edit' : 'preview').focus();
+    window.scrollTo(0, 0);
+  }
+
   function onKey(event) {
+    if (document.body.classList.contains('previewing')) return;
     const command = event.metaKey || event.ctrlKey;
     const key = event.key.toLowerCase();
     if (command && key === 'z') {
@@ -229,6 +241,10 @@
     save();
   });
   stage.addEventListener('pointerdown', startDrag);
+  $('preview').addEventListener('click', () => setView('sheet'));
+  $('edit').addEventListener('click', () => setView('edit'));
+  $('print').addEventListener('click', () => window.print());
+  window.addEventListener('beforeprint', () => Sheet.render(plan));
   window.addEventListener('pointermove', moveDrag);
   window.addEventListener('pointerup', endDrag);
   window.addEventListener('pointercancel', endDrag);

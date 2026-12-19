@@ -101,7 +101,7 @@
       for (const a of dish.actions) {
         const barWidth = Math.max(4, a.duration * scale - 2);
         const top = lanes.get(a.id) * LANE;
-        const key = `${dish.name}/${a.name}/${a.id}`;
+        const { key } = a;
         const label = sheet ? `${Plan.formatClock(a.start)} ${a.name}` : `${a.name} ${Plan.formatDuration(a.duration)}`;
         const tickWidth = sheet ? 20 : 0;
         const bar = el('div', `bar ${a.kind}`);
