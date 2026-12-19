@@ -1,5 +1,6 @@
 (function () {
   const STORE = 'food-prep-schedule.plan';
+  const OWN_LINK = 'food-prep-schedule.own-link';
   const TEXT_STORE = 'food-prep-schedule.text-open';
   const NAME_WIDTH = 148;
   const MIN_HOUR = 104;
@@ -7,6 +8,7 @@
   const COARSE = 5;
   const DRAG_PX = 4;
   const TYPING_PAUSE = 800;
+  const LINK_PAUSE = 250;
   const DOUBLE_CLICK = 400;
   const $ = (id) => document.getElementById(id);
   const editor = $('plan-text');
@@ -19,13 +21,38 @@
   let undoStack = [];
   let redoStack = [];
   let lastTyped = 0;
+  // True while showing a plan from someone's link. Edits then go to the link
+  // only, so opening one never replaces the plan saved in this browser.
+  let borrowed = false;
+  let linkTimer = 0;
   let lastClick = { id: null, time: 0 };
 
   function load() {
     try { return localStorage.getItem(STORE); } catch { return null; }
   }
 
+  function updateLink() {
+    clearTimeout(linkTimer);
+    linkTimer = setTimeout(async () => {
+      const text = shown;
+      try {
+        const hash = await Share.encode(text);
+        if (text !== shown) return;
+        history.replaceState(null, '', hash);
+        if (!borrowed) sessionStorage.setItem(OWN_LINK, hash);
+      } catch {
+        $('save-state').textContent += '. This browser can\'t make links';
+      }
+    }, LINK_PAUSE);
+  }
+
   function save() {
+    updateLink();
+    $('keep').hidden = !borrowed;
+    if (borrowed) {
+      $('save-state').textContent = 'Opened from a link';
+      return;
+    }
     try {
       localStorage.setItem(STORE, editor.value);
       $('save-state').textContent = 'Saved in this browser';
@@ -86,6 +113,31 @@
     show(from.pop());
     save();
   }
+
+  async function openLink() {
+    const own = load();
+    let linked = null;
+    let damaged = false;
+    // After a quick refresh the link can lag behind the saved plan. It is still
+    // this tab's own plan, so the saved copy wins.
+    let ownLink = null;
+    try { ownLink = sessionStorage.getItem(OWN_LINK); } catch { /* treat it as someone else's */ }
+    if (own === null || location.hash !== ownLink) {
+      try { linked = await Share.decode(location.hash); } catch { damaged = true; }
+    }
+    borrowed = linked !== null && own !== null && linked !== own;
+    undoStack = [];
+    redoStack = [];
+    lastTyped = 0;
+    selected = new Set();
+    show(linked ?? own ?? window.SAMPLE_PLAN);
+    if (document.body.classList.contains('previewing')) Sheet.render(plan);
+    if (damaged) {
+      $('keep').hidden = true;
+      $('save-state').textContent = 'That link is damaged. Showing your own plan';
+    } else save();
+  }
+
   const undo = () => timeTravel(undoStack, redoStack);
   const redo = () => timeTravel(redoStack, undoStack);
 
@@ -290,6 +342,9 @@
   let textOpen = true;
   try { textOpen = localStorage.getItem(TEXT_STORE) !== 'no'; } catch { /* keep it open */ }
   showText(textOpen);
-  show(load() ?? window.SAMPLE_PLAN);
+  $('keep').addEventListener('click', () => { borrowed = false; save(); });
+  window.addEventListener('hashchange', openLink);
+  show('');
+  openLink();
   new ResizeObserver(() => { if (!drag) render(); }).observe(stage);
 })();
