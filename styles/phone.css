@@ -77,6 +77,12 @@
     .app--phone .editor { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; }
     .app--phone .panel { grid-column: 2; width: 360px; max-height: none; border-top: 0; border-left: 1px solid var(--edge); }
     .writing, .symbols, .views { grid-column: 1 / -1; }
-    .app--typing .toolbar { display: none; }
+
+    /* The keyboard leaves room for only a few lines. */
+    .app--typing {
+      .toolbar, .symbols, .writing__errors { display: none; }
+      .writing { padding-block: 0; }
+      .writing__text { min-height: 0; }
+    }
   }
 }
