@@ -3,22 +3,23 @@ import assert from 'node:assert/strict';
 import { createView } from '../src/view.js';
 
 // A screen, a page and its address, kept in memory.
-function createBrowser({ isPhone = false, previewScroll = 0, query = {} } = {}) {
-  const browser = { drawn: [], isPhone, isTextOpen: true, previewScroll, query, scroll: 0 };
+function createBrowser({ address = '/', isPhone = false, place = null, query = {} } = {}) {
+  const browser = { drawn: [], isPhone, isTextOpen: true, place, query, scroll: {} };
   let onScreenChange = null;
   const view = createView({
     address: {
+      readAddress: () => address,
       readQuery: (name) => browser.query[name] ?? null,
       writeQuery: (name, value) => { browser.query[name] = value; },
     },
     page: {
-      getScroll: () => browser.scroll,
-      setScroll: (position) => { browser.scroll = position; },
+      getScroll: (name) => browser.scroll[name] ?? 0,
+      setScroll: (name, position) => { browser.scroll[name] = position; },
     },
     saved: {
-      readPreviewScroll: () => browser.previewScroll,
+      readPlace: () => browser.place,
       readTextOpen: () => browser.isTextOpen,
-      writePreviewScroll: (position) => { browser.previewScroll = position; },
+      writePlace: (newPlace) => { browser.place = newPlace; },
       writeTextOpen: (isOpen) => { browser.isTextOpen = isOpen; },
     },
     screen: {
@@ -43,20 +44,38 @@ test('laptops open on the editor and phones on the running order', () => {
 });
 
 test('a refresh stays on the preview, at the same place', () => {
-  const { browser, view } = createBrowser({ previewScroll: 700, query: { preview: '' } });
+  const place = { address: '/', scroll: 700, view: 'preview' };
+  const { browser, view } = createBrowser({ place, query: { preview: '' } });
   view.start({ opensInPreview: false });
   assert.deepEqual(browser.drawn, ['preview']);
-  assert.equal(browser.scroll, 700);
-  browser.scroll = 900;
-  view.rememberScroll();
-  assert.equal(browser.previewScroll, 900);
+  assert.equal(browser.scroll.preview, 700);
+  browser.scroll.preview = 900;
+  view.rememberPlace();
+  assert.deepEqual(browser.place, { address: '/', scroll: 900, view: 'preview' });
+});
+
+test('a refresh on a phone comes back to the same tab, at the same place', () => {
+  for (const name of ['phoneText', 'phoneOrder']) {
+    const { browser, view } = createBrowser({ isPhone: true, place: { address: '/', scroll: 300, view: name } });
+    view.start({ opensInPreview: false });
+    assert.deepEqual(browser.drawn, [name]);
+    assert.deepEqual(browser.scroll, { [name]: 300 });
+  }
+});
+
+test('a link opened in the same tab on a phone starts on the running order', () => {
+  const place = { address: '/', scroll: 300, view: 'phoneText' };
+  const { browser, view } = createBrowser({ address: '/?share=pie', isPhone: true, place });
+  view.start({ opensInPreview: true });
+  assert.deepEqual(browser.drawn, ['phoneOrder']);
+  assert.deepEqual(browser.scroll, {});
 });
 
 test('a plan opened from a link starts at the top of the preview', () => {
-  const { browser, view } = createBrowser({ previewScroll: 700 });
+  const { browser, view } = createBrowser({ address: '/?share=pie', place: { address: '/?preview', scroll: 700, view: 'preview' } });
   view.start({ opensInPreview: true });
   assert.deepEqual(browser.drawn, ['preview']);
-  assert.equal(browser.scroll, 0);
+  assert.deepEqual(browser.scroll, {});
   assert.equal(browser.query.preview, '');
 });
 

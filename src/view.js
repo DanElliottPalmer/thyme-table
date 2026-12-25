@@ -29,7 +29,7 @@ export function createView({ address, page, saved, screen }) {
   function setPreviewing(previewing) {
     isPreviewing = previewing;
     change();
-    page.setScroll(0);
+    page.setScroll('preview', 0);
   }
 
   function setTextOpen(isOpen) {
@@ -54,17 +54,22 @@ export function createView({ address, page, saved, screen }) {
     change();
   }
 
-  // Called once there is a plan to show.
+  // Called once there is a plan to show. A refresh comes back to the same place,
+  // but a link opened in the same tab starts afresh.
   function start({ opensInPreview }) {
+    const place = saved.readPlace();
+    const isRefresh = place?.address === address.readAddress();
     const wasPreviewing = address.readQuery(PREVIEW) !== null;
     // Phones have no preview, as a whole page would be too small to read.
     isPreviewing = (opensInPreview || wasPreviewing) && !screen.isPhone();
+    isWritingOnPhone = isRefresh && place.view === 'phoneText';
     change();
-    if (wasPreviewing) page.setScroll(saved.readPreviewScroll());
+    if (isRefresh && is(place.view)) page.setScroll(place.view, place.scroll);
   }
 
-  function rememberScroll() {
-    if (is('preview')) saved.writePreviewScroll(page.getScroll());
+  function rememberPlace() {
+    const view = current();
+    saved.writePlace({ address: address.readAddress(), scroll: page.getScroll(view), view });
   }
 
   screen.onScreenChange(() => {
@@ -82,7 +87,7 @@ export function createView({ address, page, saved, screen }) {
     openOrder,
     openPreview: () => setPreviewing(true),
     openText,
-    rememberScroll,
+    rememberPlace,
     start,
     toggleText,
   };

@@ -82,10 +82,14 @@ export function enableLayout() {
     refresh();
   });
   drawLayout();
-  // The preview is drawn after the plan loads, too late for the browser to put
-  // the page back where it was.
+  // The plan is drawn after it loads, too late for the browser to put the page
+  // back where it was.
   history.scrollRestoration = 'manual';
-  window.addEventListener('pagehide', view.rememberScroll);
+  window.addEventListener('pagehide', view.rememberPlace);
+  // Phones can close a page in the background without another word.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) view.rememberPlace();
+  });
   byId('view-text').addEventListener('click', view.openText);
   byId('view-schedule').addEventListener('click', onOrderClick);
   byId('toggle-text').addEventListener('click', view.toggleText);

@@ -1,7 +1,7 @@
 const OPEN_PLAN = 'food-prep-schedule.open-plan';
 const TEXT_OPEN = 'food-prep-schedule.text-open';
 const LANGUAGE = 'food-prep-schedule.language';
-const PREVIEW_SCROLL = 'food-prep-schedule.preview-scroll';
+const PLACE = 'food-prep-schedule.place';
 const SHARED_TICKS = 'food-prep-schedule.shared-ticks';
 const TEXT_WIDTH = 'food-prep-schedule.text-width';
 const SECONDS_IN_YEAR = 365 * 24 * 60 * 60;
@@ -51,13 +51,14 @@ export function writeOpenPlanId(id) {
   write('localStorage', OPEN_PLAN, id);
 }
 
-// Each tab keeps its own place in the preview, for when it is refreshed.
-export function readPreviewScroll() {
-  return Number(read('sessionStorage', PREVIEW_SCROLL)) || 0;
+// Each tab keeps its own view and how far it is scrolled, for when it is
+// refreshed.
+export function readPlace() {
+  return JSON.parse(read('sessionStorage', PLACE));
 }
 
-export function writePreviewScroll(position) {
-  write('sessionStorage', PREVIEW_SCROLL, position);
+export function writePlace(place) {
+  write('sessionStorage', PLACE, JSON.stringify(place));
 }
 
 // Each tab keeps the ticks of the last shared plan ticked in it.
