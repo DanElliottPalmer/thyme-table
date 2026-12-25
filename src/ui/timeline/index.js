@@ -1,7 +1,9 @@
 import { rowsOnDay } from '../../plan/queries.js';
 import { createElement } from '../dom.js';
+import { followNow } from '../now.js';
 import { toRem } from '../text-size.js';
 import { drawAxis } from './axis.js';
+import { placeNowLine } from './now-line.js';
 import { drawRow } from './row.js';
 
 const DEFAULTS = {
@@ -35,5 +37,6 @@ export function drawTimeline(plan, day, options) {
     timeline.setAttribute('role', 'group');
     timeline.setAttribute('aria-label', view.heading);
   }
+  if (view.isSheet) followNow(timeline, plan, (now) => placeNowLine(timeline, view, now));
   return timeline;
 }

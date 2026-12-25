@@ -1,13 +1,10 @@
 import { displayTime, translate } from '../i18n/index.js';
 import { longestWindow, timeWindow } from '../plan/queries.js';
-import { nowInPlan, onClockChange } from './clock.js';
 import { dayNames } from './day-names.js';
 import { byId, createElement } from './dom.js';
-import { drawNowInList, drawNowOnTimeline } from './now.js';
 import { createRunningOrder } from './running-order.js';
 import { textScale } from './text-size.js';
 import { drawTimeline } from './timeline/index.js';
-import { isPreviewing } from './views.js';
 
 // A4 landscape at 96dpi, less 10mm margins and a little to spare.
 const PAGE_WIDTH = 1045;
@@ -81,16 +78,6 @@ function chartHeading(name, day) {
   return isLastDay ? translate('sheet.title', { time: displayTime(currentPlan.serveAt), title }) : title;
 }
 
-function drawNow() {
-  const now = nowInPlan(currentPlan);
-  const charts = byId('sheet-view').querySelectorAll('.timeline');
-  const lists = byId('sheet-view').querySelectorAll('.order');
-  dayWindows().forEach((span, day) => {
-    drawNowOnTimeline(charts[day], span, now);
-    drawNowInList(lists[day], day, now);
-  });
-}
-
 export function drawSheet(plan) {
   currentPlan = plan;
   // Emptying the pages shortens the page for a moment, and Firefox then loses
@@ -101,12 +88,5 @@ export function drawSheet(plan) {
     addChart(chartHeading(name, day), day);
     addOrder(withDay(translate('sheet.order'), name), day);
   });
-  drawNow();
   window.scrollTo(0, scrolled);
-}
-
-export function enableSheetClock() {
-  onClockChange(() => {
-    if (currentPlan && isPreviewing()) drawNow();
-  });
 }

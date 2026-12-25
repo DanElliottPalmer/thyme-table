@@ -1,6 +1,8 @@
 import { displayDuration, displayTime, lowerCase, translate } from '../i18n/index.js';
+import { dayOf } from '../plan/days.js';
 import { allSteps, runningOrder } from '../plan/queries.js';
 import { createElement, setFill } from './dom.js';
+import { describeNow, followNow } from './now.js';
 import { createTick } from './ticks.js';
 
 // A day of the running order, as phones and the preview both show it. Each
@@ -58,8 +60,18 @@ function createItem(plan, event, createButton) {
   return item;
 }
 
+// Moves the line without redrawing anything else, so that someone's place in
+// the list is never lost.
+function placeNow(list, day, now) {
+  list.querySelector('.now')?.remove();
+  if (now === null || dayOf(now) !== day) return;
+  const next = [...list.children].find((item) => Number(item.dataset.time) > now);
+  list.insertBefore(createElement('li', 'now', describeNow(now)), next ?? null);
+}
+
 export function createRunningOrder(plan, day, { createButton = null, modifier }) {
   const list = createElement('ol', `order order--${modifier}`);
   list.append(...runningOrder(plan, day).map((event) => createItem(plan, event, createButton)));
+  followNow(list, plan, (now) => placeNow(list, day, now));
   return list;
 }

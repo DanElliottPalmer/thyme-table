@@ -1,29 +1,75 @@
-import { displayTime, translate } from '../i18n/index.js';
-import { dayOf } from '../plan/days.js';
-import { createElement } from './dom.js';
-import { toRem } from './text-size.js';
+import { displayTime, locales, translate } from '../i18n/index.js';
+import { startOfDay } from '../plan/days.js';
+import { dayNumber } from '../syntax/units.js';
 
-function describeNow(now) {
+const CLOCK_REFRESH = 30 * 1000;
+
+function minutesNow() {
+  const now = new Date();
+  return now.getHours() * 60 + now.getMinutes();
+}
+
+function today() {
+  const now = new Date();
+  return dayNumber(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
+// In every language the app has, so that "Friday" works with French chosen.
+function todaysNames() {
+  return Object.keys(locales).map((tag) => new Intl.DateTimeFormat(tag, { weekday: 'long' }).format(new Date()).toLowerCase());
+}
+
+function isNamedForToday({ name }, names) {
+  const [firstWord = ''] = name.toLowerCase().split(/\s+/);
+  return names.includes(firstWord);
+}
+
+// Without a date, a day called "Friday", say, is today on a Friday.
+function dayNamedForToday(days) {
+  const names = todaysNames();
+  const matches = days.filter((day) => isNamedForToday(day, names));
+  return matches.length === 1 ? days.indexOf(matches[0]) : -1;
+}
+
+// Where the current time falls in a plan. Without a date or a weekday's name, a
+// single day could be today, but with several there is no telling which one is.
+export function nowInPlan({ days }) {
+  const [{ date }] = days;
+  if (date !== null) return startOfDay(today() - date) + minutesNow();
+  if (days.length === 1) return minutesNow();
+  const named = dayNamedForToday(days);
+  return named < 0 ? null : startOfDay(named) + minutesNow();
+}
+
+export function describeNow(now) {
   return translate('timeline.mark', { name: translate('timeline.now'), time: displayTime(now) });
 }
 
-// These move the line without redrawing anything else, so that someone's place
-// in the list or among the tick boxes is never lost.
+const placers = new WeakMap();
+let timer = null;
 
-export function drawNowInList(list, day, now) {
-  list.querySelector('.now')?.remove();
-  if (now === null || dayOf(now) !== day) return;
-  const next = [...list.children].find((item) => Number(item.dataset.time) > now);
-  list.insertBefore(createElement('li', 'now', describeNow(now)), next ?? null);
+function isOnScreen(element) {
+  return element.getClientRects().length > 0;
 }
 
-export function drawNowOnTimeline(timeline, span, now) {
-  for (const old of timeline.querySelectorAll('.timeline__line--now, .timeline__flag--now')) old.remove();
-  if (now === null || now < span.from || now > span.to) return;
+function onTick() {
+  const onScreen = [...document.querySelectorAll('[data-shows-now]')].filter(isOnScreen);
+  for (const element of onScreen) placers.get(element)();
+  if (onScreen.length) return;
+  clearInterval(timer);
+  timer = null;
+}
 
-  const line = createElement('i', 'timeline__line timeline__line--now');
-  const flag = createElement('span', 'timeline__flag timeline__flag--now', describeNow(now));
-  for (const mark of [line, flag]) mark.style.left = toRem((now - span.from) * timeline.dataset.scale);
-  timeline.querySelector('.timeline__grid').append(line);
-  timeline.querySelector('.timeline__hours').append(flag);
+// Calls place with where now falls in the plan, straight away and then as time
+// passes. The clock stops once nothing that shows now is on screen, and views
+// are drawn again when they come back, which starts it again.
+export function followNow(element, plan, place) {
+  function placeNow() {
+    place(nowInPlan(plan));
+  }
+
+  element.dataset.showsNow = '';
+  placers.set(element, placeNow);
+  placeNow();
+  timer ??= setInterval(onTick, CLOCK_REFRESH);
 }

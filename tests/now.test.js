@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { displayDay, setLocale } from '../src/i18n/index.js';
 import { dayNames } from '../src/ui/day-names.js';
-import { nowInPlan } from '../src/ui/clock.js';
+import { followNow, nowInPlan } from '../src/ui/now.js';
 import { readPlan } from './read-plan.js';
 
 function nowAt(context, year, month, day, hour, minute) {
@@ -41,4 +41,37 @@ test('without dates, a day named after the weekday is today', (context) => {
   assert.equal(nowInPlan(readPlan('--- jeudi\n--- Vendredi soir')), 1440 + 9 * 60 + 30);
   assert.equal(nowInPlan(readPlan('--- Friday\n--- Friday')), null);
   assert.equal(nowInPlan(readPlan('--- Fridays\n--- Saturday')), null);
+});
+
+test('the clock runs only while something showing now is on screen', (context) => {
+  context.mock.timers.enable({ apis: ['Date', 'setInterval'], now: new Date(2026, 11, 25, 9, 30) });
+  let isOnScreen = true;
+  const element = { dataset: {}, getClientRects: () => (isOnScreen ? [{}] : []) };
+  globalThis.document = { querySelectorAll: () => [element] };
+  context.after(() => delete globalThis.document);
+  const plan = readPlan('A: boil 5m');
+  const times = [];
+  function follow() {
+    followNow(element, plan, (now) => times.push(now - 9 * 60));
+  }
+
+  // The pretend clock only moves on once a whole tick is over.
+  function passMinute() {
+    context.mock.timers.tick(30 * 1000);
+    context.mock.timers.tick(30 * 1000);
+  }
+
+  follow();
+  passMinute();
+  assert.deepEqual(times, [30, 30, 31]);
+
+  isOnScreen = false;
+  passMinute();
+  isOnScreen = true;
+  passMinute();
+  assert.deepEqual(times, [30, 30, 31]);
+
+  follow();
+  context.mock.timers.tick(30 * 1000);
+  assert.deepEqual(times, [30, 30, 31, 33, 33]);
 });

@@ -9,6 +9,8 @@
   gap: .5rem;
   padding: .1875rem 0;
 
+  /* It isn't printed, so it takes no room when a page is made to fit. */
+  .app--measuring & { display: none; }
   .schedule & { padding-inline: 1rem; }
   &::after { border-top: 2px solid; content: ""; flex: 1; }
   @media print { display: none; }

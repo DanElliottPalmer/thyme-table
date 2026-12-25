@@ -1,7 +1,5 @@
-import { nowInPlan, onClockChange } from './clock.js';
 import { dayNames } from './day-names.js';
 import { byId, createElement } from './dom.js';
-import { drawNowInList } from './now.js';
 import { createRunningOrder } from './running-order.js';
 import { state } from './state.js';
 
@@ -24,11 +22,6 @@ function createDay(name, day) {
   return [heading, list];
 }
 
-function drawNow() {
-  const now = nowInPlan(state.plan);
-  byId('schedule-days').querySelectorAll('.order').forEach((list, day) => drawNowInList(list, day, now));
-}
-
 function findButton(isWanted) {
   return [...byId('schedule-days').querySelectorAll('[data-step]')].find(isWanted);
 }
@@ -42,7 +35,6 @@ export function drawSchedule() {
   const { row } = document.activeElement?.dataset ?? {};
   byId('schedule-errors').hidden = state.plan.errors.length === 0;
   byId('schedule-days').replaceChildren(...dayNames(state.plan).flatMap(createDay));
-  drawNow();
   if (row) findButton((button) => button.dataset.row === row)?.focus({ preventScroll: true });
   // A step changes place in the list as its time changes.
   findButton((button) => button.getAttribute('aria-pressed') === 'true')?.scrollIntoView({ block: 'nearest' });
@@ -55,8 +47,4 @@ export function scrollToNow() {
   // to be.
   const isCooking = line > 0 && line < rows.length - 1;
   if (isCooking) rows[line].scrollIntoView({ block: 'center' });
-}
-
-export function enableSchedule() {
-  onClockChange(drawNow);
 }
