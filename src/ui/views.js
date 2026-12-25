@@ -1,6 +1,7 @@
 import { translate } from '../i18n/index.js';
 import { allSteps } from '../plan/queries.js';
 import { readTextOpen, writeTextOpen } from '../storage/saved.js';
+import { readQuery, writeQuery } from './address.js';
 import { byId } from './dom.js';
 import { scrollToNow } from './schedule.js';
 import { isPhone, onScreenChange } from './screen.js';
@@ -11,6 +12,10 @@ let isTextOpen = readTextOpen();
 // at a time, and open on the one for cooking from.
 let isWritingOnPhone = false;
 
+// Kept in the address, so that a refresh stays on the preview.
+const PREVIEW = 'preview';
+const wasPreviewing = readQuery(PREVIEW) !== null;
+
 export function isPreviewing() {
   return document.body.classList.contains('app--previewing');
 }
@@ -19,6 +24,7 @@ function drawLayout() {
   const onPhone = isPhone();
   const previewing = isPreviewing();
   document.body.classList.toggle('app--phone', onPhone);
+  writeQuery(PREVIEW, previewing ? '' : null);
 
   byId('edit-view').hidden = previewing;
   byId('edit-tools').hidden = previewing;
@@ -96,6 +102,10 @@ function openText() {
 // Phones have no preview, and open on the schedule anyway.
 export function startPreviewing() {
   if (!isPhone()) setPreviewing(true);
+}
+
+export function resumePreviewing() {
+  if (wasPreviewing) startPreviewing();
 }
 
 export function startWriting() {
