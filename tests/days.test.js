@@ -75,10 +75,8 @@ test('overnight steps show on both days, next to the same dish if it is back', (
 test('every event is in the running order of exactly one day', () => {
   const plan = readPlan(SOURDOUGH);
   const orders = plan.days.map((_, day) => runningOrder(plan, day).map(({ name, step, type }) => `${type} ${step ?? name}`));
-  assert.deepEqual(orders[2], ['moment Baker wakes', 'start Warm up', 'end Warm up', 'start Heat oven', 'start Bake', 'start Cool', 'end Cool', 'serve Eat']);
+  assert.deepEqual(orders[2], ['moment Baker wakes', 'start Warm up', 'start Heat oven', 'start Bake', 'start Cool', 'serve Eat']);
   assert.ok(orders[1].includes('start Chill'));
-  const midnight = readPlan('A: 23:00 rest 1h\n---\nB: 23:00 rest 1h');
-  assert.deepEqual([0, 1].map((day) => runningOrder(midnight, day).filter(({ type }) => type === 'end').length), [1, 1]);
 });
 
 test('a step after an overnight one moves with it, and so do its locks', () => {

@@ -63,29 +63,22 @@ export function findMove(plan, ids, draggedId, distance, increment) {
   return { delta, guide: landmarks.find((time) => edges.has(time)) ?? null };
 }
 
-function stepEvents(step, dish) {
+function stepEvents(step) {
   const about = { dish: step.dish, id: step.id, step: step.name };
   const events = [{ ...about, duration: step.duration, end: step.end, key: step.key, time: step.start, type: 'start' }];
   step.reminders.forEach((reminder, index) => {
     events.push({ ...about, key: `${step.key}/${index}`, step: reminder.name, time: step.start + reminder.offset, type: 'reminder' });
   });
-  const isFollowed = dish.steps.some((other) => other.start === step.end);
-  if (!isFollowed) events.push({ ...about, key: `${step.key}/end`, time: step.end, type: 'end' });
   return events;
-}
-
-// Something that finishes at midnight still belongs to the day before.
-function isEventOnDay({ time, type }, day) {
-  return dayOf(type === 'end' ? time - 1 : time) === day;
 }
 
 export function runningOrder(plan, day) {
   const events = [
-    ...plan.dishes.flatMap((dish) => dish.steps.flatMap((step) => stepEvents(step, dish))),
+    ...plan.dishes.flatMap((dish) => dish.steps.flatMap(stepEvents)),
     ...plan.moments.map(({ key, name, time }) => ({ key, name, time, type: 'moment' })),
     { key: 'serve', name: plan.serveName, time: plan.serveAt, type: 'serve' },
   ];
-  return events.filter((event) => isEventOnDay(event, day)).sort((left, right) => left.time - right.time);
+  return events.filter(({ time }) => dayOf(time) === day).sort((left, right) => left.time - right.time);
 }
 
 // Steps that carry on overnight only show an hour of it, as the rest would be

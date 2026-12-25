@@ -145,10 +145,10 @@ test('moves by the minute or to five-minute marks, and stays in the day', () => 
   assert.equal(findMove(plan, ids, '1.0', -9999, 5).delta, -722);
 });
 
-test('running order is sorted and only announces ends nothing follows', () => {
+test('running order is sorted, with each step once at its start', () => {
   const plan = readPlan('> serve 14:00\nA: 12:00 roast 1h (toss @30m), rest 10m\nB: 12:10 boil 10m');
   assert.deepEqual(runningOrder(plan, 0).map((event) => [formatClock(event.time), event.type, event.step].filter(Boolean).join(' ')),
-    ['12:00 start Roast', '12:10 start Boil', '12:20 end Boil', '12:30 reminder Toss', '13:00 start Rest', '13:10 end Rest', '14:00 serve']);
+    ['12:00 start Roast', '12:10 start Boil', '12:30 reminder Toss', '13:00 start Rest', '14:00 serve']);
 });
 
 test('only the first line can be a title', () => {

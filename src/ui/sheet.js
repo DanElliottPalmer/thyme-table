@@ -69,7 +69,7 @@ function addChart(heading, day) {
 
 export function describeEvent({ dish, name, step, type }) {
   if (type === 'serve' || type === 'moment') return name;
-  return translate(type === 'end' ? 'sheet.item.end' : 'sheet.item', { dish, step: lowerCase(step) });
+  return translate('sheet.item', { dish, step: lowerCase(step) });
 }
 
 function createOrderItem(event) {
