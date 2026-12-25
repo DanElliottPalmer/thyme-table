@@ -33,3 +33,12 @@ test('the current time falls on the right day', (context) => {
   assert.equal(nowInPlan(readPlan('A: boil 5m')), 30);
   assert.equal(nowInPlan(readPlan('---\n---')), null);
 });
+
+test('without dates, a day named after the weekday is today', (context) => {
+  nowAt(context, 2026, 12, 25, 9, 30);
+  const christmas = '--- Thursday\nTurkey: 18:00 salt 5m\n--- Friday\n> serve 14:00\nTurkey: roast 3h';
+  assert.equal(nowInPlan(readPlan(christmas)), 1440 + 9 * 60 + 30);
+  assert.equal(nowInPlan(readPlan('--- jeudi\n--- Vendredi soir')), 1440 + 9 * 60 + 30);
+  assert.equal(nowInPlan(readPlan('--- Friday\n--- Friday')), null);
+  assert.equal(nowInPlan(readPlan('--- Fridays\n--- Saturday')), null);
+});

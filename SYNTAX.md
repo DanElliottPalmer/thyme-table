@@ -125,4 +125,6 @@ Bread: heat oven 45m, bake 45m, cool 1h
 - The name is optional. Days without one are called by their date, or numbered.
 - The date is optional too, and is always year, month and day. One is enough to
   work out the other days, and puts the current time on the right day.
+- Without a date, a day named after a weekday, like `Friday`, shows the current
+  time on that day of the week.
 - Phones turn typed hyphens into a long dash. `—` works as well.

@@ -1,3 +1,4 @@
+import { locales } from '../i18n/index.js';
 import { startOfDay } from '../plan/days.js';
 import { dayNumber } from '../syntax/units.js';
 
@@ -13,12 +14,31 @@ function today() {
   return dayNumber(now.getFullYear(), now.getMonth() + 1, now.getDate());
 }
 
-// Where the current time falls in a plan. Without a date, a single day could be
-// today, but with several there is no telling which one is.
+// In every language the app has, so that "Friday" works with French chosen.
+function todaysNames() {
+  return Object.keys(locales).map((tag) => new Intl.DateTimeFormat(tag, { weekday: 'long' }).format(new Date()).toLowerCase());
+}
+
+function isNamedForToday({ name }, names) {
+  const [firstWord = ''] = name.toLowerCase().split(/\s+/);
+  return names.includes(firstWord);
+}
+
+// Without a date, a day called "Friday", say, is today on a Friday.
+function dayNamedForToday(days) {
+  const names = todaysNames();
+  const matches = days.filter((day) => isNamedForToday(day, names));
+  return matches.length === 1 ? days.indexOf(matches[0]) : -1;
+}
+
+// Where the current time falls in a plan. Without a date or a weekday's name, a
+// single day could be today, but with several there is no telling which one is.
 export function nowInPlan({ days }) {
   const [{ date }] = days;
   if (date !== null) return startOfDay(today() - date) + minutesNow();
-  return days.length === 1 ? minutesNow() : null;
+  if (days.length === 1) return minutesNow();
+  const named = dayNamedForToday(days);
+  return named < 0 ? null : startOfDay(named) + minutesNow();
 }
 
 export function onClockChange(callback) {
