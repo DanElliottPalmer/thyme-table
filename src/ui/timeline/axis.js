@@ -37,6 +37,7 @@ export function drawAxis(plan, { chartWidth, dragTime, guide, heading, pixelsPer
   function drawLabel(className, time, text) {
     const label = createElement('span', className, text);
     label.setAttribute('aria-hidden', 'true');
+    label.dataset.time = time;
     label.style.left = toRem(toPixels(time));
     hours.append(label);
   }

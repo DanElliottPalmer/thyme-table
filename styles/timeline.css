@@ -43,9 +43,15 @@
 .timeline__hours { flex: 1; position: relative; }
 .timeline__time { bottom: .25rem; color: var(--muted); font-size: .75rem; padding-left: .3125rem; position: absolute; }
 .timeline__time--hour { color: var(--ink); }
+/* The current time isn't printed, so on paper there is nothing over them. */
+.timeline__time--covered { @media screen { visibility: hidden; } }
 .timeline__flag { font-size: .75rem; font-weight: 500; padding: 0 .25rem; position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .timeline__flag--serve { font-weight: 600; }
 .timeline__flag--now, .timeline__flag--drag { background: var(--accent); border-radius: 3px; bottom: .1875rem; color: #fff; padding: 0 .3125rem; }
+
+/* Beside the first time rather than over it. */
+.timeline__flag--earlier { transform: translateX(-100%); z-index: 2; &::before { content: "← " / ""; } }
+.timeline__flag--later { transform: none; &::after { content: " →" / ""; } }
 
 .timeline__grid { inset: 0 0 0 var(--name-width); pointer-events: none; position: absolute; }
 .timeline__line { border-left: 1px solid #cfceca; bottom: 0; position: absolute; top: var(--axis-height); }

@@ -53,7 +53,8 @@ day. Phones have none.
 _Avoid_: sheet (the code's name for it), print view
 
 **Now**:
-Where the current time falls in a plan, shown as a line. Needs a date on a day,
+Where the current time falls in a plan, shown as a line. Earlier or later in the
+day than a timeline goes, it is a marker at that end instead. Needs a date on a day,
 a day named after today's weekday, or a plan of one day.
 
 **Tick**:
