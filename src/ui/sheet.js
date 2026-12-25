@@ -115,12 +115,16 @@ function drawNow() {
 
 export function drawSheet(plan) {
   currentPlan = plan;
+  // Emptying the pages shortens the page for a moment, and Firefox then loses
+  // the place in it.
+  const scrolled = window.scrollY;
   byId('sheet-view').replaceChildren();
   dayNames(plan).forEach((name, day) => {
     addChart(chartHeading(name, day), day);
     addOrder(withDay(translate('sheet.order'), name), day);
   });
   drawNow();
+  window.scrollTo(0, scrolled);
 }
 
 export function enableSheetClock() {
