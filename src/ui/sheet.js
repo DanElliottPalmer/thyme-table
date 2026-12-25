@@ -1,12 +1,11 @@
-import { displayDuration, displayTime, lowerCase, translate } from '../i18n/index.js';
-import { longestWindow, runningOrder, timeWindow } from '../plan/queries.js';
+import { displayTime, translate } from '../i18n/index.js';
+import { longestWindow, timeWindow } from '../plan/queries.js';
 import { nowInPlan, onClockChange } from './clock.js';
 import { dayNames } from './day-names.js';
 import { byId, createElement } from './dom.js';
 import { drawNowInList, drawNowOnTimeline } from './now.js';
-import { state } from './state.js';
+import { createRunningOrder } from './running-order.js';
 import { textScale } from './text-size.js';
-import { createTick } from './ticks.js';
 import { drawTimeline } from './timeline/index.js';
 import { isPreviewing } from './views.js';
 
@@ -54,7 +53,6 @@ function drawChartAt(zoom, chart, day) {
     minutesAcross: longestWindow(spans),
     nameWidth: NAME_WIDTH,
     span: spans[day],
-    ticks: state.ticks,
     width: PAGE_WIDTH / zoom / textScale(),
   }));
 }
@@ -67,28 +65,8 @@ function addChart(heading, day) {
   if (zoom < 1) drawChartAt(zoom, chart, day);
 }
 
-export function describeEvent({ dish, name, step, type }) {
-  if (type === 'serve' || type === 'moment') return name;
-  return translate('sheet.item', { dish, step: lowerCase(step) });
-}
-
-function createOrderItem(event) {
-  const item = createElement('li', `order__item order__item--${event.type}`);
-  item.dataset.time = event.time;
-  const label = createElement('label', 'order__label');
-  const time = createElement('time', 'order__time', displayTime(event.time));
-  label.append(createTick(event.key), time, createElement('span', 'order__text', describeEvent(event)));
-  if (event.type === 'start') {
-    const until = translate('sheet.until', { duration: displayDuration(event.duration), end: displayTime(event.end) });
-    label.append(createElement('small', 'order__until', until));
-  }
-  item.append(label);
-  return item;
-}
-
 function addOrder(heading, day) {
-  const list = createElement('ol', 'order');
-  list.append(...runningOrder(currentPlan, day).map(createOrderItem));
+  const list = createRunningOrder(currentPlan, day, { modifier: 'sheet' });
   addPage(heading, list);
   list.style.zoom = Math.max(SMALLEST_ZOOM, zoomToFitPage(list));
 }

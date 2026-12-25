@@ -1,18 +1,15 @@
-import { displayDuration, displayTime, lowerCase, translate } from '../i18n/index.js';
+import { displayDuration, displayTime, translate } from '../i18n/index.js';
 import { isFaint } from '../plan/colours.js';
 import { allSteps } from '../plan/queries.js';
 import { colourSelected, lockSelectedWith, moveSelected, removeSelected, resizeSelected, selectedSteps, unlock, useDefaultColour } from './actions.js';
 import { byId, createElement, setFill } from './dom.js';
+import { describeStep } from './running-order.js';
 import { focusScheduleStep } from './schedule.js';
 import { clearSelection, pickStep, state } from './state.js';
 import { highlightStep, isShowingSchedule } from './views.js';
 
 const CURRENT_LOCK = 'current';
 const PALETTE_SIZE = 10;
-
-function nameOf({ dish, name }) {
-  return translate('sheet.item', { dish, step: lowerCase(name) });
-}
 
 function drawChanges(attribute, less, more) {
   for (const button of byId('step-panel').querySelectorAll(`[data-${attribute}]`)) {
@@ -43,8 +40,8 @@ function drawLock(step) {
   const others = allSteps(state.plan).filter(({ id }) => id !== step.id);
   const partners = others.filter(({ lock }) => step.lock && lock === step.lock);
   const options = [createOption('', translate('panel.unlocked'))];
-  if (partners.length) options.push(createOption(CURRENT_LOCK, partners.map(nameOf).join(', ')));
-  for (const other of others.filter((candidate) => !partners.includes(candidate))) options.push(createOption(other.id, nameOf(other)));
+  if (partners.length) options.push(createOption(CURRENT_LOCK, partners.map(describeStep).join(', ')));
+  for (const other of others.filter((candidate) => !partners.includes(candidate))) options.push(createOption(other.id, describeStep(other)));
   byId('panel-lock').replaceChildren(...options);
   byId('panel-lock').value = partners.length ? CURRENT_LOCK : '';
 }
@@ -56,7 +53,7 @@ export function drawPanel() {
   if (!isOpen) return;
 
   const [step] = steps;
-  byId('panel-title').textContent = nameOf(step);
+  byId('panel-title').textContent = describeStep(step);
   byId('panel-start').textContent = displayTime(step.start);
   byId('panel-duration').textContent = displayDuration(step.duration);
   drawChanges('move', 'panel.earlier', 'panel.later');

@@ -3,6 +3,7 @@ import { isFaint, tint } from '../../plan/colours.js';
 import { dayOf } from '../../plan/days.js';
 import { createElement, setFill } from '../dom.js';
 import { toRem } from '../text-size.js';
+import { createTick } from '../ticks.js';
 import { fillLabel, measureText, stackNotes, stackSteps } from './labels.js';
 
 const BAR_HEIGHT = 34;
@@ -16,18 +17,9 @@ const LEADER_GAP = 4;
 const TICK_WIDTH = 20;
 const LOCK_WIDTH = 14;
 
-function createTick(key, name, ticks) {
-  const box = createElement('input', 'tick');
-  box.type = 'checkbox';
-  box.checked = ticks.has(key);
-  box.dataset.tick = key;
-  box.setAttribute('aria-label', translate('timeline.tick', { name }));
-  return box;
-}
-
-function createLabel(className, { key, parts, summary }, { isSheet, ticks }) {
+function createLabel(className, { key, parts, summary }, { isSheet }) {
   const label = createElement(isSheet ? 'label' : 'span', className);
-  if (isSheet) label.append(createTick(key, summary, ticks));
+  if (isSheet) label.append(createTick(key, summary));
   fillLabel(label, parts);
   return label;
 }

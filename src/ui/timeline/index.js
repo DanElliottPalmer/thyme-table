@@ -12,7 +12,6 @@ const DEFAULTS = {
   lockedSteps: new Set(),
   selectedDishes: new Set(),
   selectedSteps: new Set(),
-  ticks: new Set(),
 };
 
 export function drawTimeline(plan, day, options) {

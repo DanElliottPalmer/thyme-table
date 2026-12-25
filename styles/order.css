@@ -1,0 +1,8 @@
+/* The running order, which phones show beside the plan and the preview prints. */
+.order { font-variant-numeric: tabular-nums; list-style: none; margin: 0; padding: 0; }
+.order__item { border-bottom: 1px solid var(--line); }
+.order__item--moment, .order__item--serve { background: var(--side); font-weight: 600; }
+.order__content { align-items: center; display: flex; }
+.order__time { font-weight: 600; }
+.order__text { .order__item:has(:checked) & { color: var(--muted); text-decoration: line-through; } }
+.order__until { color: var(--muted); }

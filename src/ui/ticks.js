@@ -1,12 +1,14 @@
+import { translate } from '../i18n/index.js';
 import { createElement } from './dom.js';
 import { save } from './saving.js';
 import { state } from './state.js';
 
-export function createTick(key) {
+export function createTick(key, name) {
   const box = createElement('input', 'tick');
   box.type = 'checkbox';
   box.checked = state.ticks.has(key);
   box.dataset.tick = key;
+  box.setAttribute('aria-label', translate('timeline.tick', { name }));
   return box;
 }
 

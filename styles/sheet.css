@@ -30,10 +30,14 @@
 }
 .sheet__heading { font-size: 1.375rem; font-weight: 700; line-height: 1.2; margin: 0 0 .5rem; }
 
-.order { column-gap: 2.5rem; columns: 2; font-variant-numeric: tabular-nums; list-style: none; margin: 0; padding: 0; }
-.order__item { border-bottom: 1px solid var(--line); break-inside: avoid; }
-.order__item--moment, .order__item--serve { background: var(--side); font-weight: 600; }
-.order__label { align-items: center; cursor: pointer; display: flex; font-size: .9375rem; padding: .25rem 0; }
-.order__time { flex: 0 0 3.25rem; font-weight: 600; }
-.order__text { .order__item:has(:checked) & { color: var(--muted); text-decoration: line-through; } }
-.order__until { color: var(--muted); font-size: .8125rem; margin-left: auto; padding-left: .75rem; white-space: nowrap; }
+.order--sheet {
+  column-gap: 2.5rem;
+  columns: 2;
+
+  .order__item { break-inside: avoid; }
+  .order__content { cursor: pointer; font-size: .9375rem; padding: .25rem 0; }
+  .order__time { flex: 0 0 3.25rem; }
+  /* Puts the end time at the far side of the column. */
+  .order__text { align-items: center; display: flex; flex: 1; }
+  .order__until { font-size: .8125rem; margin-left: auto; padding-left: .75rem; white-space: nowrap; }
+}
