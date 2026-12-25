@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { moveSteps, newLockName, removeItems, setColour, setDuration, setLock } from '../src/plan/edits.js';
+import { moveSelection, moveSteps, newLockName, removeItems, resizeStep, setColour, setDuration, setLock } from '../src/plan/edits.js';
 import { allSteps, findMove, runningOrder, timeWindow, withLockedSteps } from '../src/plan/queries.js';
 import { formatClock } from '../src/syntax/units.js';
 import { readPlan } from './read-plan.js';
@@ -143,6 +143,25 @@ test('moves by the minute or to five-minute marks, and stays in the day', () => 
   assert.deepEqual(findMove(plan, ids, '1.0', 6, 5), { delta: 8, guide: null });
   assert.deepEqual(findMove(plan, ids, '1.0', -89, 1), { delta: -89, guide: 633 });
   assert.equal(findMove(plan, ids, '1.0', -9999, 5).delta, -722);
+});
+
+test('resizing moves the end of one step, snapped, and never below the snap', () => {
+  const text = 'A: 10:00 roast 33m, rest 10m';
+  const plan = readPlan(text);
+  assert.deepEqual(resizeStep(text, plan, '0.0', 1.4, 1), { text: 'A: 10:00 roast 34m, rest 10m', time: 634 });
+  assert.deepEqual(resizeStep(text, plan, '0.0', 6, 5), { text: 'A: 10:00 roast 40m, rest 10m', time: 640 });
+  assert.equal(resizeStep(text, plan, '0.0', -999, 1).text, 'A: 10:00 roast 1m, rest 10m');
+  assert.equal(resizeStep(text, plan, '0.0', -999, 5).text, 'A: 10:00 roast 5m, rest 10m');
+});
+
+test('moving takes locked steps along and reports where the lead step lands', () => {
+  const text = 'A: 10:00 roast 30m !ovn\nB: 10:00 bake 20m !ovn\nC: 12:02 boil 10m';
+  const plan = readPlan(text);
+  const { guide, text: moved, time } = moveSelection(text, plan, new Set(['0.0']), '0.0', 5.4, 5);
+  assert.equal(moved, 'A: 10:05 roast 30m !ovn\nB: 10:05 bake 20m !ovn\nC: 12:02 boil 10m');
+  assert.deepEqual({ guide, time }, { guide: null, time: 605 });
+  assert.equal(moveSelection(text, plan, new Set(['2.0']), '2.0', -92, 1).guide, 630);
+  assert.equal(moveSelection(text, plan, new Set(['2.0']), '2.0', 0.2, 1).text, text);
 });
 
 test('running order is sorted, with each step once at its start', () => {

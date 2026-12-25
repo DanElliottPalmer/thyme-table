@@ -1,5 +1,5 @@
-import { moveSteps, setDuration } from '../plan/edits.js';
-import { allSteps, findMove, roundTo, timeWindow, withMovingSteps } from '../plan/queries.js';
+import { moveSelection, resizeStep } from '../plan/edits.js';
+import { timeWindow } from '../plan/queries.js';
 import { byId, focusStep } from './dom.js';
 import { MARGIN_MINUTES } from './editor.js';
 import { commit } from './history.js';
@@ -26,7 +26,6 @@ function pressStep(bar, event) {
     guide: null,
     hasMoved: false,
     id: bar.dataset.id,
-    ids: new Set(),
     isResize: 'grip' in event.target.dataset,
     pixelsPerMinute: Number(bar.closest('[data-scale]').dataset.scale) * textScale(),
     plan: state.plan,
@@ -57,19 +56,16 @@ function beginMove(drag) {
   drag.hasMoved = true;
   document.body.classList.add(drag.isResize ? 'app--resizing' : 'app--moving');
   if (drag.isResize || !state.selectedSteps.has(drag.id)) select([drag.id]);
-  drag.ids = withMovingSteps(state.plan, state.selectedSteps);
 }
 
-function dragEnd(drag, step, minutes, increment) {
-  drag.time = Math.max(step.start + increment, roundTo(step.end + minutes, increment));
-  show(setDuration(drag.text, drag.plan, drag.id, drag.time - step.start));
-}
-
-function dragStep(drag, step, minutes, increment) {
-  const { delta, guide } = findMove(drag.plan, drag.ids, drag.id, minutes, increment);
+// Always works from the plan as it was, so small moves don't add up to drift.
+function dragBy(drag, minutes, increment) {
+  const { guide = null, text, time } = drag.isResize
+    ? resizeStep(drag.text, drag.plan, drag.id, minutes, increment)
+    : moveSelection(drag.text, drag.plan, state.selectedSteps, drag.id, minutes, increment);
   drag.guide = guide;
-  drag.time = step.start + delta;
-  show(moveSteps(drag.text, drag.plan, drag.ids, delta));
+  drag.time = time;
+  show(text);
 }
 
 function onPointerMove(event) {
@@ -81,10 +77,7 @@ function onPointerMove(event) {
 
   const minutes = distance / drag.pixelsPerMinute;
   const increment = event.shiftKey ? COARSE_MINUTES : FINE_MINUTES;
-  // Always work from the plan as it was, so small moves don't add up to drift.
-  const step = allSteps(drag.plan).find((candidate) => candidate.id === drag.id);
-  if (drag.isResize) dragEnd(drag, step, minutes, increment);
-  else dragStep(drag, step, minutes, increment);
+  dragBy(drag, minutes, increment);
 }
 
 function finishDrag() {

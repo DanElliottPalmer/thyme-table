@@ -1,6 +1,6 @@
 import { translate } from '../i18n/index.js';
-import { moveSteps, newLockName, removeItems, setColour, setDuration, setLock } from '../plan/edits.js';
-import { allSteps, findMove, roundTo, withLockedSteps, withMovingSteps } from '../plan/queries.js';
+import { moveSelection, newLockName, removeItems, resizeStep, setColour, setLock } from '../plan/edits.js';
+import { allSteps, withLockedSteps } from '../plan/queries.js';
 import { announce, focusDish } from './dom.js';
 import { commit } from './history.js';
 import { select, state } from './state.js';
@@ -44,17 +44,14 @@ export function useDefaultColour() {
 }
 
 export function moveSelected(direction, increment) {
-  const ids = withMovingSteps(state.plan, state.selectedSteps);
-  const [firstId] = state.selectedSteps;
-  const { delta } = findMove(state.plan, ids, firstId, direction * increment, increment);
-  commit(moveSteps(state.text, state.plan, ids, delta));
+  const [leadId] = state.selectedSteps;
+  commit(moveSelection(state.text, state.plan, state.selectedSteps, leadId, direction * increment, increment).text);
 }
 
 export function resizeSelected(direction, increment) {
   if (state.selectedSteps.size !== 1) return;
-  const [{ end, id, start }] = selectedSteps();
-  const newEnd = Math.max(start + increment, roundTo(end + direction * increment, increment));
-  commit(setDuration(state.text, state.plan, id, newEnd - start));
+  const [id] = state.selectedSteps;
+  commit(resizeStep(state.text, state.plan, id, direction * increment, increment).text);
 }
 
 function focusedDishIndex() {

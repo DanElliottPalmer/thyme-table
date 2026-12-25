@@ -1,5 +1,5 @@
 import { formatClock, formatDuration } from '../syntax/units.js';
-import { allSteps, startsOnOwnDay } from './queries.js';
+import { allSteps, findMove, roundTo, startsOnOwnDay, withMovingSteps } from './queries.js';
 import { resolveStarts } from './schedule.js';
 
 const LOCK_LETTERS = 'bcdfghjkmnpqrstvwxz';
@@ -66,6 +66,25 @@ export function setDuration(text, plan, id, duration) {
   // Untimed steps count back from serving, so without this the start would move.
   if (steps[0].time === null && startsOnOwnDay(steps[0])) edits.push(timeEdit(steps[0], steps[0].start));
   return applyEdits(text, edits);
+}
+
+function findStep(plan, id) {
+  return allSteps(plan).find((step) => step.id === id);
+}
+
+// Time is where the step now ends, for showing while it is dragged.
+export function resizeStep(text, plan, id, minutes, increment) {
+  const { end, start } = findStep(plan, id);
+  const time = Math.max(start + increment, roundTo(end + minutes, increment));
+  return { text: setDuration(text, plan, id, time - start), time };
+}
+
+// Everything locked or tied to the selection moves with it. Time is where the
+// lead step now starts, and guide is a time that one of its edges lines up with.
+export function moveSelection(text, plan, selected, leadId, minutes, increment) {
+  const ids = withMovingSteps(plan, selected);
+  const { delta, guide } = findMove(plan, ids, leadId, minutes, increment);
+  return { guide, text: moveSteps(text, plan, ids, delta), time: findStep(plan, leadId).start + delta };
 }
 
 function deleteDish(text, lines) {
