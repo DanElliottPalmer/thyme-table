@@ -4,10 +4,10 @@ import { canLock, canUnlock } from './actions.js';
 import { byId, createElement, focusDish, focusStep, setFill } from './dom.js';
 import { dayNames } from './day-names.js';
 import { canRedo, canUndo } from './history.js';
-import { isPhone } from './screen.js';
 import { state } from './state.js';
 import { textScale } from './text-size.js';
 import { drawTimeline } from './timeline/index.js';
+import { view } from './views.js';
 
 const NAME_WIDTH = 148;
 const MIN_HOUR_WIDTH = 104;
@@ -81,7 +81,7 @@ function drawChart(plan) {
 
 export function drawEditor() {
   drawText(state.plan);
-  if (!isPhone()) drawChart(state.plan);
+  if (view.is('editor')) drawChart(state.plan);
   byId('undo').disabled = !canUndo();
   byId('redo').disabled = !canRedo();
   byId('lock').disabled = !canLock();

@@ -4,7 +4,7 @@ import { COARSE_MINUTES, FINE_MINUTES, cancelDrag } from './drag.js';
 import { redo, undo } from './history.js';
 import { openMenu } from './menu.js';
 import { clearSelection, hasSelection, pickAll, state } from './state.js';
-import { isPreviewing, toggleText } from './views.js';
+import { view } from './views.js';
 
 function undoOrRedo(event) {
   if (state.drag) return;
@@ -20,7 +20,7 @@ function moveOrResize(event, direction) {
 
 function shortcutFor(key, event) {
   const isTyping = event.target === byId('plan-text');
-  if (key === '\\') return toggleText;
+  if (key === '\\') return view.toggleText;
   if (key === 'z') return () => undoOrRedo(event);
   if (key === 'a' && !state.drag && !isTyping) return pickAll;
   return null;
@@ -58,7 +58,7 @@ function commandFor(event) {
 }
 
 function onKeyDown(event) {
-  if (isPreviewing()) return;
+  if (view.is('preview')) return;
   const command = commandFor(event);
   if (!command) return;
   event.preventDefault();

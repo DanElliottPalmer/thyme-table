@@ -1,9 +1,9 @@
 import { applyWording, locale, locales, setLocale } from '../i18n/index.js';
 import { readLanguage, writeLanguage } from '../storage/saved.js';
 import { createElement } from './dom.js';
+import { drawTextToggle } from './layout.js';
 import { drawStatus } from './saving.js';
 import { show, state } from './state.js';
-import { drawTextToggle } from './views.js';
 
 // Each language is named in itself, so people can find theirs whatever the
 // page is in.

@@ -3,7 +3,7 @@ import { byId } from './dom.js';
 import { commit } from './history.js';
 import { isPhone } from './screen.js';
 import { state } from './state.js';
-import { startWriting } from './views.js';
+import { startWriting } from './writing.js';
 
 function useExample() {
   commit(translate('starter.example'));

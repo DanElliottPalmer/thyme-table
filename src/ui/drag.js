@@ -5,7 +5,7 @@ import { MARGIN_MINUTES } from './editor.js';
 import { commit } from './history.js';
 import { clearSelection, hasSelection, pickDish, pickStep, select, show, state } from './state.js';
 import { textScale } from './text-size.js';
-import { highlightStep } from './views.js';
+import { highlightStep } from './writing.js';
 
 export const FINE_MINUTES = 1;
 export const COARSE_MINUTES = 5;

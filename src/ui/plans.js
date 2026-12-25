@@ -3,14 +3,15 @@ import { clearHistory } from './history.js';
 import { session } from './saving.js';
 import { scrollToNow } from './schedule.js';
 import { select, show, state } from './state.js';
-import { isShowingSchedule, startWriting } from './views.js';
+import { view } from './views.js';
+import { startWriting } from './writing.js';
 
 function showPlan({ text, ticks }) {
   state.ticks = new Set(ticks);
   clearHistory();
   select([]);
   show(text);
-  if (!isShowingSchedule()) return;
+  if (!view.is('phoneOrder')) return;
   byId('schedule').scrollTop = 0;
   scrollToNow();
 }

@@ -6,7 +6,8 @@ import { byId, createElement, setFill } from './dom.js';
 import { describeStep } from './running-order.js';
 import { focusScheduleStep } from './schedule.js';
 import { clearSelection, pickStep, state } from './state.js';
-import { highlightStep, isShowingSchedule } from './views.js';
+import { view } from './views.js';
+import { highlightStep } from './writing.js';
 
 const CURRENT_LOCK = 'current';
 const PALETTE_SIZE = 10;
@@ -48,7 +49,7 @@ function drawLock(step) {
 
 export function drawPanel() {
   const steps = selectedSteps();
-  const isOpen = isShowingSchedule() && steps.length === 1;
+  const isOpen = view.is('phoneOrder') && steps.length === 1;
   byId('step-panel').hidden = !isOpen;
   if (!isOpen) return;
 
