@@ -3,6 +3,7 @@ import { createElement } from '../dom.js';
 import { describeNow } from '../now.js';
 import { toRem } from '../text-size.js';
 import { measureText } from './labels.js';
+import { drawLine } from './lines.js';
 
 const FLAG_ROOM = 28;
 const LABEL_ROOM = 8;
@@ -13,12 +14,6 @@ function createFlag(now, left, modifier = null) {
   const flag = createElement('span', classes.join(' '), describeNow(now));
   flag.style.left = toRem(left);
   return flag;
-}
-
-function drawLine(timeline, { toPixels }, now) {
-  const line = createElement('i', 'timeline__line timeline__line--now');
-  line.style.left = toRem(toPixels(now));
-  timeline.querySelector('.timeline__grid').append(line);
 }
 
 // After the last time if the page has room there. Otherwise it goes over the
@@ -48,7 +43,7 @@ export function placeNowLine(timeline, view, now) {
   } else if (now > span.to) {
     hours.append(createLaterFlag(labels, view, now));
   } else {
-    drawLine(timeline, view, now);
+    drawLine(timeline, view, 'now', now);
     hours.append(createFlag(now, toPixels(now)));
   }
 }

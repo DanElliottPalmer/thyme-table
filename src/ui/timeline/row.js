@@ -1,10 +1,9 @@
 import { displayDuration, displayTime, translate } from '../../i18n/index.js';
-import { isFaint, tint } from '../../plan/colours.js';
+import { isFaint } from '../../plan/colours.js';
 import { dayOf } from '../../plan/days.js';
 import { createElement, setFill } from '../dom.js';
 import { toRem } from '../text-size.js';
-import { createTick } from '../ticks.js';
-import { fillLabel, measureText, stackNotes, stackSteps } from './labels.js';
+import { measureText, stackNotes, stackSteps } from './labels.js';
 
 const BAR_HEIGHT = 34;
 const BAR_GAP = 2;
@@ -14,34 +13,16 @@ const LANE_HEIGHT = BAR_HEIGHT + 4;
 const NOTE_HEIGHT = 18;
 const NOTE_PADDING = 8;
 const LEADER_GAP = 4;
-const TICK_WIDTH = 20;
-const LOCK_WIDTH = 14;
 
-function createLabel(className, { key, parts, summary }, { isSheet }) {
-  const label = createElement(isSheet ? 'label' : 'span', className);
-  if (isSheet) label.append(createTick(key, summary));
-  fillLabel(label, parts);
-  return label;
-}
-
-// The printout leads with the time, as that's what you look for while cooking.
-function stepParts(step, { day, isSheet }) {
+function describeStep(step, { day, parts }) {
   // By the next day, what matters is when it finishes.
   if (dayOf(step.start) < day) return { detail: translate('timeline.until', { time: displayTime(step.end) }), name: step.name };
-  if (isSheet) return { lead: displayTime(step.start), name: step.name };
-  return { detail: displayDuration(step.duration), isLocked: Boolean(step.lock), name: step.name };
+  return parts.describeStep(step);
 }
 
-function reminderParts(reminder, time, isSheet) {
-  if (isSheet) return { lead: displayTime(time), name: reminder.name };
-  return { detail: displayTime(time), name: reminder.name };
-}
-
-function labelWidth({ detail, isLocked, lead, name }, isSheet) {
-  const text = [lead, name, detail].filter(Boolean).join(' ');
-  const tickWidth = isSheet ? TICK_WIDTH : 0;
-  const lockWidth = isLocked ? LOCK_WIDTH : 0;
-  return measureText(text) + tickWidth + lockWidth;
+function labelWidth(wording, { parts }) {
+  const { detail, lead, name } = wording;
+  return measureText([lead, name, detail].filter(Boolean).join(' ')) + parts.widthBesideText(wording);
 }
 
 function summarise(step) {
@@ -55,25 +36,14 @@ function summarise(step) {
   });
 }
 
-function makeInteractive(bar, step, summary, { lockedSteps, selectedSteps }) {
-  const isSelected = selectedSteps.has(step.id);
-  const grip = createElement('span', 'bar__grip');
-  grip.dataset.grip = '';
-  bar.type = 'button';
-  bar.title = summary;
-  bar.setAttribute('aria-label', summary);
-  bar.setAttribute('aria-pressed', String(isSelected));
-  bar.classList.toggle('bar--linked', lockedSteps.has(step.id) && !isSelected);
-  bar.append(grip);
-}
-
 function createBar(step, top, { end, start, width }, summary, view) {
-  const { isSheet, palette, toPixels } = view;
-  const fill = isSheet ? tint(palette[step.colour]) : palette[step.colour];
-  const bar = createElement(isSheet ? 'div' : 'button', 'bar');
+  const { parts, plan, toPixels } = view;
+  const fill = parts.fillOf(plan.palette[step.colour]);
+  const carriesOn = end < step.end;
+  const bar = parts.createBar(step, { canResize: !carriesOn, summary });
   bar.classList.toggle('bar--faint', isFaint(fill));
   bar.classList.toggle('bar--carried-on', start > step.start);
-  bar.classList.toggle('bar--carries-on', end < step.end);
+  bar.classList.toggle('bar--carries-on', carriesOn);
   bar.dataset.id = step.id;
   bar.dataset.day = view.day;
   bar.style.left = toRem(toPixels(start));
@@ -81,8 +51,6 @@ function createBar(step, top, { end, start, width }, summary, view) {
   bar.style.width = toRem(width);
   bar.style.height = toRem(BAR_HEIGHT);
   setFill(bar, fill);
-  if (!isSheet) makeInteractive(bar, step, summary, view);
-  if (end < step.end) bar.querySelector('.bar__grip')?.remove();
   return bar;
 }
 
@@ -92,18 +60,18 @@ function createNotch(offset, { pixelsPerMinute }) {
   return notch;
 }
 
-function reminderNote(step, reminder, barBottom, { isSheet, toPixels }) {
+function reminderNote(step, reminder, barBottom, view) {
   const { index, time } = reminder;
-  const parts = reminderParts(reminder, time, isSheet);
+  const wording = view.parts.describeReminder(reminder);
   return {
-    anchor: toPixels(time),
+    anchor: view.toPixels(time),
     barBottom,
     className: 'note note--reminder',
     key: `${step.key}/${index}`,
-    parts,
     repeatsBar: false,
     summary: translate('timeline.reminder', { dish: step.dish, reminder: reminder.name, time: displayTime(time) }),
-    width: labelWidth(parts, isSheet) + NOTE_PADDING,
+    width: labelWidth(wording, view) + NOTE_PADDING,
+    wording,
   };
 }
 
@@ -115,22 +83,22 @@ function visiblePart(step, { pixelsPerMinute, span }) {
 }
 
 function drawStep(step, top, view) {
-  const { isSheet, span, toPixels } = view;
+  const { isShown, toPixels } = view;
   const part = visiblePart(step, view);
   const { start, width } = part;
   const barBottom = top + BAR_HEIGHT;
   const summary = summarise(step);
   const bar = createBar(step, top, part, summary, view);
 
-  const parts = stepParts(step, view);
-  const textWidth = labelWidth(parts, isSheet);
-  const label = { key: step.key, parts, summary };
+  const wording = describeStep(step, view);
+  const textWidth = labelWidth(wording, view);
+  const label = { key: step.key, summary, wording };
   const fitsInside = textWidth + BAR_PADDING <= width;
-  if (fitsInside) bar.append(createLabel('bar__label', label, view));
+  if (fitsInside) bar.append(view.parts.createLabel('bar__label', label));
 
   const reminders = step.reminders
     .map((reminder, index) => ({ ...reminder, index, time: step.start + reminder.offset }))
-    .filter(({ time }) => time >= span.from && time <= span.to);
+    .filter(({ time }) => isShown(time));
   bar.append(...reminders.map(({ time }) => createNotch(time - start, view)));
   const reminderNotes = reminders.map((reminder) => reminderNote(step, reminder, barBottom, view));
   if (fitsInside) return { bar, notes: reminderNotes };
@@ -147,22 +115,15 @@ function drawNote(note, barsHeight, view) {
   leader.style.top = toRem(note.barBottom);
   leader.style.height = toRem(top + NOTE_HEIGHT - LEADER_GAP - note.barBottom);
 
-  const label = createLabel(note.className, note, view);
-  // Screen readers have already heard this from the bar itself.
-  if (note.repeatsBar && !view.isSheet) label.setAttribute('aria-hidden', 'true');
+  const label = view.parts.createLabel(note.className, note);
   label.style.left = toRem(note.left);
   label.style.top = toRem(top);
   return [leader, label];
 }
 
-function drawName(dish, { isSheet, selectedDishes }) {
-  const name = createElement(isSheet ? 'div' : 'button', 'timeline__name', dish.name);
+function drawName(dish, { parts }) {
+  const name = parts.createName(dish);
   name.dir = 'auto';
-  if (isSheet) return name;
-  name.type = 'button';
-  name.dataset.dish = dish.index;
-  name.title = translate('timeline.selectDish', { dish: dish.name });
-  name.setAttribute('aria-pressed', String(selectedDishes.has(dish.index)));
   return name;
 }
 

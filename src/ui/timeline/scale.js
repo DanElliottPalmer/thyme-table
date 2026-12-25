@@ -18,6 +18,7 @@ export function fitDay(plan, day, mode, room) {
   const span = spans[day];
   return {
     chartWidth,
+    isShown: (time) => time >= span.from && time <= span.to,
     nameWidth,
     pixelsPerMinute,
     span,
