@@ -145,13 +145,15 @@ test('moves by the minute or to five-minute marks, and stays in the day', () => 
   assert.equal(findMove(plan, ids, '1.0', -9999, 5).delta, -722);
 });
 
-test('resizing moves the end of one step, snapped, and never below the snap', () => {
+test('resizing moves the end of one step, snapped, down to a minute', () => {
   const text = 'A: 10:00 roast 33m, rest 10m';
   const plan = readPlan(text);
   assert.deepEqual(resizeStep(text, plan, '0.0', 1.4, 1), { text: 'A: 10:00 roast 34m, rest 10m', time: 634 });
   assert.deepEqual(resizeStep(text, plan, '0.0', 6, 5), { text: 'A: 10:00 roast 40m, rest 10m', time: 640 });
   assert.equal(resizeStep(text, plan, '0.0', -999, 1).text, 'A: 10:00 roast 1m, rest 10m');
-  assert.equal(resizeStep(text, plan, '0.0', -999, 5).text, 'A: 10:00 roast 5m, rest 10m');
+  assert.equal(resizeStep(text, plan, '0.0', -999, 5).text, 'A: 10:00 roast 1m, rest 10m');
+  const short = 'A: 10:03 boil 3m';
+  assert.equal(resizeStep(short, readPlan(short), '0.0', -2, 5).text, 'A: 10:03 boil 2m');
 });
 
 test('moving takes locked steps along and reports where the lead step lands', () => {

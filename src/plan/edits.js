@@ -5,6 +5,7 @@ import { resolveStarts } from './schedule.js';
 const LOCK_LETTERS = 'bcdfghjkmnpqrstvwxz';
 const LOCK_LENGTH = 3;
 const TRIES_PER_LENGTH = 50;
+const SHORTEST_STEP = 1;
 
 function applyEdits(text, edits) {
   // Last first, so each edit leaves the positions of the others alone.
@@ -72,10 +73,12 @@ function findStep(plan, id) {
   return allSteps(plan).find((step) => step.id === id);
 }
 
-// Time is where the step now ends, for showing while it is dragged.
+// Snapping moves the end to whole or five-minute marks, but a step can always
+// shrink to a minute. Time is where the step now ends, for showing while it is
+// dragged.
 export function resizeStep(text, plan, id, minutes, increment) {
   const { end, start } = findStep(plan, id);
-  const time = Math.max(start + increment, roundTo(end + minutes, increment));
+  const time = Math.max(start + SHORTEST_STEP, roundTo(end + minutes, increment));
   return { text: setDuration(text, plan, id, time - start), time };
 }
 
