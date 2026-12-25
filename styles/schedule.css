@@ -21,7 +21,6 @@
     &[aria-pressed="true"] { background: var(--picked); }
     &:focus-visible { outline-offset: -2px; }
   }
-  .order__stripe { align-self: stretch; background: var(--fill, transparent); border-radius: 2px; flex: none; forced-color-adjust: none; margin: .125rem .625rem .125rem 0; width: .25rem; }
   .order__time { flex: 0 0 3.375rem; }
   .order__text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .order__until { display: block; font-size: .875rem; font-weight: 400; }

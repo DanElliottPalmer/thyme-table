@@ -17,7 +17,7 @@ function createStepButton({ id, key }) {
 }
 
 function createDay(name, day) {
-  const list = createRunningOrder(state.plan, day, { createButton: createStepButton, modifier: 'phone', withStripes: true });
+  const list = createRunningOrder(state.plan, day, { createButton: createStepButton, modifier: 'phone' });
   if (!name) return [list];
   const heading = createElement('h2', 'schedule__day', name);
   heading.dir = 'auto';

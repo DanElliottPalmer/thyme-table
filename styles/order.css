@@ -3,6 +3,7 @@
 .order__item { border-bottom: 1px solid var(--line); }
 .order__item--moment, .order__item--serve { background: var(--side); font-weight: 600; }
 .order__content { align-items: center; display: flex; }
+.order__stripe { align-self: stretch; background: var(--fill, transparent); border-radius: 2px; flex: none; forced-color-adjust: none; margin: .125rem .625rem .125rem 0; width: .25rem; }
 .order__time { font-weight: 600; }
 .order__text { .order__item:has(:checked) & { color: var(--muted); text-decoration: line-through; } }
 .order__until { color: var(--muted); }

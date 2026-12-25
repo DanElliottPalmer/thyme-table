@@ -4,7 +4,8 @@ import { createElement, setFill } from './dom.js';
 import { createTick } from './ticks.js';
 
 // A day of the running order, as phones and the preview both show it. Each
-// item has a tick, the time, what happens and, for a step, until when.
+// item has a tick, its step's colour, the time, what happens and, for a step,
+// until when.
 
 export function describeStep({ dish, name }) {
   return translate('sheet.item', { dish, step: lowerCase(name) });
@@ -32,18 +33,17 @@ function createText(event) {
   return text;
 }
 
-function createParts(plan, event, withStripes) {
-  const parts = [createElement('time', 'order__time', displayTime(event.time)), createText(event)];
-  return withStripes ? [createStripe(plan, event), ...parts] : parts;
+function createParts(plan, event) {
+  return [createStripe(plan, event), createElement('time', 'order__time', displayTime(event.time)), createText(event)];
 }
 
 // Where the list gives a step a button, its tick needs a label of its own
 // beside it. Otherwise the whole item is the tick's label.
-function createItem(plan, event, { createButton, withStripes }) {
+function createItem(plan, event, createButton) {
   const item = createElement('li', `order__item order__item--${event.type}`);
   item.dataset.time = event.time;
   const tick = createTick(event.key, describeEvent(event));
-  const parts = createParts(plan, event, withStripes);
+  const parts = createParts(plan, event);
   if (!createButton) {
     const label = createElement('label', 'order__content');
     label.append(tick, ...parts);
@@ -58,8 +58,8 @@ function createItem(plan, event, { createButton, withStripes }) {
   return item;
 }
 
-export function createRunningOrder(plan, day, { createButton = null, modifier, withStripes = false }) {
+export function createRunningOrder(plan, day, { createButton = null, modifier }) {
   const list = createElement('ol', `order order--${modifier}`);
-  list.append(...runningOrder(plan, day).map((event) => createItem(plan, event, { createButton, withStripes })));
+  list.append(...runningOrder(plan, day).map((event) => createItem(plan, event, createButton)));
   return list;
 }
