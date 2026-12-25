@@ -30,3 +30,7 @@ export const session = createSession({ plans, saved, sharing }, { onStatus, samp
 export function save() {
   return session.keep(state);
 }
+
+export function saveTicks() {
+  return session.keepTicks(state);
+}

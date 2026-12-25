@@ -44,6 +44,13 @@ export function createSession({ plans, saved, sharing }, { onStatus, sample }) {
     }
   }
 
+  // Ticking isn't changing the plan, so a shared one isn't kept for it. Its
+  // ticks last until the tab is closed.
+  async function keepTicks({ text, ticks }) {
+    if (openId === null) saved.writeSharedTicks(text, [...ticks]);
+    else await keep({ text, ticks });
+  }
+
   async function openLast(ownPlans) {
     const lastId = saved.readOpenPlanId();
     const last = ownPlans.find(({ id }) => id === lastId) ?? ownPlans[0];
@@ -65,7 +72,7 @@ export function createSession({ plans, saved, sharing }, { onStatus, sample }) {
       return samePlan;
     }
     onStatus('shared');
-    return { text, ticks: [] };
+    return { text, ticks: saved.readSharedTicks(text) };
   }
 
   // The plan to show when the page opens. One from a link is there to be read,
@@ -99,6 +106,7 @@ export function createSession({ plans, saved, sharing }, { onStatus, sample }) {
     isOpen: (id) => id === openId,
     isSaved: () => openId !== null,
     keep,
+    keepTicks,
     list,
     open,
     start,

@@ -5,7 +5,7 @@ import { createSession } from '../src/session.js';
 // A browser's storage and address, kept in memory.
 function createBrowser({ isBlocked = false, isDamaged = false, lastId = null, plans = [], shared = null } = {}) {
   const kept = new Map(plans.map((plan) => [plan.id, plan]));
-  const browser = { lastId, shared, status: null };
+  const browser = { lastId, shared, sharedTicks: [], status: null };
   const adapters = {
     plans: {
       createPlanId: () => `plan-${kept.size + 1}`,
@@ -21,7 +21,9 @@ function createBrowser({ isBlocked = false, isDamaged = false, lastId = null, pl
     },
     saved: {
       readOpenPlanId: () => browser.lastId,
+      readSharedTicks: () => browser.sharedTicks,
       writeOpenPlanId: (id) => { browser.lastId = id; },
+      writeSharedTicks: (text, ticks) => { browser.sharedTicks = ticks; },
     },
     sharing: {
       forgetSharedPlan: () => { browser.shared = null; },
@@ -66,6 +68,22 @@ test('a shared plan opens in the preview and is only kept on purpose', async () 
   assert.equal(browser.status, null);
   assert.equal(browser.shared, null);
   assert.deepEqual(kept.get(browser.lastId).ticks, ['b']);
+});
+
+test('ticks on a shared plan come back without keeping it', async () => {
+  const { browser, kept, session } = createBrowser({ plans: [SOUP], shared: 'Pie' });
+  await session.start();
+  await session.keepTicks({ text: 'Pie', ticks: new Set(['b']) });
+  assert.equal(browser.status, 'shared');
+  assert.equal(kept.size, 1);
+  assert.deepEqual((await session.start()).plan, { text: 'Pie', ticks: ['b'] });
+});
+
+test('ticks on your own plan are kept with it', async () => {
+  const { kept, session } = createBrowser({ plans: [SOUP] });
+  await session.start();
+  await session.keepTicks({ text: 'Soup', ticks: new Set(['a', 'b']) });
+  assert.deepEqual(kept.get('soup').ticks, ['a', 'b']);
 });
 
 test('a shared plan you already have opens your own', async () => {

@@ -58,7 +58,8 @@ day than a timeline goes, it is a marker at that end instead. Needs a date on a 
 a day named after today's weekday, or a plan of one day.
 
 **Tick**:
-A box marking a step as done. Ticks are kept with the plan.
+A box marking a step as done. Ticks are kept with a saved plan. On a shared plan
+they last until the tab is closed.
 
 ## Plans you have
 

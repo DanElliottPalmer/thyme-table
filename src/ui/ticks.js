@@ -1,6 +1,6 @@
 import { translate } from '../i18n/index.js';
 import { createElement } from './dom.js';
-import { save } from './saving.js';
+import { saveTicks } from './saving.js';
 import { state } from './state.js';
 
 export function createTick(key, name) {
@@ -22,13 +22,13 @@ function onTick({ target }) {
   if (!tick) return;
   if (target.checked) state.ticks.add(tick);
   else state.ticks.delete(tick);
-  save();
+  saveTicks();
   syncBoxes();
 }
 
 export function clearTicks() {
   state.ticks.clear();
-  save();
+  saveTicks();
   syncBoxes();
 }
 
