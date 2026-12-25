@@ -1,6 +1,7 @@
 const OPEN_PLAN = 'food-prep-schedule.open-plan';
 const TEXT_OPEN = 'food-prep-schedule.text-open';
 const LANGUAGE = 'food-prep-schedule.language';
+const PREVIEW_SCROLL = 'food-prep-schedule.preview-scroll';
 const TEXT_WIDTH = 'food-prep-schedule.text-width';
 const SECONDS_IN_YEAR = 365 * 24 * 60 * 60;
 
@@ -47,6 +48,15 @@ export function readOpenPlanId() {
 export function writeOpenPlanId(id) {
   write('sessionStorage', OPEN_PLAN, id);
   write('localStorage', OPEN_PLAN, id);
+}
+
+// Each tab keeps its own place in the preview, for when it is refreshed.
+export function readPreviewScroll() {
+  return Number(read('sessionStorage', PREVIEW_SCROLL)) || 0;
+}
+
+export function writePreviewScroll(position) {
+  write('sessionStorage', PREVIEW_SCROLL, position);
 }
 
 export function readTextOpen() {

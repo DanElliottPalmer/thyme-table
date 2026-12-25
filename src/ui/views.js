@@ -1,6 +1,6 @@
 import { translate } from '../i18n/index.js';
 import { allSteps } from '../plan/queries.js';
-import { readTextOpen, writeTextOpen } from '../storage/saved.js';
+import { readPreviewScroll, readTextOpen, writePreviewScroll, writeTextOpen } from '../storage/saved.js';
 import { readQuery, writeQuery } from './address.js';
 import { byId } from './dom.js';
 import { scrollToNow } from './schedule.js';
@@ -105,7 +105,13 @@ export function startPreviewing() {
 }
 
 export function resumePreviewing() {
-  if (wasPreviewing) startPreviewing();
+  if (!wasPreviewing) return;
+  startPreviewing();
+  window.scrollTo(0, readPreviewScroll());
+}
+
+function rememberScroll() {
+  if (isPreviewing()) writePreviewScroll(Math.round(window.scrollY));
 }
 
 export function startWriting() {
@@ -149,6 +155,10 @@ export function enableViews() {
   drawLayout();
   drawTextToggle();
   onScreenChange(onLayoutChange);
+  // The preview is drawn after the plan loads, too late for the browser to put
+  // the page back where it was.
+  history.scrollRestoration = 'manual';
+  window.addEventListener('pagehide', rememberScroll);
   byId('view-text').addEventListener('click', () => showOnPhone(true));
   byId('view-schedule').addEventListener('click', () => showOnPhone(false));
   byId('schedule-errors').addEventListener('click', onFirstErrorClick);
