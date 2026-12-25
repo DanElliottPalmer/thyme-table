@@ -1,10 +1,8 @@
 import { moveSelection, resizeStep } from '../plan/edits.js';
-import { timeWindow } from '../plan/queries.js';
 import { byId, focusStep } from './dom.js';
-import { MARGIN_MINUTES } from './editor.js';
 import { commit } from './history.js';
 import { clearSelection, hasSelection, pickDish, pickStep, select, show, state } from './state.js';
-import { textScale } from './text-size.js';
+import { minutesAcross } from './timeline/index.js';
 import { highlightStep } from './writing.js';
 
 export const FINE_MINUTES = 1;
@@ -27,14 +25,13 @@ function pressStep(bar, event) {
     hasMoved: false,
     id: bar.dataset.id,
     isResize: 'grip' in event.target.dataset,
-    pixelsPerMinute: Number(bar.closest('[data-scale]').dataset.scale) * textScale(),
     plan: state.plan,
     pointerId: event.pointerId,
-    spans: state.plan.days.map((_, day) => timeWindow(state.plan, day, MARGIN_MINUTES)),
     startScroll: byId('stage').scrollLeft,
     startX: event.clientX,
     text: state.text,
     time: null,
+    toMinutes: minutesAcross(bar),
     withShift: event.shiftKey,
   };
   focusStep(bar.dataset.id, bar.dataset.day);
@@ -75,9 +72,8 @@ function onPointerMove(event) {
   if (!drag.hasMoved && Math.abs(distance) < DRAG_THRESHOLD) return;
   if (!drag.hasMoved) beginMove(drag);
 
-  const minutes = distance / drag.pixelsPerMinute;
   const increment = event.shiftKey ? COARSE_MINUTES : FINE_MINUTES;
-  dragBy(drag, minutes, increment);
+  dragBy(drag, drag.toMinutes(distance), increment);
 }
 
 function finishDrag() {

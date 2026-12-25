@@ -1,5 +1,4 @@
 import { displayTime, translate } from '../i18n/index.js';
-import { longestWindow, timeWindow } from '../plan/queries.js';
 import { dayNames } from './day-names.js';
 import { byId, createElement } from './dom.js';
 import { createRunningOrder } from './running-order.js';
@@ -10,7 +9,6 @@ import { drawTimeline } from './timeline/index.js';
 const PAGE_WIDTH = 1045;
 const PAGE_HEIGHT = 705;
 const HEADING_HEIGHT = 35;
-const NAME_WIDTH = 130;
 // Smaller than this is hard to read at arm's length, so run onto another page.
 const SMALLEST_ZOOM = 0.7;
 
@@ -38,20 +36,9 @@ function addPage(heading, content) {
   byId('sheet-view').append(page);
 }
 
-function dayWindows() {
-  return currentPlan.days.map((_, day) => timeWindow(currentPlan, day, 0));
-}
-
 function drawChartAt(zoom, chart, day) {
-  const spans = dayWindows();
   chart.style.zoom = zoom;
-  chart.replaceChildren(drawTimeline(currentPlan, day, {
-    isSheet: true,
-    minutesAcross: longestWindow(spans),
-    nameWidth: NAME_WIDTH,
-    span: spans[day],
-    width: PAGE_WIDTH / zoom / textScale(),
-  }));
+  chart.replaceChildren(drawTimeline(currentPlan, day, { mode: 'preview', room: PAGE_WIDTH / zoom }));
 }
 
 function addChart(heading, day) {

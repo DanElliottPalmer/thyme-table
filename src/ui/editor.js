@@ -1,18 +1,12 @@
 import { displayDuration, lowerCase, translate } from '../i18n/index.js';
-import { longestWindow, timeWindow, withMovingSteps } from '../plan/queries.js';
+import { withMovingSteps } from '../plan/queries.js';
 import { canLock, canUnlock } from './actions.js';
 import { byId, createElement, focusDish, focusStep, setFill } from './dom.js';
 import { dayNames } from './day-names.js';
 import { canRedo, canUndo } from './history.js';
 import { state } from './state.js';
-import { textScale } from './text-size.js';
 import { drawTimeline } from './timeline/index.js';
 import { view } from './views.js';
-
-const NAME_WIDTH = 148;
-const MIN_HOUR_WIDTH = 104;
-
-export const MARGIN_MINUTES = 30;
 
 function explain({ code, line, values }) {
   const message = translate(`error.${code}`, {
@@ -59,20 +53,17 @@ function drawChart(plan) {
   // Redrawing replaces the focused button, so find it again afterwards.
   const { day: focusedDay, dish, id } = document.activeElement?.dataset ?? {};
   const headings = dayNames(plan);
-  // Hold the scale still mid-drag so steps stay under the pointer.
-  const spans = drag?.spans ?? plan.days.map((_, day) => timeWindow(plan, day, MARGIN_MINUTES));
-  const minutesAcross = longestWindow(spans);
-  const timelines = spans.map((span, day) => drawTimeline(plan, day, {
+  const timelines = headings.map((heading, day) => drawTimeline(plan, day, {
     dragTime: drag?.time ?? null,
     guide: drag?.guide ?? null,
-    heading: headings[day],
+    heading,
     lockedSteps: withMovingSteps(plan, selectedSteps),
-    minutesAcross,
-    nameWidth: NAME_WIDTH,
+    mode: 'editor',
+    room: byId('stage').clientWidth,
+    // Steps stay under the pointer while they are dragged.
+    scalePlan: drag?.plan ?? plan,
     selectedDishes,
     selectedSteps,
-    span,
-    width: Math.max(byId('stage').clientWidth / textScale(), NAME_WIDTH + (minutesAcross / 60) * MIN_HOUR_WIDTH),
   }));
   byId('chart').replaceChildren(...timelines);
   if (id) focusStep(id, focusedDay);
