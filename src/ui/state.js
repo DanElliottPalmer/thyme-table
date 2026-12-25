@@ -17,8 +17,6 @@ function readPlan(text) {
 export const state = {
   drag: null,
   plan: readPlan(''),
-  // Null until the plan is first saved.
-  planId: null,
   // Kept apart from steps so that a dish with no steps can be picked too.
   selectedDishes: new Set(),
   selectedSteps: new Set(),

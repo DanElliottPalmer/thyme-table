@@ -73,6 +73,7 @@ appear on the published page. To move one, copy its share link and swap
   makes every change, `actions.js` is what you can do to picked steps, and
   `timeline/` draws the chart. Phones get `schedule.js`, a list in time order,
   and `panel.js` to change a step, instead.
+- `src/session.js` knows which plan is open and whether it is saved or shared.
 - `src/storage/` keeps plans in the browser: `plans.js` has the plans and their
   ticks, and `saved.js` small choices such as the language.
 - `src/i18n/` has the interface wording, one file per language. The page follows

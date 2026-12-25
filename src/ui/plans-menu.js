@@ -1,6 +1,7 @@
 import { displayDate, translate } from '../i18n/index.js';
 import { announce, byId, createElement } from './dom.js';
-import { deleteOpenPlan, findPlans, openSaved, startNew } from './plans.js';
+import { deleteOpenPlan, openSaved, startNew } from './plans.js';
+import { session } from './saving.js';
 import { copyShareLink } from './sharing.js';
 import { state, titleOf } from './state.js';
 
@@ -15,7 +16,7 @@ function createItem(plan) {
   const item = createElement('li');
   const button = createElement('button', 'menu__item plans__item');
   button.type = 'button';
-  if (plan.id === state.planId) button.setAttribute('aria-current', 'true');
+  if (session.isOpen(plan.id)) button.setAttribute('aria-current', 'true');
   const name = createElement('span', 'plans__name', titleOf(plan.text));
   name.dir = 'auto';
   button.append(name, createElement('small', 'plans__date', displayDate(plan.changedAt)));
@@ -27,8 +28,8 @@ function createItem(plan) {
 async function drawMenu() {
   byId('plans-share').textContent = translate('plans.share');
   byId('plans-share').disabled = state.text.trim() === '';
-  byId('plans-delete').disabled = state.planId === null;
-  byId('plans-list').replaceChildren(...(await findPlans()).map(createItem));
+  byId('plans-delete').disabled = !session.isSaved();
+  byId('plans-list').replaceChildren(...(await session.list()).map(createItem));
 }
 
 function placeMenu() {

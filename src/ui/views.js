@@ -100,14 +100,14 @@ function openText() {
 }
 
 // Phones have no preview, and open on the schedule anyway.
-export function startPreviewing() {
+function startPreviewing() {
   if (!isPhone()) setPreviewing(true);
 }
 
-export function resumePreviewing() {
-  if (!wasPreviewing) return;
+export function startOnView({ opensInPreview }) {
+  if (!opensInPreview && !wasPreviewing) return;
   startPreviewing();
-  window.scrollTo(0, readPreviewScroll());
+  if (wasPreviewing) window.scrollTo(0, readPreviewScroll());
 }
 
 function rememberScroll() {

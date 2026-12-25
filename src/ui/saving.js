@@ -1,36 +1,32 @@
 import { translate } from '../i18n/index.js';
-import { createPlanId, writePlan } from '../storage/plans.js';
-import { writeOpenPlanId } from '../storage/saved.js';
+import SAMPLE_PLAN from '../sample.js';
+import { createSession } from '../session.js';
+import * as plans from '../storage/plans.js';
+import * as saved from '../storage/saved.js';
 import { byId } from './dom.js';
-import { forgetSharedPlan } from './sharing.js';
+import * as sharing from './sharing.js';
 import { state } from './state.js';
 
-let statusKey = null;
+const STATUS_WORDING = {
+  damagedLink: 'status.damagedLink',
+  notSaved: 'status.notSaved',
+  shared: 'status.shared',
+};
+
+let status = null;
 
 export function drawStatus() {
-  byId('save-state').textContent = statusKey ? translate(statusKey) : '';
-  byId('keep').hidden = statusKey !== 'status.shared';
+  byId('save-state').textContent = status ? translate(STATUS_WORDING[status]) : '';
+  byId('keep').hidden = status !== 'shared';
 }
 
-export function setStatus(key) {
-  statusKey = key;
+function onStatus(newStatus) {
+  status = newStatus;
   drawStatus();
 }
 
-// A refresh should bring back the plan that is open, not the link it came from.
-export function rememberOpenPlan() {
-  writeOpenPlanId(state.planId);
-  forgetSharedPlan();
-}
+export const session = createSession({ plans, saved, sharing }, { onStatus, sample: SAMPLE_PLAN });
 
-export async function save() {
-  state.planId ??= createPlanId();
-  rememberOpenPlan();
-  const { planId: id, text, ticks } = state;
-  try {
-    await writePlan({ changedAt: Date.now(), id, text, ticks: [...ticks] });
-    setStatus(null);
-  } catch {
-    setStatus('status.notSaved');
-  }
+export function save() {
+  return session.keep(state);
 }

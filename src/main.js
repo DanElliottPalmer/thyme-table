@@ -17,7 +17,7 @@ import { drawSchedule } from './ui/schedule.js';
 import { drawStarter, enableStarter } from './ui/starter.js';
 import { clearTicks, enableTicks } from './ui/ticks.js';
 import { enableTyping } from './ui/typing.js';
-import { enableViews, isPreviewing, isShowingSchedule, resumePreviewing } from './ui/views.js';
+import { enableViews, isPreviewing, isShowingSchedule, startOnView } from './ui/views.js';
 
 function draw() {
   drawStarter();
@@ -58,5 +58,4 @@ byId('plan-text').addEventListener('input', (event) => commitTyping(event.target
 window.addEventListener('beforeprint', () => drawSheet(state.plan));
 new ResizeObserver(redrawToFit).observe(byId('stage'));
 
-await openFirstPlan();
-resumePreviewing();
+startOnView(await openFirstPlan());
